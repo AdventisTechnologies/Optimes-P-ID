@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CadOCR · Engineering Drawing FAI & Auto-Ballooning Suite</title>
+    <meta name="description" content="State-of-the-art interactive CAD blueprint text extraction, YOLO GD&T detection, multi-branch layer separation, and AS9102 First Article Inspection auto-ballooning.">
+    <!-- Google Fonts: Inter, Outfit, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+    <div id="app" class="app-layout">
+        
+        <!-- Header Top Navbar -->
+        <header id="main-header" class="header-bar glass-panel">
+            <div class="header-left">
+                <div class="brand-container">
+                    <div class="brand-icon-wrapper">
+                        <svg class="brand-svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="3" ry="3" stroke="var(--accent-cyan)"></rect>
+                            <line x1="3" y1="9" x2="21" y2="9" stroke="var(--border-subtle)"></line>
+                            <line x1="9" y1="21" x2="9" y2="9" stroke="var(--border-subtle)"></line>
+                            <circle cx="15" cy="15" r="3" fill="var(--accent-cyan)" fill-opacity="0.25" stroke="var(--accent-cyan)"></circle>
+                            <circle cx="15" cy="15" r="1" fill="#fff"></circle>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <div class="title-row">
+                            <h1 id="app-title">CadOCR <span class="badge-pro">PRO FAI</span></h1>
+                            <span id="backend-status-pill" class="status-pill status-online" title="Backend Connected">● Engine Active</span>
+                        </div>
+                        <p class="subtitle">Multi-Branch Extraction · YOLO GD&T · AS9102 Auto-Ballooning</p>
+                    </div>
+                </div>
+
+                <!-- Document Selector Dropdown -->
+                <div class="doc-selector-wrapper">
+                    <label for="document-select" class="selector-label">Drawing:</label>
+                    <div class="custom-select-container">
+                        <select id="document-select" class="custom-select">
+                            <option value="" disabled selected>Loading drawings...</option>
+                        </select>
+                        <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Global Search & Filter Bar -->
+            <div class="header-center">
+                <div class="global-search-box">
+                    <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="global-search-input" placeholder="Search callout, tolerance, balloon #, GD&T, fit..." autocomplete="off">
+                    <button id="clear-search-btn" class="icon-btn hidden" title="Clear Search">✕</button>
+                    <span id="search-match-count" class="match-count hidden">0 matches</span>
+                </div>
+            </div>
+
+            <!-- Action Buttons: Upload & Export -->
+            <div class="header-right">
+                <!-- YOLO Pipeline Toggle & Re-run -->
+                <div class="yolo-pipeline-control" style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.04); padding: 4px 10px; border-radius: var(--radius-md); border: 1px solid var(--border-glass);">
+                    <label class="switch-toggle" title="Enable/Disable CAD YOLO GD&T model detection stream">
+                        <input type="checkbox" id="toggle-use-yolo" checked>
+                        <span class="slider"></span>
+                        <span class="switch-text" id="yolo-toggle-label" style="font-weight: 600; color: var(--accent-cyan);">YOLO: ON</span>
+                    </label>
+                    <button id="reprocess-drawing-btn" class="btn btn-outline" title="Re-process current drawing with active YOLO setting" style="padding: 4px 8px; font-size: 0.72rem; height: 26px;">
+                        ⚡ Re-run
+                    </button>
+                </div>
+
+                <button id="upload-trigger-btn" class="btn btn-outline">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span>Upload Drawing</span>
+                </button>
+
+                <div class="export-dropdown-container">
+                    <button id="export-menu-btn" class="btn btn-primary">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Export Suite</span>
+                        <svg class="chevron-down" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div id="export-dropdown-menu" class="dropdown-menu glass-panel hidden">
+                        <button class="dropdown-item" data-export="csv">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                            <div>
+                                <strong>AS9102 Form 3 (CSV)</strong>
+                                <span>Inspection Characteristic Sheet</span>
+                            </div>
+                        </button>
+                        <button class="dropdown-item" data-export="json">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><circle cx="10" cy="13" r="2"></circle><circle cx="14" cy="17" r="2"></circle></svg>
+                            <div>
+                                <strong>JSON Inspection Report</strong>
+                                <span>Full Parsed GD&T Dataset</span>
+                            </div>
+                        </button>
+                        <button class="dropdown-item" data-export="ballooned_png">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                            <div>
+                                <strong>Auto-Ballooned Drawing (PNG)</strong>
+                                <span>High-Resolution Master</span>
+                            </div>
+                        </button>
+                        <button class="dropdown-item" data-export="ocr_png">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><path d="M7 8h10M7 12h4m-4 4h7"></path></svg>
+                            <div>
+                                <strong>OCR Annotated Layer (PNG)</strong>
+                                <span>Color-Coded Inspection Boxes</span>
+                            </div>
+                        </button>
+                        <button class="dropdown-item" data-export="pdf">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><text x="8" y="16" font-size="6" font-weight="bold" fill="currentColor">PDF</text></svg>
+                            <div>
+                                <strong>Multi-Branch Layer Pack (PDF)</strong>
+                                <span>Complete 9-Page Master PDF</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace Split: Left Viewer & Right Inspection Panel -->
+        <main class="main-body">
+            
+            <!-- Left Pane: Interactive Drawing Canvas & Multi-Layer Controls -->
+            <section class="viewer-section">
+                
+                <!-- Floating Layer Switcher Pill Bar -->
+                <div class="layer-toolbar glass-panel">
+                    <span class="layer-bar-label">Layer:</span>
+                    <div class="layer-pill-group" id="layer-selector-group">
+                        <button class="layer-pill active" data-layer="auto_ballooned" title="Sequential Numbered Balloons">
+                            <span class="pill-dot dot-balloon"></span> Auto-Ballooned
+                        </button>
+                        <button class="layer-pill" data-layer="ocr_annotated" title="Category Boxes & Badges">
+                            <span class="pill-dot dot-ocr"></span> OCR Annotations
+                        </button>
+                        <button class="layer-pill" data-layer="grayscale" title="Master Grayscale Drawing">
+                            <span class="pill-dot dot-gray"></span> Grayscale
+                        </button>
+                        <button class="layer-pill" data-layer="black_and_white" title="Master Binarized Drawing">
+                            <span class="pill-dot dot-bw"></span> B & W
+                        </button>
+                        <button class="layer-pill" data-layer="branch_1_text" title="Branch 1: Text & Symbols">
+                            <span class="pill-dot dot-b1"></span> B1: Text
+                        </button>
+                        <button class="layer-pill" data-layer="branch_2_lines" title="Branch 2: Lines & Grids">
+                            <span class="pill-dot dot-b2"></span> B2: Lines
+                        </button>
+                        <button class="layer-pill" data-layer="branch_3_arrows" title="Branch 3: Arrowheads">
+                            <span class="pill-dot dot-b3"></span> B3: Arrows
+                        </button>
+                        <button class="layer-pill" data-layer="branch_4_contours" title="Branch 4: Part Body & Hatches">
+                            <span class="pill-dot dot-b4"></span> B4: Contours
+                        </button>
+                    </div>
+
+                    <!-- Overlay Switches -->
+                    <div class="overlay-switches">
+                        <label class="switch-toggle" title="Toggle interactive vector balloon badges">
+                            <input type="checkbox" id="toggle-vector-balloons" checked>
+                            <span class="slider"></span>
+                            <span class="switch-text">Balloons</span>
+                        </label>
+                        <label class="switch-toggle" title="Toggle OCR bounding boxes">
+                            <input type="checkbox" id="toggle-ocr-boxes" checked>
+                            <span class="slider"></span>
+                            <span class="switch-text">Boxes</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Canvas Viewport -->
+                <div id="canvas-viewport" class="canvas-viewport">
+                    <canvas id="drawing-canvas"></canvas>
+                    
+                    <!-- Floating Canvas HUD Controls -->
+                    <div class="canvas-hud glass-panel">
+                        <button id="hud-zoom-in" class="hud-btn" title="Zoom In (+)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+                        </button>
+                        <span id="hud-zoom-level" class="hud-zoom-text">100%</span>
+                        <button id="hud-zoom-out" class="hud-btn" title="Zoom Out (-)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+                        </button>
+                        <div class="hud-divider"></div>
+                        <button id="hud-fit-screen" class="hud-btn" title="Fit to Viewport">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+                        </button>
+                        <button id="hud-reset-zoom" class="hud-btn" title="1:1 Actual Size">1:1</button>
+                        <div class="hud-divider"></div>
+                        <button id="hud-tool-pan" class="hud-btn active" title="Pan / Move Balloon Mode (Drag canvas or drag balloon)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v6"></path><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8.5"></path><path d="M18 8a2 2 0 0 1 2 2v4a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.83l1.76 1.77V6"></path></svg>
+                        </button>
+                        <button id="hud-tool-add-balloon" class="hud-btn" title="Add Balloon Mode (Click canvas to place new balloon)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                        </button>
+                    </div>
+
+                    <!-- Mini-Map Navigator Container -->
+                    <div id="minimap-container" class="minimap-container glass-panel">
+                        <canvas id="minimap-canvas"></canvas>
+                        <div id="minimap-viewrect" class="minimap-viewrect"></div>
+                    </div>
+
+                    <!-- Tooltip Container -->
+                    <div id="canvas-tooltip" class="canvas-tooltip glass-panel hidden">
+                        <div class="tooltip-header">
+                            <span id="tooltip-balloon-pill" class="tooltip-balloon-pill">①</span>
+                            <span id="tooltip-type-pill" class="type-badge">LINEAR</span>
+                            <span id="tooltip-conf-pill" class="conf-badge">99%</span>
+                        </div>
+                        <div id="tooltip-callout" class="tooltip-callout">4.5 ±0.1</div>
+                        <div class="tooltip-meta">
+                            <span>Limits: <strong id="tooltip-limits">4.4 ~ 4.6 mm</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Loading Spinner Overlay -->
+                    <div id="viewport-loading" class="viewport-loading glass-panel hidden">
+                        <div class="spinner-ring"></div>
+                        <span id="viewport-loading-text">Rendering Layer...</span>
+                    </div>
+                </div>
+
+                <!-- Drawing Footer Meta Bar -->
+                <div class="viewer-footer glass-panel">
+                    <div class="footer-meta-item">
+                        <span class="meta-label">File:</span>
+                        <strong id="meta-doc-name">-</strong>
+                    </div>
+                    <div class="footer-meta-item">
+                        <span class="meta-label">Resolution:</span>
+                        <strong id="meta-doc-res">- x -</strong>
+                    </div>
+                    <div class="footer-meta-item">
+                        <span class="meta-label">Characteristics:</span>
+                        <strong id="meta-doc-count">0</strong>
+                    </div>
+                    <div class="footer-meta-item">
+                        <span class="meta-label">Inspection Progress:</span>
+                        <div class="progress-bar-container">
+                            <div id="inspection-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
+                        </div>
+                        <span id="inspection-progress-text" class="progress-text">0%</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Pane: AS9102 FAI Table & Inspector Panel -->
+            <section class="panel-section glass-panel">
+                
+                <!-- Panel Header Tabs -->
+                <div class="panel-tabs">
+                    <button class="panel-tab active" data-tab="fai-table">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                        <span>AS9102 FAI Inspection Table</span>
+                        <span id="tab-fai-count" class="tab-badge">0</span>
+                    </button>
+                    <button class="panel-tab" data-tab="gdt-inspector">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        <span>GD&T Feature Inspector</span>
+                        <span id="tab-selected-badge" class="tab-badge select-badge">None</span>
+                    </button>
+                </div>
+
+                <!-- Tab 1: FAI Data Table View -->
+                <div id="tab-content-fai-table" class="tab-pane active">
+                    
+                    <!-- Filter Toolbar -->
+                    <div class="fai-filter-toolbar">
+                        <div class="type-filter-pills" id="type-filter-group">
+                            <button class="type-pill active" data-filter="ALL">All (<span id="count-all">0</span>)</button>
+                            <button class="type-pill" data-filter="LINEAR">Linear (<span id="count-linear">0</span>)</button>
+                            <button class="type-pill" data-filter="DIAMETER">Diameter (<span id="count-diameter">0</span>)</button>
+                            <button class="type-pill" data-filter="RADIUS">Radius (<span id="count-radius">0</span>)</button>
+                            <button class="type-pill" data-filter="GDT">GD&T (<span id="count-gdt">0</span>)</button>
+                            <button class="type-pill" data-filter="THREAD">Thread (<span id="count-thread">0</span>)</button>
+                            <button class="type-pill" data-filter="ANGLE">Angle (<span id="count-angle">0</span>)</button>
+                        </div>
+                        <div class="status-filter-pills" id="status-filter-group">
+                            <button class="status-pill-btn active" data-status="ALL">All Status</button>
+                            <button class="status-pill-btn status-btn-pass" data-status="PASS">Pass (<span id="count-pass">0</span>)</button>
+                            <button class="status-pill-btn status-btn-fail" data-status="FAIL">Fail (<span id="count-fail">0</span>)</button>
+                            <button class="status-pill-btn status-btn-unmeasured" data-status="UNMEASURED">Pending</button>
+                        </div>
+                    </div>
+
+                    <!-- FAI Data Table Container -->
+                    <div class="fai-table-container">
+                        <table id="fai-table" class="fai-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-balloon">#</th>
+                                    <th class="col-type">Category</th>
+                                    <th class="col-callout">Drawing Callout / Semantics</th>
+                                    <th class="col-nominal">Nominal</th>
+                                    <th class="col-tol">Tol (+/-)</th>
+                                    <th class="col-limits">Min ~ Max</th>
+                                    <th class="col-measured">Measured</th>
+                                    <th class="col-status">Status</th>
+                                    <th class="col-conf">Conf</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fai-table-body">
+                                <tr>
+                                    <td colspan="9" class="empty-table-cell">Select or upload a drawing to view characteristics</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- FAI Summary Metrics Footer -->
+                    <div class="fai-summary-footer">
+                        <div class="metric-card">
+                            <span class="metric-val text-cyan" id="metric-total">0</span>
+                            <span class="metric-lbl">Total Items</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-val text-green" id="metric-passed">0</span>
+                            <span class="metric-lbl">Passed</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-val text-red" id="metric-failed">0</span>
+                            <span class="metric-lbl">Failed</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-val text-amber" id="metric-pending">0</span>
+                            <span class="metric-lbl">Pending</span>
+                        </div>
+                        <button id="save-measurements-btn" class="btn btn-save" title="Save entered measurements">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                            <span>Save Inspections</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab 2: GD&T & Characteristic Feature Inspector -->
+                <div id="tab-content-gdt-inspector" class="tab-pane">
+                    <div id="inspector-content" class="inspector-wrapper">
+                        <div class="empty-inspector">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <circle cx="12" cy="12" r="4"></circle>
+                                <line x1="4.93" y1="4.93" x2="9.17" y2="9.17"></line>
+                                <line x1="14.83" y1="14.83" x2="19.07" y2="19.07"></line>
+                                <line x1="14.83" y1="9.17" x2="19.07" y2="4.93"></line>
+                                <line x1="4.93" y1="19.07" x2="9.17" y2="14.83"></line>
+                            </svg>
+                            <p>No Characteristic Selected</p>
+                            <span>Click any balloon on the drawing canvas or select a row in the FAI table to inspect details.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- File Upload Modal & Pipeline Progress Stepper -->
+        <div id="upload-modal" class="modal-backdrop hidden">
+            <div class="modal-dialog glass-panel">
+                <div class="modal-header">
+                    <h2>Upload Engineering Blueprint</h2>
+                    <button id="modal-close-btn" class="icon-btn">✕</button>
+                </div>
+                
+                <div class="modal-body">
+                    <!-- Drop Zone -->
+                    <div id="drop-zone" class="drop-zone">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <h3>Drag & drop PDF or Image file here</h3>
+                        <p>Supports vector CAD PDFs, high-res scans, PNG, JPG, TIFF</p>
+                        <label for="modal-file-input" class="btn btn-primary btn-upload-select">
+                            Browse Files
+                        </label>
+                        <input type="file" id="modal-file-input" accept=".pdf,.png,.jpg,.jpeg,.bmp,.tif,.tiff" class="hidden">
+                        
+                        <div class="yolo-modal-option" style="margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--border-glass); display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            <label class="switch-toggle" title="Enable/Disable CAD YOLO GD&T model detection stream">
+                                <input type="checkbox" id="modal-toggle-use-yolo" checked>
+                                <span class="slider"></span>
+                                <span class="switch-text" id="modal-yolo-toggle-label" style="font-size: 0.85rem; font-weight: 600; color: var(--accent-cyan);">CAD YOLO Model: ON</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Pipeline Progress Stepper (Visible during upload) -->
+                    <div id="pipeline-stepper" class="pipeline-stepper hidden">
+                        <h4 class="pipeline-title">Executing Downstream AI Pipeline</h4>
+                        <div class="step-item" id="step-1">
+                            <div class="step-icon">1</div>
+                            <div class="step-text">
+                                <strong>4-Branch Layer Extraction</strong>
+                                <span>Separating text, lines, arrows, and part geometry</span>
+                            </div>
+                        </div>
+                        <div class="step-item" id="step-2">
+                            <div class="step-icon">2</div>
+                            <div class="step-text">
+                                <strong>Multi-Pass PaddleOCR (0° + 90°)</strong>
+                                <span>High-res DBNet text recognition on Branch 1</span>
+                            </div>
+                        </div>
+                        <div class="step-item" id="step-3">
+                            <div class="step-icon">3</div>
+                            <div class="step-text">
+                                <strong>CAD YOLO GD&T Model</strong>
+                                <span>Deep learning annotation & symbol detector</span>
+                            </div>
+                        </div>
+                        <div class="step-item" id="step-4">
+                            <div class="step-icon">4</div>
+                            <div class="step-text">
+                                <strong>Spatial NMS & Deduplication</strong>
+                                <span>Zero-duplicate merging & composite callout parser</span>
+                            </div>
+                        </div>
+                        <div class="step-item" id="step-5">
+                            <div class="step-icon">5</div>
+                            <div class="step-text">
+                                <strong>Auto-Ballooning & AS9102 Reports</strong>
+                                <span>Rendering visual balloons and generating FAI reports</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Characteristic Modal -->
+        <div id="add-balloon-modal" class="modal-backdrop hidden">
+            <div class="modal-dialog glass-panel" style="max-width: 460px;">
+                <div class="modal-header">
+                    <h2>Add New Balloon Characteristic</h2>
+                    <button id="add-modal-close-btn" class="icon-btn">✕</button>
+                </div>
+                <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; padding: 18px;">
+                    <div style="display: flex; gap: 10px;">
+                        <div style="flex: 1;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Balloon #</label>
+                            <input type="number" id="add-input-balloon-num" class="modal-text-input" readonly style="opacity: 0.8; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                        </div>
+                        <div style="flex: 2;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Category</label>
+                            <select id="add-input-category" class="modal-text-input" style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                                <option value="LINEAR">LINEAR</option>
+                                <option value="DIAMETER">DIAMETER (Ø)</option>
+                                <option value="RADIUS">RADIUS (R)</option>
+                                <option value="GDT">GD&T</option>
+                                <option value="THREAD">THREAD</option>
+                                <option value="ANGLE">ANGLE</option>
+                                <option value="OTHER">OTHER</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Drawing Callout / Semantics</label>
+                        <input type="text" id="add-input-callout" class="modal-text-input" placeholder="e.g. 12.5 ±0.05 or Ø10.0 +0.1/-0.0" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <div style="flex: 1;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Nominal</label>
+                            <input type="number" step="any" id="add-input-nominal" class="modal-text-input" placeholder="12.5" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                        </div>
+                        <div style="flex: 1;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Tol (+)</label>
+                            <input type="number" step="any" id="add-input-tol-plus" class="modal-text-input" placeholder="0.05" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                        </div>
+                        <div style="flex: 1;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Tol (-)</label>
+                            <input type="number" step="any" id="add-input-tol-minus" class="modal-text-input" placeholder="-0.05" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+                        <button id="add-modal-cancel-btn" class="btn btn-outline">Cancel</button>
+                        <button id="add-modal-submit-btn" class="btn btn-primary">➕ Place Balloon</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
