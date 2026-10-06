@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optimus P&ID · Piping & Instrumentation Diagram Inspection Suite</title>
+    <meta name="description" content="State-of-the-art interactive P&ID diagram text extraction, YOLO equipment & symbol detection, multi-branch layer separation, and intelligent component ballooning.">
+    <!-- Google Fonts: Inter, Outfit, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+    <div id="app" class="app-layout">
+        
+        <!-- Header Top Navbar -->
+        <header id="main-header" class="header-bar glass-panel">
+            <div class="header-left">
+                <div class="brand-container">
+                    <div class="brand-icon-wrapper">
+                        <svg class="brand-svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="3" ry="3" stroke="var(--accent-cyan)"></rect>
+                            <line x1="3" y1="9" x2="21" y2="9" stroke="var(--border-subtle)"></line>
+                            <line x1="9" y1="21" x2="9" y2="9" stroke="var(--border-subtle)"></line>
+                            <circle cx="15" cy="15" r="3" fill="var(--accent-cyan)" fill-opacity="0.25" stroke="var(--accent-cyan)"></circle>
+                            <circle cx="15" cy="15" r="1" fill="#fff"></circle>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <div class="title-row">
+                            <h1 id="app-title">Optimus P&amp;ID <span class="badge-pro">P&amp;ID SUITE</span></h1>
+                            <span id="backend-status-pill" class="status-pill status-online" title="Backend Connected">● Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Document Selector Dropdown -->
+                <div class="doc-selector-wrapper">
+                    <label for="document-select" class="selector-label">P&amp;ID Drawing:</label>
+                    <div class="custom-select-container">
+                        <select id="document-select" class="custom-select" title="Select drawing">
+                            <option value="" disabled selected>Loading drawings...</option>
+                        </select>
+                        <svg class="select-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Multi-Page Pagination Controller -->
+                <div id="page-nav-wrapper" class="page-nav-wrapper hidden" title="Navigate P&ID sheets">
+                    <button id="prev-page-btn" class="btn-sheet" title="Previous Sheet">◀</button>
+                    <span class="sheet-label">Sheet:</span>
+                    <select id="page-select" class="sheet-select">
+                        <option value="1">1</option>
+                    </select>
+                    <span class="sheet-count">/<span id="total-pages-count">1</span></span>
+                    <button id="next-page-btn" class="btn-sheet" title="Next Sheet">▶</button>
+                </div>
+            </div>
+
+            <!-- Global Search & Filter Bar -->
+            <div class="header-center">
+                <div class="global-search-box">
+                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="global-search-input" placeholder="Search tag, valve, instrument, line..." autocomplete="off">
+                    <button id="clear-search-btn" class="icon-btn hidden" title="Clear Search">✕</button>
+                    <span id="search-match-count" class="match-count hidden">0</span>
+                </div>
+            </div>
+
+            <!-- Action Buttons: Upload & Export -->
+            <div class="header-right">
+                <!-- YOLO Pipeline Toggle & Re-run -->
+                <div class="yolo-pipeline-control">
+                    <label class="switch-toggle" title="Enable/Disable P&ID YOLO Equipment & Symbol model detection">
+                        <input type="checkbox" id="toggle-use-yolo" checked>
+                        <span class="slider"></span>
+                        <span class="switch-text" id="yolo-toggle-label">YOLO: ON</span>
+                    </label>
+                    <button id="reprocess-drawing-btn" class="btn btn-outline btn-rerun" title="Re-process current drawing with page selection options">
+                        ⚡ Re-run
+                    </button>
+                </div>
+
+                <button id="upload-trigger-btn" class="btn btn-upload" title="Upload new P&ID diagram or multi-page PDF">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span>Upload</span>
+                </button>
+
+                <div class="export-dropdown-container">
+                    <button id="export-menu-btn" class="btn btn-primary" title="Export P&ID Inspection Reports & Drawings">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Export</span>
+                        <svg class="chevron-down" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div id="export-dropdown-menu" class="dropdown-menu glass-panel hidden">
+                        <button class="dropdown-item" data-export="csv">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                            <div>
+                                <strong>P&amp;ID Tag Schedule (CSV)</strong>
+                                <span>Equipment, Valve &amp; Instrument Schedule</span>
+                            </div>
+                        </button>
+                        <button class="dropdown-item" data-export="json">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><circle cx="10" cy="13" r="2"></circle><circle cx="14" cy="17" r="2"></circle></svg>
+                            <div>
+                                <strong>JSON P&amp;ID Inspection Report</strong>
+                                <span>Full Parsed Multi-Page Dataset</span>
+                            </div>
+                        </button>
+                        <button class="dropdown-item" data-export="all_ballooned_pdf">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><circle cx="10" cy="13" r="2"></circle><circle cx="14" cy="17" r="2"></circle></svg>
+                            <div>
+                                <strong>Multi-Page Ballooned PDF</strong>
+                                <span>All Processed Pages Combined</span>
+                            </div>
+                        </button>
+                        <button class="dropdown-item" data-export="ballooned_png">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                            <div>
+                                <strong>Current Sheet Ballooned (PNG)</strong>
+                                <span>High-Resolution Master</span>
+                            </div>
+                        </button>
+                        <button class="dropdown-item" data-export="ocr_png">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><path d="M7 8h10M7 12h4m-4 4h7"></path></svg>
+                            <div>
+                                <strong>Current Sheet OCR (PNG)</strong>
+                                <span>Color-Coded Inspection Boxes</span>
+                            </div>
+                        </button>
+                        <button class="dropdown-item" data-export="yolo_png">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="12" cy="12" r="3"></circle></svg>
+                            <div>
+                                <strong>Current Sheet YOLO (PNG)</strong>
+                                <span>P&ID Symbol Detections</span>
+                            </div>
+                        </button>
+                        <button class="dropdown-item" data-export="pdf">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><text x="8" y="16" font-size="6" font-weight="bold" fill="currentColor">PDF</text></svg>
+                            <div>
+                                <strong>Multi-Branch Layer Pack (PDF)</strong>
+                                <span>Layer Package PDF</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace Split: Left Viewer & Right Inspection Panel -->
+        <main class="main-body">
+            
+            <!-- Left Pane: Interactive Drawing Canvas & Multi-Layer Controls -->
+            <section class="viewer-section">
+                
+                <!-- Floating Layer Switcher Pill Bar -->
+                <div class="layer-toolbar glass-panel">
+                    <span class="layer-bar-label">Layer:</span>
+                    <div class="layer-pill-group" id="layer-selector-group">
+                        <button class="layer-pill active" data-layer="auto_ballooned" title="Sequential Numbered Balloons">
+                            <span class="pill-dot dot-balloon"></span> Auto-Balloon
+                        </button>
+                        <button class="layer-pill" data-layer="ocr_annotated" title="Category Boxes & Badges">
+                            <span class="pill-dot dot-ocr"></span> OCR Boxes
+                        </button>
+                        <button class="layer-pill" data-layer="yolo_annotated" title="P&ID YOLO Symbol Detection">
+                            <span class="pill-dot dot-yolo"></span> YOLO Symbols
+                        </button>
+                        <button class="layer-pill" data-layer="grayscale" title="Master Grayscale Drawing">
+                            <span class="pill-dot dot-gray"></span> Grayscale
+                        </button>
+                        <button class="layer-pill" data-layer="black_and_white" title="Master Binarized Drawing">
+                            <span class="pill-dot dot-bw"></span> B & W
+                        </button>
+                        <button class="layer-pill" data-layer="branch_1_text" title="Branch 1: Text & Symbols">
+                            <span class="pill-dot dot-b1"></span> B1: Text
+                        </button>
+                        <button class="layer-pill" data-layer="branch_2_lines" title="Branch 2: Lines & Grids">
+                            <span class="pill-dot dot-b2"></span> B2: Lines
+                        </button>
+                        <button class="layer-pill" data-layer="branch_3_arrows" title="Branch 3: Arrowheads">
+                            <span class="pill-dot dot-b3"></span> B3: Arrows
+                        </button>
+                        <button class="layer-pill" data-layer="branch_4_contours" title="Branch 4: Part Body & Hatches">
+                            <span class="pill-dot dot-b4"></span> B4: Contours
+                        </button>
+                    </div>
+
+                    <!-- Overlay Switches -->
+                    <div class="overlay-switches">
+                        <label class="switch-toggle" title="Toggle interactive vector balloon badges">
+                            <input type="checkbox" id="toggle-vector-balloons" checked>
+                            <span class="slider"></span>
+                            <span class="switch-text">Balloons</span>
+                        </label>
+                        <label class="switch-toggle" title="Toggle OCR bounding boxes">
+                            <input type="checkbox" id="toggle-ocr-boxes" checked>
+                            <span class="slider"></span>
+                            <span class="switch-text">Boxes</span>
+                        </label>
+                        <label class="switch-toggle switch-connectors" title="Toggle visual connector vectors linking symbols to OCR tags">
+                            <input type="checkbox" id="toggle-pid-connectors" checked>
+                            <span class="slider"></span>
+                            <span class="switch-text">Connectors</span>
+                        </label>
+                        <div class="distance-slider-container" title="Hungarian matching max Euclidean distance threshold">
+                            <span class="slider-label">Max Dist:</span>
+                            <input type="range" id="slider-max-dist" min="50" max="800" value="350" step="10" class="mini-slider">
+                            <span id="slider-max-dist-val" class="slider-val-badge">350px</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canvas Viewport -->
+                <div id="canvas-viewport" class="canvas-viewport">
+                    <canvas id="drawing-canvas"></canvas>
+                    
+                    <!-- Floating Highlight Focus Indicator HUD -->
+                    <div id="canvas-highlight-hud" class="canvas-highlight-hud glass-panel hidden">
+                        <span class="highlight-hud-icon">✨</span>
+                        <span id="highlight-hud-text" class="highlight-hud-text">Highlighting: Valves</span>
+                        <button id="highlight-hud-clear-btn" class="btn-highlight-clear" title="Clear highlight and show all">✕ Show All</button>
+                    </div>
+
+                    <!-- Floating Canvas HUD Controls -->
+                    <div class="canvas-hud glass-panel">
+                        <button id="hud-zoom-in" class="hud-btn" title="Zoom In (+)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+                        </button>
+                        <span id="hud-zoom-level" class="hud-zoom-text">100%</span>
+                        <button id="hud-zoom-out" class="hud-btn" title="Zoom Out (-)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
+                        </button>
+                        <div class="hud-divider"></div>
+                        <button id="hud-fit-screen" class="hud-btn" title="Fit to Viewport">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+                        </button>
+                        <button id="hud-reset-zoom" class="hud-btn" title="1:1 Actual Size">1:1</button>
+                        <div class="hud-divider"></div>
+                        <button id="hud-tool-pan" class="hud-btn active" title="Pan / Move Balloon Mode (Drag canvas or drag balloon)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v6"></path><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8.5"></path><path d="M18 8a2 2 0 0 1 2 2v4a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.83l1.76 1.77V6"></path></svg>
+                        </button>
+                        <button id="hud-tool-add-balloon" class="hud-btn" title="Add Balloon Mode (Click canvas to place new balloon)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                        </button>
+                    </div>
+
+                    <!-- Mini-Map Navigator Container -->
+                    <div id="minimap-container" class="minimap-container glass-panel">
+                        <canvas id="minimap-canvas"></canvas>
+                        <div id="minimap-viewrect" class="minimap-viewrect"></div>
+                    </div>
+
+                    <!-- Tooltip Container -->
+                    <div id="canvas-tooltip" class="canvas-tooltip glass-panel hidden">
+                        <div class="tooltip-header">
+                            <span id="tooltip-balloon-pill" class="tooltip-balloon-pill">①</span>
+                            <span id="tooltip-type-pill" class="type-badge">VALVE</span>
+                            <span id="tooltip-conf-pill" class="conf-badge">99%</span>
+                        </div>
+                        <div id="tooltip-callout" class="tooltip-callout">27-BAV-001</div>
+                        <div class="tooltip-meta">
+                            <span>Tag / Spec: <strong id="tooltip-limits">27-BAV-001 (Ball Valve)</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Loading Spinner Overlay -->
+                    <div id="viewport-loading" class="viewport-loading glass-panel hidden">
+                        <div class="spinner-ring"></div>
+                        <span id="viewport-loading-text">Rendering Layer...</span>
+                    </div>
+                </div>
+
+                <!-- Drawing Footer Meta Bar -->
+                <div class="viewer-footer glass-panel">
+                    <div class="footer-meta-item">
+                        <span class="meta-label">File:</span>
+                        <strong id="meta-doc-name">-</strong>
+                    </div>
+                    <div class="footer-meta-item">
+                        <span class="meta-label">Resolution:</span>
+                        <strong id="meta-doc-res">- x -</strong>
+                    </div>
+                    <div class="footer-meta-item">
+                        <span class="meta-label">Characteristics:</span>
+                        <strong id="meta-doc-count">0</strong>
+                    </div>
+                    <div class="footer-meta-item">
+                        <span class="meta-label">Inspection Progress:</span>
+                        <div class="progress-bar-container">
+                            <div id="inspection-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
+                        </div>
+                        <span id="inspection-progress-text" class="progress-text">0%</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Pane: AS9102 FAI Table, BOM & QA Panel -->
+            <section class="panel-section glass-panel">
+                
+                <!-- Panel Header Tabs -->
+                <div class="panel-tabs">
+                    <button class="panel-tab active" data-tab="fai-table">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                        <span>P&amp;ID Tag &amp; Component Table</span>
+                        <span id="tab-fai-count" class="tab-badge">0</span>
+                    </button>
+                    <button class="panel-tab" data-tab="bom-inventory" title="Bill of Materials & Component Inventory">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-7L10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"></path><line x1="12" y1="11" x2="12" y2="17"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg>
+                        <span>Bill of Materials (BOM)</span>
+                        <span id="tab-bom-count" class="tab-badge">0</span>
+                    </button>
+                    <button class="panel-tab" data-tab="tag-mapping" title="Interactive P&amp;ID Tag-to-Symbol Mapping &amp; Assignment">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                        <span>Tag Mapping</span>
+                        <span id="tab-mapping-count" class="tab-badge">0</span>
+                    </button>
+                    <button class="panel-tab" data-tab="qa-diagnostics" title="Unmatched Orphan Tags & Untagged Symbols QA Log">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                        <span>QA &amp; Orphans</span>
+                        <span id="tab-orphan-count" class="tab-badge alert-badge">0</span>
+                    </button>
+                </div>
+
+                <!-- Tab 1: FAI Data Table View -->
+                <div id="tab-content-fai-table" class="tab-pane active">
+                    
+                    <!-- Filter Toolbar -->
+                        <div class="sheet-scope-pills" id="sheet-scope-group">
+                            <span class="toolbar-scope-label">Sheet View:</span>
+                            <button class="sheet-pill-btn active" id="btn-scope-current" data-scope="current" title="Show only characteristics on the active sheet">Current Sheet (<span id="scope-cur-page-num">1</span>)</button>
+                            <button class="sheet-pill-btn" id="btn-scope-all" data-scope="all" title="Show characteristics across all sheets">All Sheets</button>
+                        </div>
+                        <div class="type-filter-pills" id="type-filter-group">
+                            <button class="type-pill active" data-filter="ALL">All (<span id="count-all">0</span>)</button>
+                            <button class="type-pill pill-valve" data-filter="VALVE">Valves (<span id="count-valves">0</span>)</button>
+                            <button class="type-pill pill-instrument" data-filter="INSTRUMENT">Instruments (<span id="count-instruments">0</span>)</button>
+                            <button class="type-pill pill-motor" data-filter="MOTOR">Motors & Equipment (<span id="count-motors">0</span>)</button>
+                            <button class="type-pill pill-line" data-filter="LINE">Lines & Piping (<span id="count-lines">0</span>)</button>
+                            <button class="type-pill pill-note" data-filter="NOTE">Notes & Specs (<span id="count-notes">0</span>)</button>
+                        </div>
+                        <div class="valve-subfilter-bar" id="valve-subfilter-group">
+                            <span class="valve-subfilter-label">Valve Types:</span>
+                            <button class="type-pill sub-pill" data-filter="BALL_VALVE">Ball Valve (<span id="count-ball-valve">0</span>)</button>
+                            <button class="type-pill sub-pill" data-filter="CHECK_VALVE">Check Valve (<span id="count-check-valve">0</span>)</button>
+                            <button class="type-pill sub-pill" data-filter="CONTROL_VALVE">Control Valve (<span id="count-control-valve">0</span>)</button>
+                            <button class="type-pill sub-pill" data-filter="RELIEF_VALVE">Safety / Relief (<span id="count-relief-valve">0</span>)</button>
+                            <button class="type-pill sub-pill" data-filter="GATE_VALVE">Gate Valve (<span id="count-gate-valve">0</span>)</button>
+                            <button class="type-pill sub-pill" data-filter="GLOBE_VALVE">Globe Valve (<span id="count-globe-valve">0</span>)</button>
+                            <button class="type-pill sub-pill" data-filter="BUTTERFLY_VALVE">Butterfly Valve (<span id="count-butterfly-valve">0</span>)</button>
+                            <button class="type-pill sub-pill" data-filter="MOTOR_VALVE">Motor / Solenoid (<span id="count-motor-valve">0</span>)</button>
+                        </div>
+                        <div class="status-filter-pills" id="status-filter-group">
+                            <button class="status-pill-btn active" data-status="ALL">All Status</button>
+                            <button class="status-pill-btn status-btn-pass" data-status="PASS">Pass (<span id="count-pass">0</span>)</button>
+                            <button class="status-pill-btn status-btn-fail" data-status="FAIL">Fail (<span id="count-fail">0</span>)</button>
+                            <button class="status-pill-btn status-btn-unmeasured" data-status="UNMEASURED">Pending</button>
+                        </div>
+                    <!-- FAI Data Table Container -->
+                    <div class="fai-table-container">
+                        <table id="fai-table" class="fai-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-balloon">#</th>
+                                    <th class="col-type">Category</th>
+                                    <th class="col-callout">Drawing Callout / Semantics</th>
+                                    <th class="col-nominal">Nominal</th>
+                                    <th class="col-tol">Tol (+/-)</th>
+                                    <th class="col-limits">Min ~ Max</th>
+                                    <th class="col-measured">Measured</th>
+                                    <th class="col-status">Status</th>
+                                    <th class="col-conf">Conf</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fai-table-body">
+                                <tr>
+                                    <td colspan="9" class="empty-table-cell">Select or upload a drawing to view characteristics</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- FAI Summary Metrics Footer -->
+                    <div class="fai-summary-footer">
+                        <div class="metric-card">
+                            <span class="metric-val text-cyan" id="metric-total">0</span>
+                            <span class="metric-lbl">Total Items</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-val text-green" id="metric-passed">0</span>
+                            <span class="metric-lbl">Passed</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-val text-red" id="metric-failed">0</span>
+                            <span class="metric-lbl">Failed</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-val text-amber" id="metric-pending">0</span>
+                            <span class="metric-lbl">Pending</span>
+                        </div>
+                        <button id="save-measurements-btn" class="btn btn-save" title="Save entered measurements">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                            <span>Save Inspections</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Bill of Materials (BOM) & Inventory View -->
+                <div id="tab-content-bom-inventory" class="tab-pane">
+                    <!-- BOM Summary KPI Metrics -->
+                    <div class="bom-metrics-row">
+                        <div class="bom-kpi-card">
+                            <span class="bom-kpi-val" id="bom-kpi-tagged">0</span>
+                            <span class="bom-kpi-lbl">Tagged Components</span>
+                        </div>
+                        <div class="bom-kpi-card">
+                            <span class="bom-kpi-val text-success" id="bom-kpi-rate">0%</span>
+                            <span class="bom-kpi-lbl">Association Rate</span>
+                        </div>
+                        <div class="bom-kpi-card">
+                            <span class="bom-kpi-val text-warning" id="bom-kpi-valves">0</span>
+                            <span class="bom-kpi-lbl">Valves Count</span>
+                        </div>
+                        <div class="bom-kpi-card">
+                            <span class="bom-kpi-val text-cyan" id="bom-kpi-inst">0</span>
+                            <span class="bom-kpi-lbl">Instruments & Equip</span>
+                        </div>
+                    </div>
+
+                    <!-- BOM Actions & Filter Toolbar -->
+                    <div class="bom-toolbar">
+                        <input type="text" id="bom-search-input" class="search-input" placeholder="🔍 Search BOM components or tags..." style="flex: 1;">
+                        <button id="btn-export-bom-csv" class="btn btn-outline btn-sm" title="Export aggregated Bill of Materials to CSV">
+                            📥 Export CSV
+                        </button>
+                        <button id="btn-export-bom-json" class="btn btn-outline btn-sm" title="Export Bill of Materials JSON">
+                            JSON
+                        </button>
+                    </div>
+
+                    <!-- BOM Data Table -->
+                    <div class="fai-table-container">
+                        <table class="fai-table bom-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 45px;">#</th>
+                                    <th>Canonical Component Name</th>
+                                    <th style="width: 75px;">Code</th>
+                                    <th style="width: 90px;">Category</th>
+                                    <th style="width: 65px; text-align: center;">Qty</th>
+                                    <th>Associated Functional Tags</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bom-table-body">
+                                <tr>
+                                    <td colspan="6" class="empty-table-cell">Loading Bill of Materials...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 4: QA & Orphan Diagnostics View -->
+                <div id="tab-content-qa-diagnostics" class="tab-pane">
+                    <div class="qa-banner">
+                        <div class="qa-banner-icon">⚠️</div>
+                        <div class="qa-banner-text">
+                            <strong>P&ID Spatial Association QA Diagnostics</strong>
+                            <span>Identifies unassociated orphan tags and untagged symbols outside the Hungarian distance gate. Click any row to automatically pan and zoom the canvas directly to that element.</span>
+                        </div>
+                    </div>
+
+                    <div class="qa-sections-grid">
+                        <!-- Orphan Tags Section -->
+                        <div class="qa-col">
+                            <div class="qa-col-header">
+                                <h4>Orphan Tags (Unassociated OCR)</h4>
+                                <span id="qa-orphan-tags-count" class="qa-count-badge">0</span>
+                            </div>
+                            <div id="qa-orphan-tags-list" class="qa-items-list">
+                                <div class="empty-qa-msg">No orphan tags found. All tags successfully associated!</div>
+                            </div>
+                        </div>
+
+                        <!-- Untagged Symbols Section -->
+                        <div class="qa-col">
+                            <div class="qa-col-header">
+                                <h4>Untagged Symbols (Symbols Without Tag)</h4>
+                                <span id="qa-untagged-symbols-count" class="qa-count-badge">0</span>
+                            </div>
+                            <div id="qa-untagged-symbols-list" class="qa-items-list">
+                                <div class="empty-qa-msg">No untagged symbols found. All symbols successfully identified!</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 5: Component-Tag Mapping & Assignment View -->
+                <div id="tab-content-tag-mapping" class="tab-pane">
+                    <!-- Interactive Mapping Toolbar -->
+                    <div class="mapping-toolbar">
+                        <div class="mapping-mode-row">
+                            <button id="btn-toggle-connect-mode" class="btn btn-outline btn-connect-mode" title="Toggle Connector: Step 1 (Select Tag) ➔ Step 2 (Select Instrument)">
+                                <span class="mode-icon">🔗</span>
+                                <span id="connect-mode-label">Connector: OFF</span>
+                            </button>
+                            <div style="display: flex; gap: 6px;">
+                                <button id="btn-clear-mappings" class="btn btn-outline-danger btn-sm" onclick="clearAllCustomMappings()" title="Clear all manual mappings">
+                                    🗑️ Clear All
+                                </button>
+                                <button id="btn-save-mappings" class="btn btn-primary btn-sm" title="Save custom tag mappings">
+                                    💾 Save Mappings
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Connect mode helper alert banner -->
+                        <div id="connect-mode-banner" class="connect-mode-banner hidden">
+                            <span class="banner-pulse">●</span>
+                            <span id="connect-mode-step-text"><strong>Step 1:</strong> Click any Tag containing the serial number on canvas.</span>
+                            <button id="btn-cancel-connect" class="btn-sm btn-outline-danger">Cancel</button>
+                        </div>
+
+                        <!-- Search and Filter Bar -->
+                        <div class="mapping-filter-row">
+                            <div class="mapping-search-box" style="flex: 1;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                <input type="text" id="mapping-search-input" placeholder="Search mapped tags or instruments...">
+                            </div>
+                            <div class="mapping-pills-group" id="mapping-pills-group">
+                                <span class="mapping-pill pill-mapped active" style="cursor: default;">
+                                    Mapped (<span id="count-map-mapped">0</span>)
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mapping List Container -->
+                    <div id="mapping-list-container" class="mapping-list-container">
+                        <div class="empty-mapping-msg">Loading P&amp;ID component symbols...</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- File Upload Modal & Pipeline Progress Stepper -->
+        <div id="upload-modal" class="modal-backdrop hidden">
+            <div class="modal-dialog glass-panel">
+                <div class="modal-header">
+                    <h2>Upload P&amp;ID Diagram</h2>
+                    <button id="modal-close-btn" class="icon-btn">✕</button>
+                </div>
+                
+                <div class="modal-body">
+                    <!-- Drop Zone -->
+                    <div id="drop-zone" class="drop-zone">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <h3>Drag &amp; drop P&amp;ID PDF or Image file here</h3>
+                        <p>Supports multi-page P&amp;ID PDFs, high-res scans, PNG, JPG</p>
+                        <label for="modal-file-input" class="btn btn-primary btn-upload-select">
+                            Browse Files
+                        </label>
+                        <input type="file" id="modal-file-input" accept=".pdf,.png,.jpg,.jpeg,.bmp,.tif,.tiff" class="hidden">
+                        
+                        <div class="upload-pages-config" style="margin-top: 14px; text-align: left; width: 100%; max-width: 380px; background: rgba(0,0,0,0.25); padding: 10px; border-radius: var(--radius-md); border: 1px solid var(--border-glass);">
+                            <label for="upload-pages-input" style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Pages to Process (for multi-page PDFs):</label>
+                            <input type="text" id="upload-pages-input" value="all" placeholder="e.g. all, 1-3, 1,2,5" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 4px; padding: 6px 10px; color: #fff; font-family: var(--font-mono); font-size: 0.85rem; width: 100%;">
+                            <span style="font-size: 0.70rem; color: var(--accent-cyan); display: block; margin-top: 4px;">Supports "all", comma list ("1,2,5"), or ranges ("1-4").</span>
+                        </div>
+
+                        <div class="yolo-modal-option" style="margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--border-glass); display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            <label class="switch-toggle" title="Enable/Disable P&amp;ID YOLO Equipment &amp; Symbol model detection">
+                                <input type="checkbox" id="modal-toggle-use-yolo" checked>
+                                <span class="slider"></span>
+                                <span class="switch-text" id="modal-yolo-toggle-label" style="font-size: 0.85rem; font-weight: 600; color: var(--accent-cyan);">P&amp;ID YOLO Model: ON</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Pipeline Progress Stepper (Visible during upload) -->
+                    <div id="pipeline-stepper" class="pipeline-stepper hidden">
+                        <h4 class="pipeline-title">Executing P&amp;ID AI Pipeline</h4>
+                        <div class="step-item" id="step-1">
+                            <div class="step-icon">1</div>
+                            <div class="step-text">
+                                <strong>4-Branch Layer Extraction</strong>
+                                <span>Separating text, lines, arrows, and piping geometry</span>
+                            </div>
+                        </div>
+                        <div class="step-item" id="step-2">
+                            <div class="step-icon">2</div>
+                            <div class="step-text">
+                                <strong>Multi-Pass PaddleOCR (0° + 90°)</strong>
+                                <span>High-res text and tag recognition on Branch 1</span>
+                            </div>
+                        </div>
+                        <div class="step-item" id="step-3">
+                            <div class="step-icon">3</div>
+                            <div class="step-text">
+                                <strong>P&amp;ID YOLO Symbol Model</strong>
+                                <span>Valves, instruments, pumps, and equipment detection</span>
+                            </div>
+                        </div>
+                        <div class="step-item" id="step-4">
+                            <div class="step-icon">4</div>
+                            <div class="step-text">
+                                <strong>Tag Fusion &amp; Deduplication</strong>
+                                <span>Spatial fusion of valve prefixes (BV, PDV) and numbers</span>
+                            </div>
+                        </div>
+                        <div class="step-item" id="step-5">
+                            <div class="step-icon">5</div>
+                            <div class="step-text">
+                                <strong>Auto-Ballooning &amp; P&amp;ID Reports</strong>
+                                <span>Rendering visual balloons and generating P&amp;ID tag schedule</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Characteristic Modal -->
+        <div id="add-balloon-modal" class="modal-backdrop hidden">
+            <div class="modal-dialog glass-panel" style="max-width: 460px;">
+                <div class="modal-header">
+                    <h2>Add New Balloon Characteristic</h2>
+                    <button id="add-modal-close-btn" class="icon-btn">✕</button>
+                </div>
+                <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px; padding: 18px;">
+                    <div style="display: flex; gap: 10px;">
+                        <div style="flex: 1;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Balloon #</label>
+                            <input type="number" id="add-input-balloon-num" class="modal-text-input" readonly style="opacity: 0.8; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                        </div>
+                        <div style="flex: 2;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Category</label>
+                            <select id="add-input-category" class="modal-text-input" style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                                <option value="VALVE">VALVE (General)</option>
+                                <option value="BALL_VALVE">BALL VALVE (BAV)</option>
+                                <option value="CHECK_VALVE">CHECK VALVE (NRV / CKV)</option>
+                                <option value="CONTROL_VALVE">CONTROL VALVE (CV / FCV)</option>
+                                <option value="RELIEF_VALVE">SAFETY / RELIEF VALVE (PSV / PRV)</option>
+                                <option value="GATE_VALVE">GATE VALVE (GAV)</option>
+                                <option value="GLOBE_VALVE">GLOBE VALVE (GLV)</option>
+                                <option value="BUTTERFLY_VALVE">BUTTERFLY VALVE (BFV)</option>
+                                <option value="MOTOR_VALVE">MOTOR / SOLENOID VALVE (MOV / SOV)</option>
+                                <option value="INSTRUMENT">INSTRUMENT (Transmitter / Gauge / Switch)</option>
+                                <option value="MOTOR">MOTOR / DRIVE</option>
+                                <option value="EQUIPMENT">EQUIPMENT (Pump / Tank / Vessel)</option>
+                                <option value="LINE">LINE / PIPING SPEC</option>
+                                <option value="NOTE">NOTE / TEXT</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">P&ID Tag / Callout / Description</label>
+                        <input type="text" id="add-input-callout" class="modal-text-input" placeholder="e.g. 27-BAV-001 or TIT-8101 or 2&quot;-WP-003-UPVC" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <div style="flex: 1;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Nominal</label>
+                            <input type="number" step="any" id="add-input-nominal" class="modal-text-input" placeholder="12.5" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                        </div>
+                        <div style="flex: 1;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Tol (+)</label>
+                            <input type="number" step="any" id="add-input-tol-plus" class="modal-text-input" placeholder="0.05" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                        </div>
+                        <div style="flex: 1;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Tol (-)</label>
+                            <input type="number" step="any" id="add-input-tol-minus" class="modal-text-input" placeholder="-0.05" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px; color: #fff; width: 100%;">
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+                        <button id="add-modal-cancel-btn" class="btn btn-outline">Cancel</button>
+                        <button id="add-modal-submit-btn" class="btn btn-primary">➕ Place Balloon</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Process & Page Selection Modal -->
+        <div id="process-pages-modal" class="modal-backdrop hidden">
+            <div class="modal-dialog glass-panel" style="max-width: 500px;">
+                <div class="modal-header">
+                    <h2>⚙️ Blueprint Processing Options</h2>
+                    <button id="process-modal-close-btn" class="icon-btn">✕</button>
+                </div>
+                <div class="modal-body" style="display: flex; flex-direction: column; gap: 16px; padding: 20px;">
+                    <div>
+                        <strong style="color: #fff; font-size: 0.95rem;" id="process-modal-doc-title">Document: Drawing</strong>
+                        <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 2px;" id="process-modal-page-info">Total document pages: 1</p>
+                    </div>
+
+                    <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 10px;">
+                        <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);">Select Pages to Process:</span>
+                        
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.84rem; color: #fff;">
+                                <input type="radio" name="page-scope" value="all" id="scope-all-pages" checked>
+                                <span>All Document Pages (<span id="process-all-count">1</span> pages)</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.84rem; color: #fff;">
+                                <input type="radio" name="page-scope" value="current" id="scope-current-page">
+                                <span>Current Sheet Only (Page <span id="process-current-page-num">1</span>)</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.84rem; color: #fff;">
+                                <input type="radio" name="page-scope" value="custom" id="scope-custom-pages">
+                                <span>Custom Selection (e.g. 1-3, 5, 8-11)</span>
+                            </label>
+                        </div>
+
+                        <div id="custom-pages-input-box" class="hidden" style="margin-top: 6px; display: flex; flex-direction: column; gap: 4px;">
+                            <input type="text" id="custom-pages-input" placeholder="e.g. 1-3, 5, 8-11" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: 6px; padding: 8px 12px; color: #fff; font-family: var(--font-mono); font-size: 0.88rem; width: 100%;">
+                            <span style="font-size: 0.72rem; color: var(--accent-cyan);">Supports comma-separated pages & ranges</span>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 4px 0;">
+                        <label class="switch-toggle" title="Enable/Disable CAD YOLO GD&T model detection stream">
+                            <input type="checkbox" id="process-modal-toggle-yolo" checked>
+                            <span class="slider"></span>
+                            <span class="switch-text" id="process-modal-yolo-label" style="font-size: 0.85rem; font-weight: 600; color: var(--accent-cyan);">CAD YOLO Model: ON</span>
+                        </label>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px;">
+                        <button id="process-modal-cancel-btn" class="btn btn-outline">Cancel</button>
+                        <button id="process-modal-confirm-btn" class="btn btn-primary">⚡ Execute Pipeline</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>

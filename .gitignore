@@ -8,11 +8,27 @@ __pycache__/
 
 # Environment variables & virtual environments
 .venv/
+**/venv/
+**/.venv/
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+
+# Large output files (> 100MB blocked by GitHub)
+branch-binary-tailed/output_multi_branch_layers.pdf
+branch-binary-tailed/output_*
+*.log
+
+# Duplicate / redundant large model weights
+yolo/*.pt
+yolo/
+
+# Scratch temporary test outputs & crops
+scratch/test_p6_out/
+scratch/*.png
+scratch/**/*.png
 
 # Downloads & output scratch assets (keep directory structure)
 downloads/*.png
@@ -26,4 +42,3 @@ downloads/*.pdf
 .idea/
 .DS_Store
 Thumbs.db
-*.log

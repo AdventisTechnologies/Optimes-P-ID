@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Architecture Diagram — CadOCR & P&ID Auto-Ballooning FAI Suite</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0d14;
+            --bg-secondary: #0f172a;
+            --bg-card: rgba(15, 23, 42, 0.85);
+            --bg-card-hover: rgba(30, 41, 59, 0.95);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --border-accent: rgba(56, 189, 248, 0.4);
+            
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            
+            --cyan: #06b6d4;
+            --blue: #3b82f6;
+            --purple: #8b5cf6;
+            --pink: #ec4899;
+            --emerald: #10b981;
+            --amber: #f59e0b;
+            --orange: #f97316;
+            --rose: #f43f5e;
+
+            --glow-cyan: 0 0 20px rgba(6, 182, 212, 0.3);
+            --glow-purple: 0 0 20px rgba(139, 92, 246, 0.3);
+            --glow-blue: 0 0 20px rgba(59, 130, 246, 0.3);
+            --glow-amber: 0 0 20px rgba(245, 158, 11, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            padding: 30px 20px 80px;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 75%, rgba(139, 92, 246, 0.08) 0%, transparent 40%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+        }
+
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .badge-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(6, 182, 212, 0.12);
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            color: var(--cyan);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 30%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        p.subtitle {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Architecture Flowboard */
+        .arch-board {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            position: relative;
+        }
+
+        .tier-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(12px);
+            position: relative;
+            transition: all 0.25s ease;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .tier-card:hover {
+            border-color: var(--border-accent);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+        }
+
+        .tier-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 12px;
+        }
+
+        .tier-title-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .tier-num {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #fff;
+        }
+
+        .tier-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .tier-source {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--cyan);
+            background: rgba(6, 182, 212, 0.1);
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(6, 182, 212, 0.25);
+        }
+
+        .nodes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .node {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 12px;
+            padding: 16px;
+            transition: all 0.2s ease;
+        }
+
+        .node:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .node-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .node-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #fff;
+        }
+
+        .node-tag {
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .node-desc {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .node-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            border-top: 1px dashed rgba(255, 255, 255, 0.08);
+            padding-top: 8px;
+        }
+
+        /* Flow Connector Arrow */
+        .flow-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: var(--cyan);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 4px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .flow-arrow svg {
+            animation: bounceDown 1.5s infinite;
+        }
+
+        @keyframes bounceDown {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(4px); }
+        }
+
+        /* Tier Color Schemes */
+        .tier-1 .tier-num { background: linear-gradient(135deg, var(--blue), #1e40af); }
+        .tier-1:hover { border-color: rgba(59, 130, 246, 0.5); }
+        
+        .tier-2 .tier-num { background: linear-gradient(135deg, var(--cyan), #0e7490); }
+        .tier-2:hover { border-color: rgba(6, 182, 212, 0.5); }
+        
+        .tier-3 .tier-num { background: linear-gradient(135deg, var(--purple), #6d28d9); }
+        .tier-3:hover { border-color: rgba(139, 92, 246, 0.5); }
+        
+        .tier-4 .tier-num { background: linear-gradient(135deg, var(--pink), #be185d); }
+        .tier-4:hover { border-color: rgba(236, 72, 153, 0.5); }
+        
+        .tier-5 .tier-num { background: linear-gradient(135deg, var(--amber), #b45309); }
+        .tier-5:hover { border-color: rgba(245, 158, 11, 0.5); }
+        
+        .tier-6 .tier-num { background: linear-gradient(135deg, var(--emerald), #047857); }
+        .tier-6:hover { border-color: rgba(16, 185, 129, 0.5); }
+
+        .tag-blue { background: rgba(59, 130, 246, 0.15); color: var(--blue); }
+        .tag-cyan { background: rgba(6, 182, 212, 0.15); color: var(--cyan); }
+        .tag-purple { background: rgba(139, 92, 246, 0.15); color: var(--purple); }
+        .tag-amber { background: rgba(245, 158, 11, 0.15); color: var(--amber); }
+        .tag-pink { background: rgba(236, 72, 153, 0.15); color: var(--pink); }
+        .tag-emerald { background: rgba(16, 185, 129, 0.15); color: var(--emerald); }
+
+        .summary-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-top: 36px;
+            padding: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-val {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .stat-lbl {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <header>
+            <div class="badge-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                System Architecture Blueprint
+            </div>
+            <h1>CadOCR & P&ID Auto-Ballooning Suite</h1>
+            <p class="subtitle">Complete technical dataflow mapping raw CAD & P&ID blueprints through semantic decomposition, neural vision streams, spatial deduplication, ASME/ISO parsing, and live client synchronization.</p>
+        </header>
+
+        <div class="arch-board">
+
+            <!-- TIER 1 -->
+            <div class="tier-card tier-1">
+                <div class="tier-header">
+                    <div class="tier-title-group">
+                        <span class="tier-num">1</span>
+                        <h2 class="tier-title">Ingestion & Multi-Branch Semantic Decomposition</h2>
+                    </div>
+                    <span class="tier-source">main.py • extract_branches()</span>
+                </div>
+                <div class="nodes-grid">
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">High-DPI Rasterizer</span>
+                            <span class="node-tag tag-blue">PyMuPDF</span>
+                        </div>
+                        <p class="node-desc">Scales vector/raster CAD blueprints to ~3600px edge resolution. Boosts faint CAD stroke ink.</p>
+                        <div class="node-meta">Matrix(scale, scale) • Ink Boost</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Branch 1: Text & Symbols</span>
+                            <span class="node-tag tag-cyan">Morphology</span>
+                        </div>
+                        <p class="node-desc">Extracts pure character glyphs and symbols on clean white canvas via topological bounding ratios.</p>
+                        <div class="node-meta">output_branch_1_text.png</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Branch 2: Lines & Grids</span>
+                            <span class="node-tag tag-blue">Morphology</span>
+                        </div>
+                        <p class="node-desc">Separates table grids, sheet borders, witness extension lines, and dimension lines.</p>
+                        <div class="node-meta">output_branch_2_lines.png</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Branch 3: Arrowheads</span>
+                            <span class="node-tag tag-amber">Solidity</span>
+                        </div>
+                        <p class="node-desc">Isolates terminal line arrowheads and chevrons based on area and compactness.</p>
+                        <div class="node-meta">output_branch_3_arrows.png</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Branch 4: Part Body</span>
+                            <span class="node-tag tag-purple">Subtractive</span>
+                        </div>
+                        <p class="node-desc">Extracts pure mechanical contours and hatching by subtracting text, arrows, and borders.</p>
+                        <div class="node-meta">output_branch_4_contours.png</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-arrow">
+                <span>Pass Cleaned Semantic Layers to AI Vision Engines</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 13 12 18 17 13"></polyline><line x1="12" y1="6" x2="12" y2="18"></line></svg>
+            </div>
+
+            <!-- TIER 2 -->
+            <div class="tier-card tier-2">
+                <div class="tier-header">
+                    <div class="tier-title-group">
+                        <span class="tier-num">2</span>
+                        <h2 class="tier-title">Parallel AI Perception & Neural Vision Streams</h2>
+                    </div>
+                    <span class="tier-source">ocr_engine.py • yolo_detector.py</span>
+                </div>
+                <div class="nodes-grid">
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">PaddleOCR (0° Upright)</span>
+                            <span class="node-tag tag-cyan">OCR Stream A</span>
+                        </div>
+                        <p class="node-desc">Consumes Branch 1 (Text Layer). Ingests horizontal dimensions, notes, decimals, and tolerance tags.</p>
+                        <div class="node-meta">DBNet Det + SVTR Recognition</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">PaddleOCR (90° CCW)</span>
+                            <span class="node-tag tag-cyan">OCR Stream A</span>
+                        </div>
+                        <p class="node-desc">Rotates canvas 90° CCW to accurately read vertical callouts and remaps coordinates to 0° master space.</p>
+                        <div class="node-meta">Affine Coordinate Remap</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Branch 3 &amp; 4 YOLO Ingestion</span>
+                            <span class="node-tag tag-purple">YOLO Stream B</span>
+                        </div>
+                        <p class="node-desc">Consumes Branch 3 (Arrows &amp; Pointers) and Branch 4 (Part Body &amp; Contours). Evaluates symbols without text or grid interference.</p>
+                        <div class="node-meta">models/best.pt • 7 P&amp;ID Classes</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Processing &amp; Final NMS Merge</span>
+                            <span class="node-tag tag-purple">Post-Process Merge</span>
+                        </div>
+                        <p class="node-desc">Processes Branch 3 and 4 independently and as composite, then merges all symbol bounding boxes via spatial NMS at the end.</p>
+                        <div class="node-meta">Tiled 1024px • IoU 0.40 NMS Merge</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-arrow">
+                <span>Fuse Neural Predictions & Remove Redundancies</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 13 12 18 17 13"></polyline><line x1="12" y1="6" x2="12" y2="18"></line></svg>
+            </div>
+
+            <!-- TIER 3 -->
+            <div class="tier-card tier-3">
+                <div class="tier-header">
+                    <div class="tier-title-group">
+                        <span class="tier-num">3</span>
+                        <h2 class="tier-title">Spatial NMS, Callout Assembly & Semantic Parsing</h2>
+                    </div>
+                    <span class="tier-source">deduplication.py • engineering_parser.py</span>
+                </div>
+                <div class="nodes-grid">
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Spatial IoU / Containment</span>
+                            <span class="node-tag tag-purple">Zero Duplicates</span>
+                        </div>
+                        <p class="node-desc">Suppresses overlapping boxes from multi-pass OCR and overlapping YOLO tiles (IoU &ge; 0.25).</p>
+                        <div class="node-meta">Intersection over Union & Overlap</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Composite Callout Merger</span>
+                            <span class="node-tag tag-purple">Spatial Fusion</span>
+                        </div>
+                        <p class="node-desc">Glues multi-token dimensions together (e.g. merging <code>4X</code> + <code>&Oslash;10.5</code> + <code>&plusmn;0.1</code>).</p>
+                        <div class="node-meta">Horizontal Proximity Clustering</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">ASME / ISO Semantics</span>
+                            <span class="node-tag tag-amber">Domain Parser</span>
+                        </div>
+                        <p class="node-desc">Normalizes engineering glyphs (e.g. $ &rarr; &Oslash;), detects fit classes (H7/g6), threads, and tolerances.</p>
+                        <div class="node-meta">ASME Y14.5 • ISO 1101 Rules</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">P&ID Class Mapping</span>
+                            <span class="node-tag tag-amber">Equipment Tags</span>
+                        </div>
+                        <p class="node-desc">Assigns semantic equipment categories: EQUIPMENT, VALVE, INSTRUMENT, COMPONENT.</p>
+                        <div class="node-meta">CLASS_SYMBOL_MAP Resolver</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-arrow">
+                <span>Generate Visual Layers & AS9102 Reports</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 13 12 18 17 13"></polyline><line x1="12" y1="6" x2="12" y2="18"></line></svg>
+            </div>
+
+            <!-- TIER 4 -->
+            <div class="tier-card tier-4">
+                <div class="tier-header">
+                    <div class="tier-title-group">
+                        <span class="tier-num">4</span>
+                        <h2 class="tier-title">Visual Rendering & Quality Annotation Engines</h2>
+                    </div>
+                    <span class="tier-source">ballooning_engine.py • yolo_detector.py</span>
+                </div>
+                <div class="nodes-grid">
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Auto-Ballooning Engine</span>
+                            <span class="node-tag tag-pink">AS9102 Leader</span>
+                        </div>
+                        <p class="node-desc">Places sequential numbered balloons (&#9312;, &#9313;, &#9314;) with vector repulsion leader lines away from part ink.</p>
+                        <div class="node-meta">output_auto_ballooned.png</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">OCR Annotation Overlay</span>
+                            <span class="node-tag tag-cyan">Badge Renderer</span>
+                        </div>
+                        <p class="node-desc">Renders color-coded semantic bounding tags (Diameter=Green, Linear=Blue, Threads=Orange).</p>
+                        <div class="node-meta">output_ocr_annotated.png</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">P&ID YOLO Renderer</span>
+                            <span class="node-tag tag-emerald">Symbol Overlay</span>
+                        </div>
+                        <p class="node-desc">Draws high-contrast bounding boxes, class colors, and confidence badges for all detected equipment.</p>
+                        <div class="node-meta">output_yolo_annotated.png</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-arrow">
+                <span>Package Files & Expose REST Endpoints</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 13 12 18 17 13"></polyline><line x1="12" y1="6" x2="12" y2="18"></line></svg>
+            </div>
+
+            <!-- TIER 5 -->
+            <div class="tier-card tier-5">
+                <div class="tier-header">
+                    <div class="tier-title-group">
+                        <span class="tier-num">5</span>
+                        <h2 class="tier-title">Artifact Packaging, Export & REST Backend</h2>
+                    </div>
+                    <span class="tier-source">main.py • server.py (FastAPI)</span>
+                </div>
+                <div class="nodes-grid">
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">AS9102 Form 3 CSV</span>
+                            <span class="node-tag tag-amber">Spreadsheet</span>
+                        </div>
+                        <p class="node-desc">Structured quality inspection sheet with Nominal, Upper/Lower Tol, Units, and Confidence.</p>
+                        <div class="node-meta">{doc}_inspection_report.csv</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Master JSON Report</span>
+                            <span class="node-tag tag-amber">Database</span>
+                        </div>
+                        <p class="node-desc">Complete machine-readable document containing full polygons, bounding boxes, and metadata.</p>
+                        <div class="node-meta">{doc}_inspection_report.json</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">10-Page Layer PDF Pack</span>
+                            <span class="node-tag tag-blue">Document Pack</span>
+                        </div>
+                        <p class="node-desc">Multi-page PDF containing Branches 1-4, Grayscale, B&W, OCR, Ballooned, and YOLO Detection layers.</p>
+                        <div class="node-meta">{doc}_multi_branch_layers.pdf</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">FastAPI Layer Server</span>
+                            <span class="node-tag tag-emerald">REST API</span>
+                        </div>
+                        <p class="node-desc">Provides REST endpoints for live layer streaming, downloads, document upload, and metrology sync.</p>
+                        <div class="node-meta">/api/layer & /api/download</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flow-arrow">
+                <span>Synchronize with Client Frontend</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 13 12 18 17 13"></polyline><line x1="12" y1="6" x2="12" y2="18"></line></svg>
+            </div>
+
+            <!-- TIER 6 -->
+            <div class="tier-card tier-6">
+                <div class="tier-header">
+                    <div class="tier-title-group">
+                        <span class="tier-num">6</span>
+                        <h2 class="tier-title">Interactive Web Client & Metrology Synchronization</h2>
+                    </div>
+                    <span class="tier-source">frontend/index.html • app.js</span>
+                </div>
+                <div class="nodes-grid">
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">High-DPI Canvas Viewer</span>
+                            <span class="node-tag tag-emerald">HTML5 2D</span>
+                        </div>
+                        <p class="node-desc">Hardware-accelerated pan, zoom, and fit-to-screen for multi-megapixel blueprints with minimap.</p>
+                        <div class="node-meta">Sub-pixel Matrix Transforms</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Multi-Layer Pill Switcher</span>
+                            <span class="node-tag tag-cyan">View Controls</span>
+                        </div>
+                        <p class="node-desc">Toggle between Auto-Ballooned, OCR Annotations, YOLO Detection, Grayscale, and Branches 1-4.</p>
+                        <div class="node-meta">Dynamic Tile Cache</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Bidirectional FAI Table</span>
+                            <span class="node-tag tag-blue">Inspection Sync</span>
+                        </div>
+                        <p class="node-desc">Clicking a balloon highlights the inspection row; hovering an item highlights its location on canvas.</p>
+                        <div class="node-meta">Bidirectional Event Bus</div>
+                    </div>
+                    <div class="node">
+                        <div class="node-top">
+                            <span class="node-name">Caliper Metrology Entry</span>
+                            <span class="node-tag tag-purple">Quality Control</span>
+                        </div>
+                        <p class="node-desc">Enter physical measurements from vernier calipers; system calculates real-time PASS/FAIL status.</p>
+                        <div class="node-meta">/api/measurements/{doc_id}</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="summary-bar">
+            <div class="stat-item">
+                <div class="stat-val">4 Branches</div>
+                <div class="stat-lbl">Semantic Decomposition</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-val">2 AI Streams</div>
+                <div class="stat-lbl">PaddleOCR + P&ID YOLO</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-val">7 Classes</div>
+                <div class="stat-lbl">P&ID Equipment Symbols</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-val">AS9102 / ISO</div>
+                <div class="stat-lbl">Quality FAI Standards</div>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

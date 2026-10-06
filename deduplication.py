@@ -96,19 +96,36 @@ class DeduplicationEngine:
         """
         Computes domain quality score for arbitration when two detections collide.
         Prioritizes complete engineering dimensions, symbols (Ø, ±, R, °, GD&T),
-        and higher OCR confidence.
+        longer complete text strings over truncated fragments, and higher OCR confidence.
         """
         parsed = item.get("parsed", {})
         score = item.get("confidence", 0.5) * 10.0
 
         # High priority for valid engineering feature types
         dim_type = parsed.get("type", "UNKNOWN")
-        if dim_type == "GDT":
+        text = item.get("text", "").strip()
+
+        # Penalize inverted (180 deg) pass noise
+        source = str(item.get("source", ""))
+        if "180" in source:
+            score -= 10.0
+
+        # Strongly reward longer, complete text strings over truncated fragments
+        alnum_chars = sum(1 for c in text if c.isalnum())
+        score += min(alnum_chars, 40) * 1.5
+
+        if item.get("is_pid_tag") or re.search(r'\b\d{2,}-[A-Z]{2,}-\d+\b', text, re.I):
+            score += 55.0
+        elif re.search(r'\b\d+[0-9oO]*\s*(?:NB|DN|SCH|STD|THK|mm|inch|\")\b', text, re.I):
+            score += 45.0
+        elif dim_type in ["GDT", "EQUIPMENT", "VALVE", "INSTRUMENT", "COMPONENT"]:
             score += 40.0
         elif dim_type in ["DIAMETER", "RADIUS", "THREAD", "CHAMFER", "ANGLE", "SURFACE_FINISH"]:
             score += 30.0
         elif dim_type == "LINEAR" and parsed.get("nominal") is not None:
-            score += 20.0
+            # Only give linear dimension bonus if not a multi-token note or date
+            if not any(sep in text for sep in [" ", "/", "-", "_"]) and not re.search(r'\d+\.\d+\.\d+', text):
+                score += 20.0
         elif dim_type == "NOTE":
             score += 15.0
 
@@ -117,13 +134,14 @@ class DeduplicationEngine:
             score += 10.0
 
         # Bonus if from YOLO annotation or fused
-        if item.get("is_fused") or item.get("source") == "yolo_model":
-            score += 5.0
+        if item.get("is_fused") or "yolo" in str(item.get("source", "")).lower() or item.get("is_object"):
+            score += 15.0
 
-        # Penalty for single isolated letters/punctuation
-        text = item.get("text", "").strip()
+        # Penalty for single isolated letters/punctuation or short 2-3 char noise
         if len(text) <= 1 and not text.isdigit():
-            score -= 15.0
+            score -= 20.0
+        elif len(text) <= 3 and not text.isdigit() and text.upper() not in ["DN", "NB", "MM", "IN", "NO", "REV", "POS", "DIA"]:
+            score -= 8.0
         elif "?" in text:
             score -= 5.0
 
@@ -304,6 +322,172 @@ class DeduplicationEngine:
 
         return result
 
+    PID_TAG_PREFIXES = {
+        "BV", "PDV", "DV", "NRV", "CV", "MOV", "PSV", "PRV", "SOV", "GLV", "GAV", "BFV", "BAV",
+        "DBV", "NV", "SV", "TV", "PV", "LV", "FV", "AV", "HV", "XV", "IV", "ESV", "SDV", "BDV",
+        "PCV", "TCV", "LCV", "FCV", "PIT", "TIT", "FIT", "LIT", "PT", "TT", "FT", "LT", "PI",
+        "TI", "FI", "LI", "PG", "TG", "FE", "TE", "LE", "PE", "AT", "AI", "ZT", "ZI"
+    }
+
+    PID_LINE_TAG_RE = re.compile(r'\b\d{1,4}-[A-Z0-9]{2,10}-\d+.*', re.IGNORECASE)
+    PID_VALVE_TAG_RE = re.compile(r'^(?:[A-Z]{2,5}[-\s]?[0-9]{2,6}[A-Z]?|\d{1,4}-[A-Z]{2,4}-\d+.*)$', re.IGNORECASE)
+    PID_SIZE_RE = re.compile(r'^(?:\d{1,4}\s*NB|\d{1,4}\s*["\']|\d{1,4}\s*[xX]\s*\d{1,4}(?:\s*MM)?)$', re.IGNORECASE)
+
+    @classmethod
+    def is_atomic_pid_entity(cls, text: str) -> bool:
+        """
+        Determines whether a text token is already a complete, atomic P&ID drawing entity:
+        - Pipe Line Identifier (e.g. 50-CHWR-4033-AS1-C, 40-DM-13018-AS1)
+        - Valve / Instrument / Equipment Tag (e.g. NRV-049, BV-374, MOV-140, PG-022)
+        - Pipe Nominal Bore / Dimensions (e.g. 25NB, 50NB, 15NB, 50X40 MM)
+        Such atomic entities must never be greedily chained with adjacent items.
+        """
+        t = text.strip()
+        if not t:
+            return False
+        if cls.PID_LINE_TAG_RE.search(t):
+            return True
+        if cls.PID_VALVE_TAG_RE.match(t):
+            return True
+        if cls.PID_SIZE_RE.match(t):
+            return True
+        return False
+
+    @classmethod
+    def fuse_pid_tags(cls, detections: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        P&ID Valve & Instrument Tag Fusion:
+        Merges adjacent tag prefixes (e.g. 'BV', 'PDV', 'DV', 'NRV', 'CV', 'MOV', 'PT', 'PIT')
+        with their corresponding loop / tag numbers (e.g. '180019', '180014', '180001', '180003', '180018').
+        
+        Handles both:
+        1. Vertical Pipe Callouts: Prefix and number run along vertical lines (side-by-side columns or stacked).
+        2. Horizontal Pipe Callouts: Prefix stacked immediately above the loop number.
+        
+        The fused characteristic is marked with is_pid_tag = True and given highest priority (+55.0 quality score)
+        to suppress fragmented/spurious horizontal misreads (e.g. '18019', '0000', '1800', '18004').
+        """
+        if not detections:
+            return []
+
+        used = [False] * len(detections)
+        result = []
+
+        loop_num_re = re.compile(r'^(?:[0-9]{3,6}[A-Za-z]?|[0-9]{2,5}-[0-9]{2,5})$')
+        already_combined_re = re.compile(r'^(?:' + '|'.join(cls.PID_TAG_PREFIXES) + r')\s+[0-9]{3,6}[A-Za-z]?$', re.IGNORECASE)
+
+        for i, det in enumerate(detections):
+            if used[i]:
+                continue
+
+            txt = det.get("text", "").strip()
+            # Check if already a combined tag in a single box
+            if already_combined_re.match(txt):
+                det_copy = det.copy()
+                det_copy["is_pid_tag"] = True
+                det_copy["is_fused"] = True
+                parsed = EngineeringParser.parse_characteristic(txt)
+                parsed["type"] = "VALVE_TAG"
+                parsed["notes"] = f"P&ID Tag: {txt}"
+                det_copy["parsed"] = parsed
+                result.append(det_copy)
+                used[i] = True
+                continue
+
+            txt_upper = txt.upper()
+            is_prefix = txt_upper in cls.PID_TAG_PREFIXES
+            is_number = bool(loop_num_re.match(txt))
+
+            if is_prefix or is_number:
+                b1 = det["bbox"]
+                c1 = det.get("center", (b1[0] + b1[2] / 2.0, b1[1] + b1[3] / 2.0))
+                best_j = None
+                best_score = -99999.0
+
+                for j, other in enumerate(detections):
+                    if i == j or used[j]:
+                        continue
+                    otxt = other.get("text", "").strip()
+                    otxt_upper = otxt.upper()
+
+                    # Require one prefix and one number
+                    if is_prefix and loop_num_re.match(otxt):
+                        num_candidate = otxt
+                    elif is_number and otxt_upper in cls.PID_TAG_PREFIXES:
+                        num_candidate = txt
+                    else:
+                        continue
+
+                    b2 = other["bbox"]
+                    c2 = other.get("center", (b2[0] + b2[2] / 2.0, b2[1] + b2[3] / 2.0))
+                    dist = math.hypot(c1[0] - c2[0], c1[1] - c2[1])
+
+                    # Check spatial proximity
+                    # Stacked vertically (like BV above 180001)
+                    gap_y = max(0, max(b1[1], b2[1]) - min(b1[1] + b1[3], b2[1] + b2[3]))
+                    overlap_x = min(b1[0] + b1[2], b2[0] + b2[2]) - max(b1[0], b2[0])
+
+                    # Side-by-side (vertical columns along vertical pipe, like BV next to 180014)
+                    gap_x = max(0, max(b1[0], b2[0]) - min(b1[0] + b1[2], b2[0] + b2[2]))
+                    overlap_y = min(b1[1] + b1[3], b2[1] + b2[3]) - max(b1[1], b2[1])
+
+                    is_stacked = (gap_y <= 35 and (overlap_x >= 0 or abs(c1[0] - c2[0]) <= 35))
+                    is_side_by_side = (gap_x <= 35 and (overlap_y >= 0 or abs(c1[1] - c2[1]) <= 35))
+
+                    if (is_stacked or is_side_by_side or dist <= 65.0):
+                        # Candidate score: prefer longer loop numbers (e.g. 6-digit 180014 over 5-digit 18004),
+                        # higher OCR confidence, and closer spatial proximity
+                        c_score = len(num_candidate) * 15.0 + other.get("confidence", 0.5) * 10.0 - dist * 0.2
+                        if c_score > best_score:
+                            best_score = c_score
+                            best_j = j
+
+                if best_j is not None:
+                    prefix_txt = txt_upper if is_prefix else detections[best_j]["text"].strip().upper()
+                    number_txt = detections[best_j]["text"].strip() if is_prefix else txt
+                    fused_text = f"{prefix_txt} {number_txt}"
+
+                    b2 = detections[best_j]["bbox"]
+                    min_x = min(b1[0], b2[0])
+                    min_y = min(b1[1], b2[1])
+                    max_x = max(b1[0] + b1[2], b2[0] + b2[2])
+                    max_y = max(b1[1] + b1[3], b2[1] + b2[3])
+                    w = max_x - min_x
+                    h = max_y - min_y
+
+                    parsed_tag = EngineeringParser.parse_characteristic(fused_text)
+                    parsed_tag["type"] = "VALVE_TAG"
+                    parsed_tag["notes"] = f"P&ID Tag: {fused_text}"
+
+                    fused_item = {
+                        "text": fused_text,
+                        "confidence": max(det.get("confidence", 0.8), detections[best_j].get("confidence", 0.8)),
+                        "bbox": [min_x, min_y, w, h],
+                        "center": (min_x + w / 2.0, min_y + h / 2.0),
+                        "x_min": float(min_x),
+                        "y_min": float(min_y),
+                        "x_max": float(max_x),
+                        "y_max": float(max_y),
+                        "width": float(w),
+                        "height": float(h),
+                        "parsed": parsed_tag,
+                        "is_fused": True,
+                        "is_pid_tag": True,
+                        "source": "pid_tag_fusion",
+                        "page_number": det.get("page_number", 1),
+                        "sheet": det.get("sheet", 1)
+                    }
+
+                    result.append(fused_item)
+                    used[i] = True
+                    used[best_j] = True
+                    continue
+
+            result.append(det)
+            used[i] = True
+
+        return result
+
     @classmethod
     def reconstruct_gdt_frames(cls, detections: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
@@ -401,39 +585,200 @@ class DeduplicationEngine:
 
         return result
 
+    @classmethod
+    def stitch_horizontal_text(cls, detections: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Chains adjacent horizontal text boxes on the same baseline into unified callout lines.
+        Handles multi-word engineering notes (e.g. 'UNDERGROUND' + 'BUNDED' + 'WALL' + 'AREA FILLED' + 'WITH M-SAND')
+        and split tokens/dates (e.g. '18.01' + '.2024' -> '18.01.2024').
+        
+        Strictly protects P&ID entities:
+        - Excludes vertical text boxes (height > width * 1.3).
+        - Excludes complete P&ID pipeline numbers, valve tags, and nominal sizes.
+        - Uses tight baseline and horizontal spacing limits (<= 16px) to avoid runaway chaining.
+        """
+        if not detections:
+            return []
+
+        chainable = []
+        passthrough = []
+        for d in detections:
+            is_yolo = (d.get("category") in ["VALVE", "EQUIPMENT", "INSTRUMENT", "COMPONENT", "PUMP", "TANK", "MOTOR", "REACTOR"] or 
+                       d.get("is_object", False) or "yolo" in str(d.get("source", "")).lower())
+            is_tag = d.get("is_pid_tag", False) or d.get("is_fused", False)
+            orientation = d.get("orientation", 0)
+            b = d.get("bbox", [0, 0, 0, 0])
+            w, h = b[2], b[3]
+            txt = d.get("text", "").strip()
+
+            # Guard 1: Vertical text boxes (h > w * 1.3 and h > 18) must NEVER be horizontally stitched
+            is_vertical = (h > w * 1.3 and h > 18)
+
+            # Guard 2: Complete atomic P&ID entities (pipe lines, valve tags, sizes) must NOT be chained
+            is_atomic = cls.is_atomic_pid_entity(txt)
+
+            if is_yolo or is_tag or orientation != 0 or is_vertical or is_atomic:
+                passthrough.append(d)
+            else:
+                chainable.append(d)
+
+        if len(chainable) <= 1:
+            return detections
+
+        # Group by approximate horizontal line (bucket size ~ 20px)
+        sorted_dets = sorted(chainable, key=lambda it: (it["bbox"][1] // 20, it["bbox"][0]))
+        used = [False] * len(sorted_dets)
+        stitched = []
+
+        for i in range(len(sorted_dets)):
+            if used[i]:
+                continue
+            curr = sorted_dets[i]
+            curr_box = list(curr["bbox"])  # [x, y, w, h]
+            curr_txt = curr.get("text", "").strip()
+            curr_conf = curr.get("confidence", 0.9)
+            base_h = curr_box[3]
+            group = [curr]
+            used[i] = True
+
+            curr_right = curr_box[0] + curr_box[2]
+            curr_cy = curr_box[1] + curr_box[3] / 2.0
+
+            while True:
+                best_next_idx = None
+                best_gap = 999999.0
+
+                for j in range(len(sorted_dets)):
+                    if used[j]:
+                        continue
+                    nxt = sorted_dets[j]
+                    nb = nxt["bbox"]
+                    nxt_cy = nb[1] + nb[3] / 2.0
+                    nxt_h = nb[3]
+
+                    # Strict horizontal baseline check: within 35% of initial font height
+                    if abs(curr_cy - nxt_cy) > base_h * 0.35:
+                        continue
+                    # Font height similarity: within 30% of base font height
+                    if abs(base_h - nxt_h) > base_h * 0.30:
+                        continue
+
+                    # Horizontal gap check: in CAD notes, words are separated by 3px to min(16px, 0.75 * font height)
+                    gap_x = nb[0] - curr_right
+                    max_allowed_gap = min(16.0, max(5.0, base_h * 0.75))
+                    if -4 <= gap_x <= max_allowed_gap:
+                        if gap_x < best_gap:
+                            best_gap = gap_x
+                            best_next_idx = j
+
+                if best_next_idx is not None:
+                    nxt = sorted_dets[best_next_idx]
+                    used[best_next_idx] = True
+                    group.append(nxt)
+                    nb = nxt["bbox"]
+                    nxt_txt = nxt.get("text", "").strip()
+
+                    # Merge text
+                    if nxt_txt.startswith((".", "-", "/")) or curr_txt.endswith((".", "-", "/")):
+                        curr_txt = f"{curr_txt}{nxt_txt}"
+                    else:
+                        curr_txt = f"{curr_txt} {nxt_txt}"
+
+                    # Expand bounding box
+                    nx0 = min(curr_box[0], nb[0])
+                    ny0 = min(curr_box[1], nb[1])
+                    nx1 = max(curr_box[0] + curr_box[2], nb[0] + nb[2])
+                    ny1 = max(curr_box[1] + curr_box[3], nb[1] + nb[3])
+                    curr_box = [nx0, ny0, nx1 - nx0, ny1 - ny0]
+                    curr_right = nx1
+                    curr_cy = ny0 + (ny1 - ny0) / 2.0
+                    curr_conf = max(curr_conf, nxt.get("confidence", 0.9))
+                else:
+                    break
+
+            if len(group) > 1:
+                fused = group[0].copy()
+                fused["text"] = curr_txt
+                fused["bbox"] = curr_box
+                fused["center"] = (curr_box[0] + curr_box[2] / 2.0, curr_box[1] + curr_box[3] / 2.0)
+                fused["x_min"] = float(curr_box[0])
+                fused["y_min"] = float(curr_box[1])
+                fused["x_max"] = float(curr_box[0] + curr_box[2])
+                fused["y_max"] = float(curr_box[1] + curr_box[3])
+                fused["width"] = curr_box[2]
+                fused["height"] = curr_box[3]
+                fused["confidence"] = curr_conf
+                fused["is_stitched"] = True
+                fused["parsed"] = EngineeringParser.parse_characteristic(curr_txt)
+                stitched.append(fused)
+            else:
+                stitched.append(group[0])
+
+        return stitched + passthrough
+
     def deduplicate(self, raw_detections: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
         Main unified deduplication & fusion pipeline:
-        1. Fuses enclosed GD&T frames and inner OCR tokens (Parent-Child Fusion).
-        2. Reconstructs horizontally fragmented GD&T control frames.
-        3. Fuses adjacent YOLO prefix symbols (Ø, R, ◇) with numeric values.
-        4. Parses all characteristics with EngineeringParser.
-        5. Applies Spatial NMS & Collision Arbitration to eliminate multi-pass duplicates.
-        6. Maintains Spatial Exclusion Register for zero duplicate guarantee.
-        7. Keeps all separate, atomic dimension locations cleanly isolated.
+        1. Filters out pure symbols, glyphs, and non-alphanumeric noise (OCR extracts text & numbers only, no symbols).
+        2. Stitches adjacent horizontal text words into coherent callouts and complete phrases.
+        3. Parses all valid candidates with EngineeringParser.
+        4. Applies Spatial NMS & Collision Arbitration to eliminate multi-pass duplicates.
+        5. Maintains Spatial Exclusion Register for zero duplicate guarantee.
+        6. Preserves all separate, atomic text callouts, dimensions, and YOLO objects.
         """
         if not raw_detections:
             return []
 
-        # 1. Parent-child fusion for enclosed GD&T frames
-        gdt_fused = self.fuse_enclosed_gdt_frames(raw_detections)
+        # 0. P&ID Tag Fusion: Fuse valve/instrument prefixes (BV, PDV, DV, NRV, etc.) with adjacent loop numbers
+        raw_detections = self.fuse_pid_tags(raw_detections)
 
-        # 2. Reconstruct multi-compartment horizontal GD&T frames
-        gdt_reconstructed = self.reconstruct_gdt_frames(gdt_fused)
+        # 0B. Stitch adjacent horizontal words into coherent phrases / callouts
+        raw_detections = self.stitch_horizontal_text(raw_detections)
 
-        # 3. Fuse adjacent prefix symbols
-        symbol_fused = self.fuse_adjacent_symbols(gdt_reconstructed)
-
-        # 4. Parse candidates with EngineeringParser
+        # Filter and enrich candidates
         enriched = []
-        for det in symbol_fused:
+        for det in raw_detections:
             d = det.copy()
-            txt = d["text"].strip()
-            # Clean single punctuation artifacts
-            if len(txt) == 1 and txt in "-_.,;:~'`^":
-                continue
+            txt = d.get("text", "").strip()
+
+            is_yolo_object = (d.get("category") in ["VALVE", "EQUIPMENT", "INSTRUMENT", "COMPONENT"] or 
+                              d.get("type") == "OBJECT" or 
+                              "yolo" in str(d.get("source", "")).lower() or
+                              d.get("is_object", False))
+
+            if not is_yolo_object:
+                # OCR Detection: Enforce strict NO-SYMBOL policy
+                if not any(c.isalnum() for c in txt):
+                    continue
+                if len(txt) == 1 and not txt.isalnum():
+                    continue
+                if txt in ["Ø", "⌀", "◇", "Ra", "Rz", "Ⓜ", "Ⓛ", "Ⓡ", "∠", "⟂", "⌖", "⏥", "—", "○", "◎", "⌓", "⌒", "⌯", "↗", "⌰", "△", "▲", "▽", "▼", "±", "[", "]", "(", ")"]:
+                    continue
+
             if "parsed" not in d or not d["parsed"]:
-                d["parsed"] = EngineeringParser.parse_characteristic(txt)
+                if is_yolo_object:
+                    cat = d.get("category", "OBJECT")
+                    d["parsed"] = {
+                        "type": cat,
+                        "raw_text": txt,
+                        "cleaned_text": txt,
+                        "nominal": None,
+                        "upper_tol": None,
+                        "lower_tol": None,
+                        "min_val": None,
+                        "max_val": None,
+                        "quantity": 1,
+                        "units": "mm",
+                        "is_basic": False,
+                        "is_reference": False,
+                        "fit_class": None,
+                        "thread_spec": None,
+                        "gdt_info": None,
+                        "notes": f"P&ID Object: {cat}"
+                    }
+                else:
+                    d["parsed"] = EngineeringParser.parse_characteristic(txt)
+
             enriched.append(d)
 
         # 5. Sort candidates by domain quality score descending
@@ -443,18 +788,48 @@ class DeduplicationEngine:
         final_unique: List[Dict[str, Any]] = []
 
         for candidate in sorted_candidates:
+            c_is_yolo = (candidate.get("category") in ["VALVE", "EQUIPMENT", "INSTRUMENT", "COMPONENT", "PUMP", "TANK", "MOTOR", "REACTOR"] or 
+                         candidate.get("type") == "OBJECT" or 
+                         "yolo" in str(candidate.get("source", "")).lower() or
+                         candidate.get("is_object", False))
             collision = False
-            for accepted in final_unique:
+            collision_replace_idx = None
+
+            for acc_idx, accepted in enumerate(final_unique):
+                a_is_yolo = (accepted.get("category") in ["VALVE", "EQUIPMENT", "INSTRUMENT", "COMPONENT", "PUMP", "TANK", "MOTOR", "REACTOR"] or 
+                             accepted.get("type") == "OBJECT" or 
+                             "yolo" in str(accepted.get("source", "")).lower() or
+                             accepted.get("is_object", False))
+
+                # CRITICAL: YOLO symbols and OCR text should NEVER suppress each other!
+                # If YOLO occupies the place of a symbol (e.g. valve), any text in that location
+                # (e.g. valve tags, model numbers, line size callouts) must STILL be extracted and preserved.
+                if c_is_yolo != a_is_yolo:
+                    continue
+
                 if self.are_boxes_colliding(
                     candidate, accepted,
                     iou_thresh=self.iou_threshold,
                     overlap_thresh=self.overlap_threshold,
                     prox_ratio=self.proximity_ratio
                 ):
+                    c_txt = candidate.get("text", "").strip()
+                    a_txt = accepted.get("text", "").strip()
+                    c_alnum = sum(1 for c in c_txt if c.isalnum())
+                    a_alnum = sum(1 for c in a_txt if c.isalnum())
+
+                    # Check if candidate is a superior/more complete version of accepted:
+                    # If candidate has strictly more text and contains accepted (or covers it spatially):
+                    if c_alnum > a_alnum and (a_txt.upper() in c_txt.upper() or self.calculate_max_overlap_ratio(candidate["bbox"], accepted["bbox"]) >= 0.50):
+                        collision_replace_idx = acc_idx
+                        break
+
                     collision = True
                     break
 
-            if not collision:
+            if collision_replace_idx is not None:
+                final_unique[collision_replace_idx] = candidate
+            elif not collision:
                 final_unique.append(candidate)
 
         # 7. Sort final items into natural reading flow (Top-to-Bottom, Left-to-Right)

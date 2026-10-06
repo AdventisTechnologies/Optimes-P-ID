@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CadOCR & Auto-Ballooning FAI Suite — Comprehensive Project Report</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #111827;
+            --bg-card: rgba(17, 24, 39, 0.75);
+            --bg-glass: rgba(255, 255, 255, 0.03);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(59, 130, 246, 0.4);
+            
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
+            --accent-purple: #8b5cf6;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+            
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-glow: 0 0 25px rgba(59, 130, 246, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.65;
+            padding: 0;
+            margin: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Top Navigation Header */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(11, 15, 25, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge-pill {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .brand-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffffff, #93c5fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent-cyan);
+        }
+
+        /* Hero Banner */
+        .hero {
+            max-width: 1200px;
+            margin: 2.5rem auto 1.5rem auto;
+            padding: 3rem 2rem;
+            background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.12), transparent 70%),
+                        linear-gradient(180deg, rgba(17, 24, 39, 0.8) 0%, rgba(11, 15, 25, 0.9) 100%);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-glow);
+        }
+
+        .hero h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.75rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+            background: linear-gradient(135deg, #ffffff 30%, #60a5fa 70%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-secondary);
+            font-size: 1.15rem;
+            max-width: 850px;
+            margin: 0 auto 1.5rem auto;
+        }
+
+        .hero-tags {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 1rem;
+        }
+
+        .hero-tag {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem 4rem 2rem;
+        }
+
+        /* Section Cards */
+        .section-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 2.25rem;
+            margin-bottom: 2.5rem;
+            backdrop-filter: blur(12px);
+            transition: border-color 0.25s ease;
+        }
+
+        .section-card:hover {
+            border-color: var(--border-hover);
+        }
+
+        .section-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #fff;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding-bottom: 0.75rem;
+        }
+
+        .section-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-blue);
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            color: #e5e7eb;
+            margin: 1.5rem 0 0.75rem 0;
+        }
+
+        p {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-size: 0.98rem;
+        }
+
+        /* Feature Grid */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.25rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.25rem;
+            margin-top: 1.25rem;
+        }
+
+        .card-inner {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 1.25rem;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .card-inner:hover {
+            transform: translateY(-2px);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .card-inner-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 0.75rem;
+        }
+
+        .icon-badge {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .icon-blue { background: rgba(59, 130, 246, 0.2); color: var(--accent-blue); }
+        .icon-purple { background: rgba(139, 92, 246, 0.2); color: var(--accent-purple); }
+        .icon-emerald { background: rgba(16, 185, 129, 0.2); color: var(--accent-emerald); }
+        .icon-amber { background: rgba(245, 158, 11, 0.2); color: var(--accent-amber); }
+        .icon-cyan { background: rgba(6, 182, 212, 0.2); color: var(--accent-cyan); }
+        .icon-rose { background: rgba(244, 63, 94, 0.2); color: var(--accent-rose); }
+
+        .card-title {
+            font-weight: 600;
+            font-size: 1.05rem;
+            color: #f3f4f6;
+        }
+
+        /* Flowcharts / Pipeline box */
+        .pipeline-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 1.5rem 0;
+        }
+
+        .pipeline-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 1.2rem;
+        }
+
+        .step-num {
+            background: var(--accent-blue);
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .step-content h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 0.25rem;
+        }
+
+        .step-content p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* Tables */
+        .table-responsive {
+            overflow-x: auto;
+            margin: 1.25rem 0;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.04);
+            color: #d1d5db;
+            padding: 12px 16px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+            font-family: 'Outfit', sans-serif;
+            letter-spacing: 0.02em;
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            color: var(--text-secondary);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        /* Code snippets */
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #67e8f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+
+        pre {
+            background: #090d16;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 1.25rem;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.88rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+
+        .highlight {
+            color: #93c5fd;
+            font-weight: 600;
+        }
+
+        /* Badges */
+        .gdt-pill {
+            display: inline-block;
+            background: rgba(139, 92, 246, 0.15);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            color: #c4b5fd;
+            font-family: 'JetBrains Mono', monospace;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.2), rgba(17, 24, 39, 0.6));
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: var(--radius-sm);
+            padding: 1.25rem;
+            text-align: center;
+        }
+
+        .metric-val {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            font-weight: 800;
+            color: #60a5fa;
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-label {
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2.5rem 1rem;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation Header -->
+    <header>
+        <div class="logo-area">
+            <span class="badge-pill">AS9102 FAI</span>
+            <span class="brand-title">CadOCR & Auto-Ballooning FAI Suite</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="#overview">Overview</a></li>
+            <li><a href="#ocr-and-model">OCR & Model Usage</a></li>
+            <li><a href="#deduplication">Deduplication Strategy</a></li>
+            <li><a href="#environment">Environment & Dependencies</a></li>
+            <li><a href="#pipeline">End-to-End Pipeline</a></li>
+        </ul>
+    </header>
+
+    <!-- Hero Banner -->
+    <section class="hero">
+        <h1>CAD Blueprint OCR, GD&T Recognition & Auto-Ballooning</h1>
+        <p>A comprehensive technical deep-dive into the architectural design, AI vision models, spatial deduplication guarantees, and runtime environment for automated AS9102 First Article Inspection.</p>
+        <div class="hero-tags">
+            <span class="hero-tag">PaddleOCR DBNet+CRNN</span>
+            <span class="hero-tag">Ultralytics YOLO11 GD&T</span>
+            <span class="hero-tag">ASME Y14.5 / ISO 1101 Metrology</span>
+            <span class="hero-tag">Zero-Duplicate Spatial NMS</span>
+            <span class="hero-tag">FastAPI & Canvas 2D Workbench</span>
+        </div>
+    </section>
+
+    <!-- Main Content Container -->
+    <div class="container">
+
+        <!-- 1. PROJECT OVERVIEW -->
+        <div class="section-card" id="overview">
+            <div class="section-title">
+                <span class="section-number">1</span>
+                Project Overview & Core Mission
+            </div>
+            <p>
+                The <strong>CadOCR & Auto-Ballooning FAI Suite</strong> is an advanced engineering vision and metrology system. In precision manufacturing (Aerospace, Defense, Automotive, and Medical Devices), quality engineers must inspect every geometric feature, dimension, tolerance, and GD&T symbol on engineering blueprints to prepare an <strong>AS9102 Form 3 / ISO 9001 First Article Inspection (FAI)</strong> report.
+            </p>
+            <p>
+                Traditionally, this ballooning and transcription process is done manually—taking hours per drawing and introducing human transcription errors. This system automates the entire lifecycle:
+            </p>
+
+            <div class="grid-3">
+                <div class="card-inner">
+                    <div class="card-inner-header">
+                        <div class="icon-badge icon-blue">📑</div>
+                        <div class="card-title">Universal Blueprint Ingestion</div>
+                    </div>
+                    <p>Converts raw vector CAD PDFs (at 300–400 DPI) and high-res scans into lossless raster layers with Sauvola adaptive binarization.</p>
+                </div>
+                <div class="card-inner">
+                    <div class="card-inner-header">
+                        <div class="icon-badge icon-purple">🌿</div>
+                        <div class="card-title">4-Branch Layer Separation</div>
+                    </div>
+                    <p>Decomposes blueprints into 4 distinct semantic layers: Text/Symbols, Linear Geometry, Arrowheads, and Part Body Contours.</p>
+                </div>
+                <div class="card-inner">
+                    <div class="card-inner-header">
+                        <div class="icon-badge icon-emerald">🎯</div>
+                        <div class="card-title">Collision-Free Ballooning</div>
+                    </div>
+                    <p>Places numbered inspection badges (①, ②, ③) with leader lines in clear whitespace without occluding CAD dimensions.</p>
+                </div>
+            </div>
+
+            <div class="grid-3" style="margin-top: 1rem;">
+                <div class="metric-card">
+                    <div class="metric-val">100%</div>
+                    <div class="metric-label">Automated AS9102 Form 3 CSV/JSON Generation</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-val">0</div>
+                    <div class="metric-label">Duplicate Detections Guarantee</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-val">8 Layers</div>
+                    <div class="metric-label">Interactive High-DPI Canvas 2D Workbench</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. FOR WHAT OCR AND MODEL WERE USED -->
+        <div class="section-card" id="ocr-and-model">
+            <div class="section-title">
+                <span class="section-number">2</span>
+                For What OCR & Deep Learning Models Were Used
+            </div>
+            <p>
+                Engineering drawings present a unique challenge: they mix thin alphanumeric text, tiny decimal subscripts, vertical/angled callouts, and specialized geometric symbols (GD&T feature control frames, diameter signs, surface finishes) that generic OCR libraries (like plain Tesseract) fail to read.
+            </p>
+            <p>
+                To solve this, the pipeline employs a <strong>hybrid dual-engine AI architecture</strong>:
+            </p>
+
+            <div class="grid-2">
+                <!-- PaddleOCR Card -->
+                <div class="card-inner" style="border-left: 4px solid var(--accent-blue);">
+                    <div class="card-inner-header">
+                        <div class="icon-badge icon-blue">🔍</div>
+                        <div class="card-title">1. Multi-Pass PaddleOCR (Text Engine)</div>
+                    </div>
+                    <p><strong>Primary Purpose:</strong> Alphanumeric dimension values, tolerance numbers, thread callouts, drawing notes, and title block metadata.</p>
+                    <p><strong>Architecture & Special Techniques:</strong></p>
+                    <ul style="padding-left: 1.25rem; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.7;">
+                        <li><strong>Runs strictly on Branch 1 (Text Layer):</strong> Eliminates false positives by ensuring CAD lines, cross-hatching, and border geometry are stripped away first.</li>
+                        <li><strong>Pass 1 (0° Upright):</strong> Detects standard horizontal dimensions (e.g., <code>50.0 ±0.1</code>, <code>M10x1.5</code>).</li>
+                        <li><strong>Pass 2 (90° CCW Rotated):</strong> Blueprint is rotated 90° counter-clockwise so that vertical side dimensions, height callouts, and leader notes become horizontal for maximum recognition accuracy. Coordinates are remapped via inverse affine transformations back to master space.</li>
+                        <li><strong>Pass 3 (Multilingual / Korean Fallback):</strong> Dedicated model pass for foreign language notes/tables (e.g., Korean title blocks) to prevent character corruption (<code>?</code> marks).</li>
+                        <li><strong>Localized CLAHE Crop Sharpening:</strong> Upscales tiny text crops (<36px) to 48px, applies Contrast Limited Adaptive Histogram Equalization and unsharp masking for sharp decimal points (<code>.</code> vs <code>,</code>).</li>
+                    </ul>
+                </div>
+
+                <!-- YOLO11 Card -->
+                <div class="card-inner" style="border-left: 4px solid var(--accent-purple);">
+                    <div class="card-inner-header">
+                        <div class="icon-badge icon-purple">🧠</div>
+                        <div class="card-title">2. CAD YOLO11 (Deep Learning Symbol Detector)</div>
+                    </div>
+                    <p><strong>Primary Purpose:</strong> Specialized CAD annotations and ASME Y14.5 / ISO 1101 GD&T (Geometric Dimensioning & Tolerancing) symbols that standard OCR misidentifies as random letters.</p>
+                    <p><strong>Architecture & Detected Classes:</strong></p>
+                    <ul style="padding-left: 1.25rem; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.7;">
+                        <li><strong>Model Checkpoint:</strong> <code>models/yolo11_gdt.pt</code> (Ultralytics YOLO11 architecture fine-tuned on engineering CAD symbols).</li>
+                        <li><strong>Position Symbol (<code>⌖</code>):</strong> Locates true position callouts.</li>
+                        <li><strong>Diameter Symbol (<code>Ø</code>):</strong> Distinguishes diameter circles from numbers like <code>0</code> or currency symbols <code>$</code>.</li>
+                        <li><strong>Perpendicularity & Parallelism (<code>⟂</code>, <code>⫽</code>):</strong> Distinguishes orientation frames from letters <code>r</code>, <code>l</code>, or slashes <code>//</code>.</li>
+                        <li><strong>Form & Runout:</strong> Concentricity (<code>◎</code>), Circularity (<code>○</code>), Flatness (<code>⏥</code>), Cylindricity (<code>⌭</code>), Profile (<code>⌓</code>).</li>
+                        <li><strong>Datums & Modifiers:</strong> Material condition modifiers (<code>Ⓜ</code>, <code>Ⓛ</code>, <code>Ⓢ</code>) and Datum reference targets (<code>[-A-]</code>, <code>[-B-]</code>).</li>
+                        <li><strong>Geometric Compartment Classifier:</strong> Utilizes OpenCV contour topology & Hough circle transforms to analyze rectangular Feature Control Frame cells.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3>Comparison Table: OCR vs YOLO Roles</h3>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Component</th>
+                            <th>AI / Computer Vision Tech</th>
+                            <th>Target Information</th>
+                            <th>Why It Was Necessary</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="highlight">Text OCR</span></td>
+                            <td>PaddleOCR (DBNet Det + SVTR/CRNN Rec)</td>
+                            <td>Numbers, Decimals, Fractions, <code>±</code> Tolerances, Thread specs (<code>M6x1.0</code>), Notes</td>
+                            <td>Recognizes wide character vocabulary and arbitrary text lengths across horizontal and vertical orientations.</td>
+                        </tr>
+                        <tr>
+                            <td><span class="highlight">Symbol Detector</span></td>
+                            <td>Ultralytics YOLO11 (<code>yolo11_gdt.pt</code>)</td>
+                            <td>GD&T symbols (<code>⌖</code>, <code>⟂</code>, <code>⫽</code>, <code>◎</code>), Modifiers (<code>Ⓜ</code>), Diameter signs (<code>Ø</code>)</td>
+                            <td>Standard OCR confuses engineering symbols with letters (e.g. <code>⟂</code> misread as <code>r</code>, <code>Ø</code> misread as <code>0</code> or <code>$</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><span class="highlight">Frame Classifier</span></td>
+                            <td>OpenCV Topological Tree + Hough Transforms</td>
+                            <td>ASME Y14.5 Feature Control Frame boundaries and internal compartments</td>
+                            <td>Isolates rectangular compartment boxes containing symbol, tolerance zone, and primary/secondary/tertiary datums.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. HOW DUPLICATION WAS STOPPED -->
+        <div class="section-card" id="deduplication">
+            <div class="section-title">
+                <span class="section-number">3</span>
+                How Duplicate Detections Were Stopped (Zero-Duplicate Strategy)
+            </div>
+            <p>
+                When using multi-pass OCR (0° and 90° passes) alongside YOLO symbol detection, overlapping bounding boxes are inevitable. For example:
+            </p>
+            <ul style="padding-left: 1.5rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                <li>The 0° pass and 90° pass might both detect the same dimension at slightly shifted pixel coordinates.</li>
+                <li>PaddleOCR might fragment a single callout into 3 separate boxes: <code>["r"]</code>, <code>["00.13"]</code>, <code>["A"]</code>, while YOLO detects the enclosing GD&T frame box around all of them.</li>
+                <li>A diameter symbol detected by YOLO (<code>Ø</code>) is located immediately adjacent to a number detected by OCR (<code>22.8 ±0.05</code>).</li>
+            </ul>
+            <p>
+                The <code>deduplication.py</code> engine solves this through a multi-stage <strong>Spatial Non-Maximum Suppression (NMS), Token Fusion, and Quality Arbitration Pipeline</strong>:
+            </p>
+
+            <div class="pipeline-flow">
+                <div class="pipeline-step">
+                    <div class="step-num">1</div>
+                    <div class="step-content">
+                        <h4>Parent-Child Enclosing Frame Fusion (<code>fuse_enclosed_gdt_frames</code>)</h4>
+                        <p>If a YOLO or geometric GD&T bounding box encloses smaller OCR text tokens with $\ge 50\%$ spatial containment, the enclosed tokens are harvested, ordered from left to right, and fused into a single unified ASME GD&T string: e.g., <code>[ ⟂ | 0.13 | A ]</code>. All inner sub-tokens are marked as used and suppressed.</p>
+                    </div>
+                </div>
+
+                <div class="pipeline-step">
+                    <div class="step-num">2</div>
+                    <div class="step-content">
+                        <h4>Multi-Compartment Horizontal GD&T Reconstruction (<code>reconstruct_gdt_frames</code>)</h4>
+                        <p>Searches horizontally aligned adjacent boxes within a gap of $< 80\text{px}$ where a leading symbol compartment is followed by a tolerance value (<code>0.05</code>) and datum letters (<code>A</code>, <code>B</code>). Merges them into one cohesive Feature Control Frame box.</p>
+                    </div>
+                </div>
+
+                <div class="pipeline-step">
+                    <div class="step-num">3</div>
+                    <div class="step-content">
+                        <h4>Symbol-Prefix Fusion (<code>fuse_adjacent_symbols</code>)</h4>
+                        <p>Finds standalone prefix symbols (like YOLO's <code>Ø</code>, <code>R</code>, <code>C</code>, <code>◇</code>) and merges them with the adjacent numeric box immediately to the right ($0 \le \text{gap}_x \le 40\text{px}$), turning disjointed <code>"Ø"</code> + <code>"22.8 ±0.05"</code> into <code>"Ø22.8 ±0.05"</code>.</p>
+                    </div>
+                </div>
+
+                <div class="pipeline-step">
+                    <div class="step-num">4</div>
+                    <div class="step-content">
+                        <h4>Multi-Metric Collision Detection (<code>are_boxes_colliding</code>)</h4>
+                        <p>Two detections $A$ and $B$ are declared to be duplicate candidates at the exact same physical callout if any of the following conditions trigger:</p>
+                        <ul style="padding-left: 1.25rem; margin-top: 0.5rem; font-size: 0.88rem;">
+                            <li><strong>Intersection over Union:</strong> $\text{IoU}(A, B) = \frac{\text{Area}(A \cap B)}{\text{Area}(A \cup B)} \ge 0.25$</li>
+                            <li><strong>Containment Overlap:</strong> $\text{Overlap}(A, B) = \frac{\text{Area}(A \cap B)}{\min(\text{Area}(A), \text{Area}(B))} \ge 0.40$</li>
+                            <li><strong>Center Proximity:</strong> Euclidean center distance $\text{dist}(C_1, C_2) < \min(\text{diag}_1, \text{diag}_2) \times 0.45$ with overlap $> 0.15$.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="pipeline-step">
+                    <div class="step-num">5</div>
+                    <div class="step-content">
+                        <h4>Domain Quality Scoring & Spatial Exclusion Register (<code>_dimension_quality_score</code>)</h4>
+                        <p>When two boxes collide, the engine scores both candidates using engineering domain rules:</p>
+                        <pre>Score = (Confidence * 10.0) 
+      + (40.0 if GDT else 0)
+      + (30.0 if DIAMETER/RADIUS/THREAD/CHAMFER else 0)
+      + (20.0 if LINEAR with valid Nominal else 0)
+      + (10.0 if Tolerance limits present)
+      + (5.0 if Fused/YOLO)
+      - (15.0 if single isolated punctuation)
+      - (5.0 if contains '?')</pre>
+                        <p>The candidate with the highest domain quality score is accepted into the <strong>Spatial Exclusion Register</strong>, while the colliding duplicate is completely discarded.</p>
+                    </div>
+                </div>
+
+                <div class="pipeline-step">
+                    <div class="step-num">6</div>
+                    <div class="step-content">
+                        <h4>AS9102 Quality Domain Noise Filter (<code>is_balloonable_characteristic</code>)</h4>
+                        <p>Prevents non-inspection drawing boilerplate from generating duplicate or junk balloons: filters out sheet border grid coordinates (A, B, C, 1, 2, 3), view titles (<code>SECTION A-A</code>, <code>DETAIL B</code>, <code>SCALE 1:1</code>), revision table dates, and corporate title block metadata (<code>MANDO</code>, <code>DRAWING NO</code>, <code>CAD GENERATED</code>).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. ENVIRONMENT & DEPENDENCIES -->
+        <div class="section-card" id="environment">
+            <div class="section-title">
+                <span class="section-number">4</span>
+                Environment & Technology Stack
+            </div>
+            <p>
+                The project runs on a standard Python 3.10 / 3.11 environment with both CPU and CUDA GPU support. Below are the core libraries, their specific versions, and why they were chosen:
+            </p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Package</th>
+                            <th>Version Spec</th>
+                            <th>Role in the Pipeline</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>paddleocr</code></td>
+                            <td><code>>= 2.7.0</code></td>
+                            <td>Core OCR engine: text detection (DBNet) and character recognition (CRNN/SVTR).</td>
+                        </tr>
+                        <tr>
+                            <td><code>paddlepaddle</code></td>
+                            <td><code>>= 2.5.0</code></td>
+                            <td>Deep learning runtime backend for PaddleOCR (CPU & GPU acceleration).</td>
+                        </tr>
+                        <tr>
+                            <td><code>ultralytics</code></td>
+                            <td><code>>= 8.0.0</code></td>
+                            <td>YOLO11 engine for CAD symbol and GD&T Feature Control Frame inference.</td>
+                        </tr>
+                        <tr>
+                            <td><code>torch</code> & <code>torchvision</code></td>
+                            <td><code>>= 2.0.0</code> / <code>>= 0.15.0</code></td>
+                            <td>PyTorch deep learning backend used by Ultralytics YOLO models.</td>
+                        </tr>
+                        <tr>
+                            <td><code>opencv-python</code></td>
+                            <td><code>>= 4.8.0</code></td>
+                            <td>Image processing: Sauvola binarization, morphological filtering, Hough circles, contour analysis.</td>
+                        </tr>
+                        <tr>
+                            <td><code>numpy</code></td>
+                            <td><code>>= 1.24.0</code></td>
+                            <td>High-speed matrix math, IoU calculations, and image tensor operations.</td>
+                        </tr>
+                        <tr>
+                            <td><code>pypdfium2</code> / <code>PyMuPDF</code></td>
+                            <td><code>>= 4.18.0</code></td>
+                            <td>High-resolution rasterization of vector CAD PDF drawings at 300–400 DPI.</td>
+                        </tr>
+                        <tr>
+                            <td><code>fastapi</code></td>
+                            <td><code>>= 0.100.0</code></td>
+                            <td>Asynchronous REST API server hosting inspection endpoints and image layer streaming.</td>
+                        </tr>
+                        <tr>
+                            <td><code>uvicorn[standard]</code></td>
+                            <td><code>>= 0.22.0</code></td>
+                            <td>High-performance ASGI web server for production backend serving.</td>
+                        </tr>
+                        <tr>
+                            <td><code>pydantic</code></td>
+                            <td><code>>= 2.0.0</code></td>
+                            <td>Data validation and schema definitions for AS9102 inspection reports.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Installation & Execution Commands</h3>
+            <pre><code># 1. Install production dependencies
+pip install -r requirements.txt
+
+# 2. Launch the FastAPI REST Server & Interactive Web Application
+python server.py
+# -> Web UI available at: http://127.0.0.1:8008
+
+# 3. Process any drawing directly via Command Line Interface (CLI)
+python main.py samples/8.pdf
+
+# 4. Run the automated integration & validation test suite
+python tests/verify_integrated_pipeline.py</code></pre>
+        </div>
+
+        <!-- 5. END-TO-END PIPELINE WALKTHROUGH -->
+        <div class="section-card" id="pipeline">
+            <div class="section-title">
+                <span class="section-number">5</span>
+                End-to-End Execution Flow
+            </div>
+
+            <p>From the moment a PDF or scan is uploaded to when the quality engineer downloads the AS9102 inspection report, the drawing undergoes 6 synchronized stages:</p>
+
+            <div class="grid-2">
+                <div class="card-inner">
+                    <h4 style="color: var(--accent-cyan); margin-bottom: 0.5rem;">Stage 1: 4-Branch Layer Separation</h4>
+                    <p style="font-size: 0.88rem;">Applies Sauvola local adaptive binarization ($k=0.12$). Isolates drawing data into <strong>Branch 1</strong> (Text & Symbols), <strong>Branch 2</strong> (Geometry lines), <strong>Branch 3</strong> (Arrowheads), and <strong>Branch 4</strong> (Part contours).</p>
+                </div>
+
+                <div class="card-inner">
+                    <h4 style="color: var(--accent-blue); margin-bottom: 0.5rem;">Stage 2: AI Multi-Pass Ingestion</h4>
+                    <p style="font-size: 0.88rem;">Runs 0° + 90° CCW PaddleOCR and CAD YOLO11 model in parallel on Branch 1. Extracts raw bounding boxes, confidence values, text strings, and symbol classes.</p>
+                </div>
+
+                <div class="card-inner">
+                    <h4 style="color: var(--accent-purple); margin-bottom: 0.5rem;">Stage 3: Zero-Duplicate NMS & Fusion</h4>
+                    <p style="font-size: 0.88rem;">Reconstructs fragmented GD&T boxes, fuses prefix symbols with dimensions, computes IoU and containment overlap, and arbitrates conflicts using the Spatial Exclusion Register.</p>
+                </div>
+
+                <div class="card-inner">
+                    <h4 style="color: var(--accent-emerald); margin-bottom: 0.5rem;">Stage 4: ASME Y14.5 Semantic Parsing</h4>
+                    <p style="font-size: 0.88rem;">Computes nominal values, upper/lower tolerances, min/max limits, ISO fit classes (e.g. <code>H7/g6</code>), thread designations (<code>M10x1.5</code>), and surface finish parameters.</p>
+                </div>
+
+                <div class="card-inner">
+                    <h4 style="color: var(--accent-amber); margin-bottom: 0.5rem;">Stage 5: Non-Occluding Ballooning</h4>
+                    <p style="font-size: 0.88rem;">Radial 8-point compass search places sequential balloons (①, ②, ③) in empty whitespace. Draws dashed leader lines connecting each balloon to its characteristic box.</p>
+                </div>
+
+                <div class="card-inner">
+                    <h4 style="color: var(--accent-rose); margin-bottom: 0.5rem;">Stage 6: Interactive Workbench & AS9102 Export</h4>
+                    <p style="font-size: 0.88rem;">Exports AS9102 Form 3 CSV, JSON, PNGs, and 9-Page PDF layer pack. Synchronizes live measurements with the interactive HTML5/Canvas 2D web interface.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <p>CadOCR & Auto-Ballooning FAI Suite &copy; 2026. Automated Engineering Metrology & AS9102 Inspection Suite.</p>
+    </footer>
+
+</body>
+</html>

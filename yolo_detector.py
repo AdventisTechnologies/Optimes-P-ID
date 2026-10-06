@@ -1,120 +1,297 @@
 import os
-import re
 import cv2
 import numpy as np
-from typing import List, Dict, Any, Tuple, Optional
-import torch
-from ultralytics import YOLO
-from engineering_parser import EngineeringParser
+from typing import List, Dict, Any, Optional
+
+try:
+    import torch
+    from ultralytics.nn.tasks import DetectionModel
+    torch.serialization.add_safe_globals([DetectionModel])
+except Exception:
+    torch = None
+
+try:
+    from ultralytics import YOLO
+except ImportError:
+    YOLO = None
 
 
 class YOLOAnnotationDetector:
     """
-    Dedicated Engineering Annotation & GD&T Symbol Detector using the original CAD YOLO model.
-    Runs on Branch 1 (Text & Symbol layer) to detect GD&T Feature Control Frames and symbols.
+    Dedicated YOLOv8 Detector for P&ID Equipment and Symbols.
+    Processes Branch 3 (Arrowheads & Pointers) and Branch 4 (Part Body & Contours),
+    and merges detections via spatial NMS at the end.
     """
 
     CLASS_SYMBOL_MAP = {
-        "position_symbol": ("⌖", "GDT"),
-        "diameter_symbol": ("Ø", "DIAMETER"),
-        "tolerance_value": ("±", "TOLERANCE"),
-        "material_modifier": ("Ⓜ", "MODIFIER"),
-        "datum_reference": ("DATUM", "DATUM"),
-        "datum_feature": ("[-A-]", "DATUM"),
-        "surface_finish": ("Ra", "SURFACE_FINISH"),
-        "angularity": ("∠", "GDT"),
-        "flatness": ("⏥", "GDT"),
-        "parallelism": ("⫽", "GDT"),
-        "perpendicularity": ("⟂", "GDT"),
-        "circularity": ("○", "GDT"),
-        "concentricity": ("◎", "GDT"),
-        "profile": ("⌓", "GDT"),
-        "gdt_frame": ("GDT_FRAME", "GDT"),
-        "gdt_cell": ("GDT_CELL", "GDT")
+        "tank": ("TANK", "EQUIPMENT"),
+        "pump": ("PUMP", "EQUIPMENT"),
+        "heat_exchanger": ("HEAT_EXCHANGER", "EQUIPMENT"),
+        "valve": ("VALVE", "VALVE"),
+        "reactor": ("REACTOR", "EQUIPMENT"),
+        "instrument": ("INSTRUMENT", "INSTRUMENT"),
+        "motor": ("MOTOR", "EQUIPMENT"),
     }
 
-    def __init__(self, model_path: Optional[str] = None, conf_thresh: float = 0.25):
+    def __init__(self, model_path: Optional[str] = None, conf_thresh: float = 0.15, device: Optional[str] = None):
         self.conf_thresh = conf_thresh
-        self.model = None
-        self.model_path = self._resolve_model_path(model_path)
-        
-        if self.model_path and os.path.exists(self.model_path):
-            try:
-                self.model = YOLO(self.model_path)
-                print(f" [YOLO] Loaded original CAD Annotation model: {self.model_path}")
-            except Exception as e:
-                print(f" [YOLO Warning] Failed to load YOLO weights ({self.model_path}): {e}")
-        else:
-            print(f" [YOLO Warning] Model weights not found at: {self.model_path}")
+        self.models = []
 
-    def _resolve_model_path(self, user_path: Optional[str]) -> Optional[str]:
-        if user_path and os.path.exists(user_path):
-            return user_path
-            
+        # Enable Tensor Core TF32 and cuDNN benchmark for GPU acceleration
+        if torch is not None and torch.cuda.is_available():
+            torch.backends.cudnn.benchmark = True
+            if hasattr(torch.backends.cuda.matmul, "allow_tf32"):
+                torch.backends.cuda.matmul.allow_tf32 = True
+            if hasattr(torch.backends.cudnn, "allow_tf32"):
+                torch.backends.cudnn.allow_tf32 = True
+
+        # Resolve compute device: GPU (cuda:0) if available, otherwise CPU
+        if device:
+            self.device = device
+        elif torch is not None and torch.cuda.is_available():
+            self.device = "cuda:0"
+        else:
+            self.device = "cpu"
+
+        gpu_name = f" ({torch.cuda.get_device_name(0)})" if self.device != "cpu" and torch is not None and torch.cuda.is_available() else ""
+
+        if model_path and os.path.exists(model_path) and YOLO is not None:
+            try:
+                m = YOLO(model_path)
+                self.models.append(m)
+                print(f" [YOLO Init] Loaded P&ID YOLO Model: {model_path} on {self.device.upper()}{gpu_name}")
+            except Exception as e:
+                print(f" [YOLO Warning] Failed to initialize model from {model_path}: {e}")
+        elif YOLO is not None:
+            loaded_paths = self._locate_models()
+            for p in loaded_paths:
+                try:
+                    m = YOLO(p)
+                    self.models.append(m)
+                    print(f" [YOLO Init] Loaded P&ID YOLO Model: {p} on {self.device.upper()}{gpu_name}")
+                except Exception as e:
+                    print(f" [YOLO Warning] Failed to initialize model from {p}: {e}")
+
+        self.model = self.models[0] if self.models else None
+        if not self.models:
+            print(" [YOLO Info] Ultralytics not installed or no model found.")
+
+    def _locate_models(self) -> List[str]:
+        """Discovers trained YOLO model weights, prioritizing the latest trained weight (last.pt) followed by best.pt."""
         candidate_paths = [
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "models", "yolo11_gdt.pt")),
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "yolo11_gdt.pt")),
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "cad", "backend", "yolo11_gdt.pt")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "models", "last.pt")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "yolo", "last.pt")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "models", "best.pt")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "yolo", "best.pt")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "best.pt")),
         ]
         
+        import hashlib
+        seen_sigs = set()
+        chosen = []
         for p in candidate_paths:
             if os.path.exists(p):
-                return p
-        return None
+                try:
+                    size = os.path.getsize(p)
+                    with open(p, "rb") as f:
+                        head = f.read(65536)
+                        f.seek(max(0, size - 65536))
+                        tail = f.read(65536)
+                        sig = (size, hashlib.md5(head + tail).hexdigest())
+                except Exception:
+                    sig = (os.path.getsize(p), os.path.basename(p))
 
-    def detect_annotations(self, text_layer: np.ndarray) -> List[Dict[str, Any]]:
+                if sig not in seen_sigs:
+                    seen_sigs.add(sig)
+                    chosen.append(p)
+        return chosen
+
+    def _run_yolo_inference(self, target_img: np.ndarray, source_name: str = "yolo_model") -> List[Dict[str, Any]]:
         """
-        Runs annotation detection on Branch 1 (Text & Symbol layer) without tiled grid spam.
+        Runs tiled or standard YOLO inference on an input image layer across loaded models.
         """
-        if text_layer is None or text_layer.size == 0:
+        if target_img is None or target_img.size == 0 or not self.models:
             return []
 
-        h, w = text_layer.shape[:2]
-        img_bgr = cv2.cvtColor(text_layer, cv2.COLOR_GRAY2BGR) if len(text_layer.shape) == 2 else text_layer.copy()
+        h, w = target_img.shape[:2]
+        img_bgr = cv2.cvtColor(target_img, cv2.COLOR_GRAY2BGR) if len(target_img.shape) == 2 else target_img.copy()
 
         raw_detections: List[Dict[str, Any]] = []
 
-        # 1. Direct YOLO inference (standard single pass, no tiling)
-        if self.model is not None:
-            try:
-                results = self.model.predict(img_bgr, conf=self.conf_thresh, imgsz=1280, verbose=False)
-                for r in results:
-                    for box in r.boxes:
-                        cls_id = int(box.cls[0])
-                        cls_name = self.model.names.get(cls_id, f"cls_{cls_id}")
-                        conf = float(box.conf[0])
-                        bx1, by1, bx2, by2 = box.xyxy[0].tolist()
+        try:
+            for model_idx, cur_model in enumerate(self.models):
+                if max(h, w) > 1280:
+                    tile_size = 1024
+                    overlap = 128
+                    stride = tile_size - overlap
+                    x_starts = list(range(0, max(1, w - tile_size), stride))
+                    if not x_starts or x_starts[-1] != max(0, w - tile_size):
+                        x_starts.append(max(0, w - tile_size))
+                    y_starts = list(range(0, max(1, h - tile_size), stride))
+                    if not y_starts or y_starts[-1] != max(0, h - tile_size):
+                        y_starts.append(max(0, h - tile_size))
 
-                        gx1 = max(0, min(w - 1, int(bx1)))
-                        gy1 = max(0, min(h - 1, int(by1)))
-                        gx2 = max(0, min(w - 1, int(bx2)))
-                        gy2 = max(0, min(h - 1, int(by2)))
-                        bw = max(1, gx2 - gx1)
-                        bh = max(1, gy2 - gy1)
+                    is_cuda = self.device.startswith("cuda")
+                    use_half = is_cuda
+                    batch_size = 8 if is_cuda else 2
 
-                        sym_char, cat = self.CLASS_SYMBOL_MAP.get(cls_name, (cls_name, "GDT"))
+                    # Pre-collect all blueprint patches for fast GPU batching
+                    patch_list = []
+                    coord_list = []
+                    for y0 in y_starts:
+                        for x0 in x_starts:
+                            x1 = min(x0 + tile_size, w)
+                            y1 = min(y0 + tile_size, h)
+                            patch = img_bgr[y0:y1, x0:x1]
+                            ph, pw = patch.shape[:2]
+                            if ph < tile_size or pw < tile_size:
+                                padded = np.zeros((tile_size, tile_size, 3), dtype=patch.dtype)
+                                padded[:ph, :pw] = patch
+                                patch = padded
+                            patch_list.append(patch)
+                            coord_list.append((x0, y0))
 
-                        raw_detections.append({
-                            "class_id": cls_id,
-                            "class_name": cls_name,
-                            "symbol": sym_char,
-                            "category": cat,
-                            "confidence": round(conf, 4),
-                            "bbox": [gx1, gy1, bw, bh],
-                            "center": (gx1 + bw / 2.0, gy1 + bh / 2.0),
-                            "source": "yolo_model"
-                        })
-            except Exception as e:
-                print(f" [YOLO Error] Prediction failed: {e}")
+                    # Execute Batched GPU Inference (utilizes RTX 5080 VRAM and Tensor Cores)
+                    for b_start in range(0, len(patch_list), batch_size):
+                        b_patches = patch_list[b_start:b_start + batch_size]
+                        b_coords = coord_list[b_start:b_start + batch_size]
 
-        # 2. Geometric GD&T Feature Control Frame Detection (from CAD symbol detector)
-        geometric_frames = self._detect_geometric_gdt_frames(text_layer)
-        raw_detections.extend(geometric_frames)
+                        results = cur_model.predict(
+                            b_patches,
+                            conf=self.conf_thresh,
+                            imgsz=tile_size,
+                            device=self.device,
+                            half=use_half,
+                            verbose=False
+                        )
+                        for res_idx, r in enumerate(results):
+                            if r.boxes is None:
+                                continue
+                            x0, y0 = b_coords[res_idx]
+                            for box in r.boxes:
+                                cls_id = int(box.cls[0])
+                                cls_name = cur_model.names.get(cls_id, f"cls_{cls_id}")
+                                conf = float(box.conf[0])
+                                bx1, by1, bx2, by2 = box.xyxy[0].tolist()
 
-        # 3. NMS
-        filtered = self._nms_annotations(raw_detections, iou_thresh=0.40)
+                                gx1 = max(0, min(w - 1, int(bx1 + x0)))
+                                gy1 = max(0, min(h - 1, int(by1 + y0)))
+                                gx2 = max(0, min(w - 1, int(bx2 + x0)))
+                                gy2 = max(0, min(h - 1, int(by2 + y0)))
+                                bw = max(1, gx2 - gx1)
+                                bh = max(1, gy2 - gy1)
 
-        # 4. Format records
+                                sym_char, cat = self.CLASS_SYMBOL_MAP.get(
+                                    cls_name,
+                                    (cls_name.upper(), "EQUIPMENT" if cls_name in ["tank", "pump", "reactor", "motor", "heat_exchanger"] else "GDT")
+                                )
+
+                                raw_detections.append({
+                                    "class_id": cls_id,
+                                    "class_name": cls_name,
+                                    "symbol": sym_char,
+                                    "category": cat,
+                                    "confidence": round(conf, 4),
+                                    "bbox": [gx1, gy1, bw, bh],
+                                    "center": (gx1 + bw / 2.0, gy1 + bh / 2.0),
+                                    "source": f"{source_name}_m{model_idx}"
+                                })
+                else:
+                    results = cur_model.predict(
+                        img_bgr,
+                        conf=self.conf_thresh,
+                        imgsz=1280,
+                        device=self.device,
+                        half=(self.device.startswith("cuda")),
+                        verbose=False
+                    )
+                    for r in results:
+                        if r.boxes is None:
+                            continue
+                        for box in r.boxes:
+                            cls_id = int(box.cls[0])
+                            cls_name = cur_model.names.get(cls_id, f"cls_{cls_id}")
+                            conf = float(box.conf[0])
+                            bx1, by1, bx2, by2 = box.xyxy[0].tolist()
+
+                            gx1 = max(0, min(w - 1, int(bx1)))
+                            gy1 = max(0, min(h - 1, int(by1)))
+                            gx2 = max(0, min(w - 1, int(bx2)))
+                            gy2 = max(0, min(h - 1, int(by2)))
+                            bw = max(1, gx2 - gx1)
+                            bh = max(1, gy2 - gy1)
+
+                            sym_char, cat = self.CLASS_SYMBOL_MAP.get(
+                                cls_name,
+                                (cls_name.upper(), "EQUIPMENT" if cls_name in ["tank", "pump", "reactor", "motor", "heat_exchanger"] else "GDT")
+                            )
+
+                            raw_detections.append({
+                                "class_id": cls_id,
+                                "class_name": cls_name,
+                                "symbol": sym_char,
+                                "category": cat,
+                                "confidence": round(conf, 4),
+                                "bbox": [gx1, gy1, bw, bh],
+                                "center": (gx1 + bw / 2.0, gy1 + bh / 2.0),
+                                "source": f"{source_name}_m{model_idx}"
+                            })
+        except Exception as e:
+            print(f" [YOLO Error] Prediction failed on {source_name}: {e}")
+
+        return raw_detections
+
+    def detect_from_branches(
+        self,
+        branch1_text: Optional[np.ndarray] = None,
+        branch3_arrows: Optional[np.ndarray] = None,
+        branch4_contours: Optional[np.ndarray] = None,
+        full_img: Optional[np.ndarray] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Receives three branch inputs:
+          - Branch 1: Text & Symbol Layer ("text page")
+          - Branch 3: Arrowheads & Pointers Layer ("arrow head page")
+          - Branch 4: Part Body & Contours Layer ("contra / contour page")
+        Processes all three layers with the YOLO model, evaluates a multi-branch composite layer,
+        and merges all detections via spatial NMS at the end.
+        """
+        all_raw_detections: List[Dict[str, Any]] = []
+
+        # 1. Process Branch 1 (Text & Symbol Layer / Text Page)
+        if branch1_text is not None and branch1_text.size > 0:
+            dets_b1 = self._run_yolo_inference(branch1_text, source_name="branch_1_text")
+            all_raw_detections.extend(dets_b1)
+
+        # 2. Process Branch 3 (Arrowheads & Pointers Layer / Arrow Head Page)
+        if branch3_arrows is not None and branch3_arrows.size > 0:
+            dets_b3 = self._run_yolo_inference(branch3_arrows, source_name="branch_3_arrows")
+            all_raw_detections.extend(dets_b3)
+
+        # 3. Process Branch 4 (Part Body & Equipment Contours / Contra Page)
+        if branch4_contours is not None and branch4_contours.size > 0:
+            dets_b4 = self._run_yolo_inference(branch4_contours, source_name="branch_4_contours")
+            all_raw_detections.extend(dets_b4)
+
+        # 4. Process Multi-Branch Composite Layer (combines cross-branch features)
+        valid_layers = [l for l in [branch1_text, branch3_arrows, branch4_contours] if l is not None and l.size > 0]
+        if len(valid_layers) >= 2:
+            base_shape = valid_layers[0].shape
+            if all(l.shape == base_shape for l in valid_layers):
+                composite = valid_layers[0].copy()
+                for l in valid_layers[1:]:
+                    composite = np.minimum(composite, l)
+                dets_composite = self._run_yolo_inference(composite, source_name="branch_composite")
+                all_raw_detections.extend(dets_composite)
+
+        # Fallback to full image if branches empty
+        if not all_raw_detections and full_img is not None and full_img.size > 0:
+            all_raw_detections = self._run_yolo_inference(full_img, source_name="full_img")
+
+        # 5. At the last: Merge all 3 branch detection streams via Spatial NMS
+        filtered = self._nms_annotations(all_raw_detections, iou_thresh=0.40)
+
+        # 6. Format P&ID characteristic records
         formatted_results = []
         for det in filtered:
             enriched = self._enrich_annotation_record(det)
@@ -123,62 +300,45 @@ class YOLOAnnotationDetector:
 
         return formatted_results
 
-    def _detect_geometric_gdt_frames(self, gray_or_bgr: np.ndarray) -> List[Dict[str, Any]]:
-        """ASME Y14.5 Feature Control Frame detection from CAD."""
-        frames = []
-        gray = cv2.cvtColor(gray_or_bgr, cv2.COLOR_BGR2GRAY) if len(gray_or_bgr.shape) == 3 else gray_or_bgr
-        _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-        contours, _ = cv2.findContours(thresh, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    def detect_annotations(
+        self,
+        original_img: Optional[np.ndarray] = None,
+        gray_img: Optional[np.ndarray] = None,
+        full_img: Optional[np.ndarray] = None,
+        branch1: Optional[np.ndarray] = None,
+        branch3: Optional[np.ndarray] = None,
+        branch4: Optional[np.ndarray] = None,
+        text_layer: Optional[np.ndarray] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Runs object detection using the P&ID YOLO model.
+        The primary input is the original document's image (original_img / gray_img / full_img).
+        Does NOT use branches as the primary input. Does NOT extract text.
+        """
+        target_img = original_img if original_img is not None else (gray_img if gray_img is not None else full_img)
+        if target_img is not None and target_img.size > 0:
+            raw_detections = self._run_yolo_inference(target_img, source_name="original_document_image")
+            filtered = self._nms_annotations(raw_detections, iou_thresh=0.40)
+            formatted_results = []
+            for det in filtered:
+                enriched = self._enrich_annotation_record(det)
+                if enriched:
+                    formatted_results.append(enriched)
+            return formatted_results
 
-        for cnt in contours:
-            x, y, w, h = cv2.boundingRect(cnt)
-            aspect_ratio = w / float(max(1, h))
-            area = cv2.contourArea(cnt)
+        b1 = branch1 if branch1 is not None else text_layer
+        if b1 is not None or branch3 is not None or branch4 is not None:
+            return self.detect_from_branches(
+                branch1_text=b1,
+                branch3_arrows=branch3,
+                branch4_contours=branch4,
+                full_img=full_img
+            )
 
-            if 2.0 <= aspect_ratio <= 10.0 and 800 <= area <= 20000 and w >= 60 and 18 <= h <= 120:
-                roi = thresh[y:y+h, x:x+w]
-                sub_cnts, _ = cv2.findContours(roi, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-                if len(sub_cnts) >= 2:
-                    first_comp = roi[:, :int(w * 0.35)]
-                    sym_name, sym_char = self._classify_compartment_symbol(first_comp)
-
-                    frames.append({
-                        "class_id": -1,
-                        "class_name": f"gdt_{sym_name.lower()}",
-                        "symbol": sym_char,
-                        "category": "GDT",
-                        "confidence": 0.95,
-                        "bbox": [x, y, w, h],
-                        "center": (x + w / 2.0, y + h / 2.0),
-                        "source": "geometric_detector"
-                    })
-
-        return frames
-
-    def _classify_compartment_symbol(self, comp_img: np.ndarray) -> Tuple[str, str]:
-        h, w = comp_img.shape[:2]
-        if h == 0 or w == 0:
-            return "Feature_Control", "⌖"
-
-        circles = cv2.HoughCircles(
-            comp_img, cv2.HOUGH_GRADIENT, dp=1.2, minDist=10,
-            param1=50, param2=15, minRadius=int(h * 0.15), maxRadius=int(h * 0.45)
-        )
-        if circles is not None and len(circles[0]) >= 2:
-            return "Concentricity", "◎"
-        elif circles is not None and len(circles[0]) == 1:
-            return "Circularity", "○"
-
-        col_sum = np.sum(comp_img, axis=0)
-        row_sum = np.sum(comp_img, axis=1)
-
-        if len(col_sum) > w // 2 and col_sum[w // 2] > 0 and len(row_sum) > 2 and row_sum[-2] > 0:
-            return "Perpendicularity", "⟂"
-
-        return "Feature_Control", "⌖"
+        return []
 
     def _nms_annotations(self, detections: List[Dict[str, Any]], iou_thresh: float = 0.40) -> List[Dict[str, Any]]:
+        """Suppresses duplicate bounding boxes while retaining the highest confidence detection."""
         if not detections:
             return []
 
@@ -214,20 +374,17 @@ class YOLOAnnotationDetector:
 
     def _enrich_annotation_record(self, item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         bx, by, bw, bh = item["bbox"]
-        cls_name = item["class_name"]
-        sym = item["symbol"]
-        conf = item["confidence"]
-
-        if item["category"] == "GDT":
-            formatted_text = f"[ {sym} ]" if sym not in ["GDT_FRAME", "GDT_CELL"] else "[ ⟂ Feature Control ]"
-        elif item["category"] == "DIAMETER":
-            formatted_text = f"{sym}"
-        elif item["category"] == "SURFACE_FINISH":
-            formatted_text = "Ra 1.6"
-        elif item["category"] == "DATUM":
-            formatted_text = "[ -A- ]"
+        cls_name = str(item["class_name"]).lower().strip()
+        conf = float(item["confidence"])
+        
+        # Determine explicit P&ID object category and label
+        obj_label = cls_name.upper()
+        if cls_name == "valve":
+            cat = "VALVE"
+        elif cls_name == "instrument":
+            cat = "INSTRUMENT"
         else:
-            formatted_text = sym
+            cat = "EQUIPMENT"  # tank, pump, reactor, motor, heat_exchanger
 
         polygon = [
             [float(bx), float(by)],
@@ -236,23 +393,110 @@ class YOLOAnnotationDetector:
             [float(bx), float(by + bh)]
         ]
 
-        parsed = EngineeringParser.parse_characteristic(formatted_text)
-
         return {
-            "text": formatted_text,
+            "id": None,
+            "text": obj_label,              # e.g. "VALVE", "TANK", "PUMP", "INSTRUMENT"
+            "raw_text": obj_label,
             "confidence": conf,
-            "orientation": 0,
+            "category": cat,
+            "type": "OBJECT",                # Strictly OBJECT detection, NOT text or GDT!
+            "subtype": obj_label,
+            "bbox": [bx, by, bw, bh],
             "polygon": polygon,
-            "bbox": [int(bx), int(by), int(bw), int(bh)],
             "center": (bx + bw / 2.0, by + bh / 2.0),
-            "x_min": float(bx),
-            "y_min": float(by),
-            "x_max": float(bx + bw),
-            "y_max": float(by + bh),
-            "width": float(bw),
-            "height": float(bh),
-            "source": item.get("source", "yolo_model"),
-            "class_name": cls_name,
-            "is_annotation": True,
-            "parsed": parsed
+            "source": "yolo_object_detector",
+            "is_object": True,
+            "parsed": {
+                "raw_text": obj_label,
+                "cleaned_text": obj_label,
+                "type": cat,                 # "VALVE", "INSTRUMENT", or "EQUIPMENT"
+                "category": cat,
+                "object_name": obj_label,
+                "nominal": None,
+                "upper_tol": None,
+                "lower_tol": None,
+                "min_val": None,
+                "max_val": None,
+                "quantity": 1,
+                "units": "",
+                "is_basic": False,
+                "is_reference": False,
+                "fit_class": None,
+                "thread_spec": None,
+                "gdt_info": None,
+                "notes": f"P&ID {obj_label} Object",
+                "is_object": True
+            },
+            "inspection_ready": True
         }
+
+    def render_annotated_image(self, base_image: np.ndarray, detections: List[Dict[str, Any]]) -> np.ndarray:
+        """
+        Renders bounding boxes and label badges for all detected P&ID symbols on top of base image.
+        """
+        if base_image is None or base_image.size == 0:
+            return np.zeros((800, 800, 3), dtype=np.uint8)
+
+        if len(base_image.shape) == 2:
+            canvas = cv2.cvtColor(base_image, cv2.COLOR_GRAY2BGR)
+        else:
+            canvas = base_image.copy()
+
+        palette = {
+            "tank": (235, 120, 30),        # Vibrant Blue
+            "pump": (46, 180, 50),         # Green
+            "heat_exchanger": (20, 160, 230), # Amber/Orange
+            "valve": (50, 50, 220),        # Red
+            "reactor": (180, 50, 200),     # Magenta
+            "instrument": (20, 200, 220),  # Yellow
+            "motor": (140, 90, 40),        # Purple
+        }
+        default_color = (0, 165, 255)
+
+        for det in detections:
+            bbox = det.get("bbox")
+            if not bbox:
+                continue
+            x, y, w, h = [int(v) for v in bbox]
+            cls_name = det.get("raw_text") or det.get("class_name") or ""
+            cls_name_lower = cls_name.lower().replace(" ", "_")
+            color = palette.get(cls_name_lower, default_color)
+
+            # Draw clean bounding box
+            cv2.rectangle(canvas, (x, y), (x + w, y + h), color, 2)
+
+            # Prepare compact tag label
+            conf = det.get("confidence", 0.0)
+            tag = f"{cls_name.upper()} {int(conf * 100)}%" if conf > 0 else cls_name.upper()
+
+            # Measure text size using compact scale with increased bold weight (DUPLEX)
+            font = cv2.FONT_HERSHEY_DUPLEX
+            font_scale = 0.32
+            thickness = 1
+            (tw, th), baseline = cv2.getTextSize(tag, font, font_scale, thickness)
+
+            # Position compact label banner (prefer above bbox; if near top border, place below)
+            if y - th - 5 >= 0:
+                tag_y1 = y - th - 5
+                tag_y2 = y
+            else:
+                tag_y1 = min(canvas.shape[0] - 1, y + h)
+                tag_y2 = min(canvas.shape[0], y + h + th + 5)
+
+            tag_x1 = max(0, x)
+            tag_x2 = min(canvas.shape[1], x + tw + 6)
+
+            # Render semi-transparent background so underlying drawing text remains visible
+            sub_banner = canvas[tag_y1:tag_y2, tag_x1:tag_x2]
+            if sub_banner.shape[0] > 0 and sub_banner.shape[1] > 0:
+                color_bg = np.full(sub_banner.shape, color, dtype=np.uint8)
+                # 35% color tint + 65% underlying drawing -> CAD text & lines remain clearly readable
+                cv2.addWeighted(color_bg, 0.35, sub_banner, 0.65, 0, sub_banner)
+                # Delicate 1px border
+                cv2.rectangle(canvas, (tag_x1, tag_y1), (tag_x2, tag_y2), color, 1)
+
+            # High-weight bold text for maximum legibility without increasing banner size
+            cv2.putText(canvas, tag, (tag_x1 + 3, tag_y2 - 2), font, font_scale, (0, 0, 0), thickness, cv2.LINE_AA)
+            cv2.putText(canvas, tag, (tag_x1 + 4, tag_y2 - 2), font, font_scale, (0, 0, 0), thickness, cv2.LINE_AA)
+
+        return canvas

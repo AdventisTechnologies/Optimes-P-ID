@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1350" width="100%" height="100%" style="background:#0b0f19; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;">
+  <defs>
+    <linearGradient id="gradPrimary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.9" />
+    </linearGradient>
+    <linearGradient id="accentCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="100%" stop-color="#3b82f6" />
+    </linearGradient>
+    <filter id="glowCyan" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#06b6d4" />
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#3b82f6" />
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#a855f7" />
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#10b981" />
+    </marker>
+  </defs>
+
+  <!-- Title & Subtitle -->
+  <text x="800" y="50" text-anchor="middle" fill="#f8fafc" font-size="28" font-weight="800" letter-spacing="1">CAD OCR &amp; P&amp;ID AUTO-BALLOONING PIPELINE ARCHITECTURE</text>
+  <text x="800" y="80" text-anchor="middle" fill="#94a3b8" font-size="14">7-Sector End-to-End Processing Architecture with Ultralytics YOLOv8 &amp; Multi-Pass PaddleOCR</text>
+
+  <!-- SECTOR 0: INPUT -->
+  <g transform="translate(50, 110)">
+    <rect width="1500" height="80" rx="10" fill="url(#gradPrimary)" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="6 3" />
+    <text x="20" y="35" fill="#38bdf8" font-size="13" font-weight="bold">SECTOR 0: INGESTION SOURCE</text>
+    <text x="20" y="60" fill="#e2e8f0" font-size="15" font-weight="600">Raw Engineering Blueprint Input (.PDF Vector / CAD Scanned Raster / High-DPI TIFF / PNG)</text>
+    <rect x="1180" y="25" width="130" height="30" rx="6" fill="rgba(56,189,248,0.15)" stroke="#38bdf8" />
+    <text x="1245" y="45" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">Auto-Upscale 3600px</text>
+    <rect x="1325" y="25" width="150" height="30" rx="6" fill="rgba(16,185,129,0.15)" stroke="#10b981" />
+    <text x="1400" y="45" fill="#10b981" font-size="11" font-weight="bold" text-anchor="middle">PyMuPDF / OpenCV</text>
+  </g>
+
+  <!-- Connector Down -->
+  <line x1="800" y1="190" x2="800" y2="225" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrowCyan)" />
+
+  <!-- SECTOR 1: 4-BRANCH DECOMPOSITION -->
+  <g transform="translate(50, 230)">
+    <rect width="1500" height="170" rx="10" fill="url(#gradPrimary)" stroke="#06b6d4" stroke-width="1.5" />
+    <text x="20" y="28" fill="#06b6d4" font-size="14" font-weight="bold">SECTOR 1: MULTI-BRANCH TOPOLOGICAL DECOMPOSITION (main.py · extract_branches)</text>
+    <text x="20" y="48" fill="#94a3b8" font-size="12">Connected-component morphological filtering separates drawing ink into 4 clean semantic visual layers</text>
+    
+    <!-- 4 Sub-boxes -->
+    <g transform="translate(30, 65)">
+      <rect width="330" height="85" rx="8" fill="rgba(6,182,212,0.08)" stroke="#06b6d4" stroke-width="1" />
+      <text x="15" y="28" fill="#38bdf8" font-size="13" font-weight="bold">Branch 1: Text &amp; Symbols</text>
+      <text x="15" y="50" fill="#cbd5e1" font-size="11">Isolates text, digits &amp; tolerances</text>
+      <text x="15" y="70" fill="#64748b" font-size="10">Filtered by aspect ratio &amp; pixel area</text>
+    </g>
+
+    <g transform="translate(390, 65)">
+      <rect width="330" height="85" rx="8" fill="rgba(59,130,246,0.08)" stroke="#3b82f6" stroke-width="1" />
+      <text x="15" y="28" fill="#60a5fa" font-size="13" font-weight="bold">Branch 2: Linear Geometry</text>
+      <text x="15" y="50" fill="#cbd5e1" font-size="11">Grids, title blocks, dimension lines</text>
+      <text x="15" y="70" fill="#64748b" font-size="10">Kernel-based morphological line extraction</text>
+    </g>
+
+    <g transform="translate(750, 65)">
+      <rect width="330" height="85" rx="8" fill="rgba(168,85,247,0.08)" stroke="#a855f7" stroke-width="1" />
+      <text x="15" y="28" fill="#c084fc" font-size="13" font-weight="bold">Branch 3: Arrowheads &amp; Pointers</text>
+      <text x="15" y="50" fill="#cbd5e1" font-size="11">Dimension pointers &amp; leader chevrons</text>
+      <text x="15" y="70" fill="#64748b" font-size="10">Geometric contour convexity checks</text>
+    </g>
+
+    <g transform="translate(1110, 65)">
+      <rect width="350" height="85" rx="8" fill="rgba(16,185,129,0.08)" stroke="#10b981" stroke-width="1" />
+      <text x="15" y="28" fill="#34d399" font-size="13" font-weight="bold">Branch 4: Part Body &amp; Contours</text>
+      <text x="15" y="50" fill="#cbd5e1" font-size="11">Core component contours &amp; hatching</text>
+      <text x="15" y="70" fill="#64748b" font-size="10">Raw drawing ink minus text/lines/arrows</text>
+    </g>
+  </g>
+
+  <!-- Connectors from S1 to S2 -->
+  <path d="M 230 400 L 230 440 L 400 440 L 400 465" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowCyan)" />
+  <path d="M 915 400 L 915 435 L 1050 435 L 1050 465" fill="none" stroke="#a855f7" stroke-width="2" marker-end="url(#arrowPurple)" />
+  <path d="M 1285 400 L 1285 435 L 1180 435 L 1180 465" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#arrowGreen)" />
+
+  <!-- SECTOR 2: PARALLEL AI ENGINES -->
+  <g transform="translate(50, 470)">
+    <rect width="1500" height="200" rx="10" fill="url(#gradPrimary)" stroke="#3b82f6" stroke-width="1.5" />
+    <text x="20" y="28" fill="#60a5fa" font-size="14" font-weight="bold">SECTOR 2: PARALLEL AI RECOGNITION (OCR &amp; YOLO ENGINES)</text>
+
+    <!-- OCR Engine -->
+    <g transform="translate(30, 50)">
+      <rect width="690" height="130" rx="8" fill="rgba(59,130,246,0.1)" stroke="#3b82f6" stroke-width="1.2" />
+      <text x="20" y="30" fill="#93c5fd" font-size="14" font-weight="bold">STREAM A: Multi-Pass Dual-Angle PaddleOCR (ocr_engine.py)</text>
+      <text x="20" y="55" fill="#e2e8f0" font-size="12">• Feeds exclusively on clean Branch 1 (Text Layer) to prevent background noise interference</text>
+      <text x="20" y="75" fill="#e2e8f0" font-size="12">• Pass 1: Standard Horizontal Callouts (0° orientation)</text>
+      <text x="20" y="95" fill="#e2e8f0" font-size="12">• Pass 2: Vertical Dimensions &amp; Rotated Callouts (90° CCW with coordinate reverse-projection)</text>
+      <text x="20" y="115" fill="#64748b" font-size="11">Produces character bounding boxes, normalized confidence scores, and raw string texts</text>
+    </g>
+
+    <!-- YOLO Engine -->
+    <g transform="translate(780, 50)">
+      <rect width="690" height="130" rx="8" fill="rgba(168,85,247,0.1)" stroke="#a855f7" stroke-width="1.2" />
+      <text x="20" y="30" fill="#d8b4fe" font-size="14" font-weight="bold">STREAM B: P&amp;ID Ultralytics YOLOv8 (Branch 3 &amp; 4 Ingestion &amp; Merge)</text>
+      <text x="20" y="55" fill="#e2e8f0" font-size="12">• Ingestion: Consumes Branch 3 (Arrows &amp; Pointers) and Branch 4 (Part Body &amp; Contours)</text>
+      <text x="20" y="75" fill="#e2e8f0" font-size="12">• Independent &amp; Composite Processing: Evaluates bodies, pointers &amp; combined layers</text>
+      <text x="20" y="95" fill="#e2e8f0" font-size="12">• Final NMS Merge: Merges all detected symbol bounding boxes via spatial NMS at the end</text>
+      <text x="20" y="115" fill="#64748b" font-size="11">7 P&amp;ID Target Classes: Tank · Pump · Heat Exchanger · Valve · Reactor · Instrument · Motor</text>
+    </g>
+  </g>
+
+  <!-- Connectors from S2 to S3 -->
+  <path d="M 400 670 L 400 705 L 750 705 L 750 725" fill="none" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowBlue)" />
+  <path d="M 1150 670 L 1150 705 L 850 705 L 850 725" fill="none" stroke="#a855f7" stroke-width="2" marker-end="url(#arrowPurple)" />
+
+  <!-- SECTOR 3: NMS & FUSION -->
+  <g transform="translate(50, 730)">
+    <rect width="1500" height="90" rx="10" fill="url(#gradPrimary)" stroke="#f59e0b" stroke-width="1.5" />
+    <text x="20" y="28" fill="#fbbf24" font-size="14" font-weight="bold">SECTOR 3: ZERO-DUPLICATE SPATIAL NMS &amp; CALLOUT FUSION (deduplication.py)</text>
+    <text x="20" y="52" fill="#e2e8f0" font-size="12">Spatial Intersection-over-Union (IoU) filtering &amp; text containment clustering merge overlapping dual-pass OCR detections.</text>
+    <text x="20" y="72" fill="#94a3b8" font-size="11">Combines fragmented tokens (e.g. '4X' + 'M6x1' + '6H') into single cohesive callout entities without duplicating readings.</text>
+  </g>
+
+  <!-- Connector from S3 to S4 -->
+  <line x1="800" y1="820" x2="800" y2="855" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrowCyan)" />
+
+  <!-- SECTOR 4: ENGINEERING PARSING -->
+  <g transform="translate(50, 860)">
+    <rect width="1500" height="95" rx="10" fill="url(#gradPrimary)" stroke="#10b981" stroke-width="1.5" />
+    <text x="20" y="28" fill="#34d399" font-size="14" font-weight="bold">SECTOR 4: REGEX &amp; SEMANTIC ENGINEERING PARSER (engineering_parser.py)</text>
+    <text x="20" y="52" fill="#e2e8f0" font-size="12">Deconstructs raw strings into ISO 1101 / ASME Y14.5 structured entities:</text>
+    <text x="20" y="75" fill="#cbd5e1" font-size="11">• Nominal Dimensions (12.50) • Tolerances (+0.05 / -0.02) • Thread specs (M10x1.5-6H) • Surface Finish (Ra 1.6) • P&amp;ID equipment tags</text>
+  </g>
+
+  <!-- Connector from S4 to S5 -->
+  <line x1="800" y1="955" x2="800" y2="990" stroke="#10b981" stroke-width="2.5" marker-end="url(#arrowGreen)" />
+
+  <!-- SECTOR 5: VISUAL RENDERING ENGINES -->
+  <g transform="translate(50, 995)">
+    <rect width="1500" height="120" rx="10" fill="url(#gradPrimary)" stroke="#ec4899" stroke-width="1.5" />
+    <text x="20" y="28" fill="#f472b6" font-size="14" font-weight="bold">SECTOR 5: PARALLEL VISUAL RENDERING ENGINES</text>
+    
+    <g transform="translate(30, 45)">
+      <rect width="450" height="60" rx="6" fill="rgba(236,72,153,0.1)" stroke="#ec4899" stroke-width="1" />
+      <text x="15" y="25" fill="#f472b6" font-size="12" font-weight="bold">Auto-Ballooning Engine</text>
+      <text x="15" y="45" fill="#cbd5e1" font-size="11">ballooning_engine.py · Circular FAI badges &amp; leader lines</text>
+    </g>
+
+    <g transform="translate(515, 45)">
+      <rect width="450" height="60" rx="6" fill="rgba(59,130,246,0.1)" stroke="#3b82f6" stroke-width="1" />
+      <text x="15" y="25" fill="#60a5fa" font-size="12" font-weight="bold">OCR Callout Overlay Renderer</text>
+      <text x="15" y="45" fill="#cbd5e1" font-size="11">Color-coded category boxes &amp; high-contrast confidence labels</text>
+    </g>
+
+    <g transform="translate(1000, 45)">
+      <rect width="470" height="60" rx="6" fill="rgba(168,85,247,0.1)" stroke="#a855f7" stroke-width="1" />
+      <text x="15" y="25" fill="#c084fc" font-size="12" font-weight="bold">YOLO P&amp;ID Detection Renderer</text>
+      <text x="15" y="45" fill="#cbd5e1" font-size="11">yolo_detector.py · Class-coded bounding boxes &amp; confidence badges</text>
+    </g>
+  </g>
+
+  <!-- Connector from S5 to S6 & S7 -->
+  <line x1="800" y1="1115" x2="800" y2="1150" stroke="#ec4899" stroke-width="2.5" marker-end="url(#arrowCyan)" />
+
+  <!-- SECTOR 6 & 7: EXPORTS & INTERACTIVE UI -->
+  <g transform="translate(50, 1155)">
+    <rect width="1500" height="150" rx="10" fill="url(#gradPrimary)" stroke="#06b6d4" stroke-width="1.5" />
+    
+    <!-- S6: Deliverable Outputs -->
+    <g transform="translate(25, 20)">
+      <text x="0" y="20" fill="#38bdf8" font-size="13" font-weight="bold">SECTOR 6: EXPORT ARTIFACTS &amp; REPORTS</text>
+      <rect x="0" y="35" width="210" height="35" rx="5" fill="#1e293b" stroke="#38bdf8" />
+      <text x="105" y="58" fill="#e2e8f0" font-size="11" text-anchor="middle">output_auto_ballooned.png</text>
+
+      <rect x="225" y="35" width="210" height="35" rx="5" fill="#1e293b" stroke="#3b82f6" />
+      <text x="330" y="58" fill="#e2e8f0" font-size="11" text-anchor="middle">output_ocr_annotated.png</text>
+
+      <rect x="450" y="35" width="210" height="35" rx="5" fill="#1e293b" stroke="#a855f7" />
+      <text x="555" y="58" fill="#e2e8f0" font-size="11" text-anchor="middle">output_yolo_annotated.png</text>
+
+      <rect x="0" y="80" width="210" height="35" rx="5" fill="#1e293b" stroke="#10b981" />
+      <text x="105" y="103" fill="#e2e8f0" font-size="11" text-anchor="middle">AS9102 Form 3 CSV Table</text>
+
+      <rect x="225" y="80" width="210" height="35" rx="5" fill="#1e293b" stroke="#f59e0b" />
+      <text x="330" y="103" fill="#e2e8f0" font-size="11" text-anchor="middle">JSON Inspection Dataset</text>
+
+      <rect x="450" y="80" width="210" height="35" rx="5" fill="#1e293b" stroke="#ec4899" />
+      <text x="555" y="103" fill="#e2e8f0" font-size="11" text-anchor="middle">10-Page Multi-Branch PDF</text>
+    </g>
+
+    <!-- Line separator -->
+    <line x1="730" y1="20" x2="730" y2="130" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
+
+    <!-- S7: UI & API -->
+    <g transform="translate(760, 20)">
+      <text x="0" y="20" fill="#34d399" font-size="13" font-weight="bold">SECTOR 7: FASTAPI BACKEND &amp; INTERACTIVE BROWSER WORKBENCH</text>
+      <text x="0" y="45" fill="#e2e8f0" font-size="12">• server.py: Async FastAPI Server with REST endpoints for layer inspection &amp; instant exports</text>
+      <text x="0" y="70" fill="#e2e8f0" font-size="12">• frontend/index.html &amp; app.js: GPU-accelerated Pan/Zoom Canvas 2D Workbench</text>
+      <text x="0" y="95" fill="#e2e8f0" font-size="12">• Dynamic Layer Switcher: Original · Ballooned · OCR · YOLO Annotations · Contours · Vectors</text>
+      <text x="0" y="120" fill="#94a3b8" font-size="11">• Digital Caliper &amp; Point-to-Point Metrology with real-time measurement logging</text>
+    </g>
+  </g>
+</svg>

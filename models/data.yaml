@@ -1,0 +1,82 @@
+names:
+  0: tank
+  1: pump
+  2: heat_exchanger
+  3: valve
+  4: reactor
+  5: instrument
+  6: motor
+path: .
+train: train.txt
+
+ocr:
+  notes:
+    - note_no: 1
+      text: "BASED ON LAYOUT WASTE WATER LEADING TO DRAIN SUMP WILL BE COMBINED."
+      status: complete
+    - note_no: 2
+      text: "DETAIL ARRANGEMENT OF AIR GRID WILL BE SHOWN IN GA DRAWING."
+      status: complete
+    - note_no: 3
+      text: "DETAIL ARRANGEMENT OF FINE BUBBLE DIFFUSER GRID WILL BE SHOWN IN VENDOR GA DRAWING."
+      status: complete
+    - note_no: 4
+      text: "SLUDGE LINE LEADING TO SLUDGE TANK WILL BE COMBINED WHEREVER POSSIBLE BASED ON LAYOUT."
+      status: complete
+    - note_no: 5
+      text: "DETAILS OF THE INSTRUMENT AIR MANIFOLD AND DOWNSTREAM DISTRIBUTION ARE PROVIDED IN THE INSTRUMENT HOOK-UP DRAWING."
+      status: complete
+    - note_no: 6
+      text: "CHEMICAL DYKE BUNDS WILL BE GROUPED AS FOLLOWS, EVEN THOUGH THEY ARE SHOWN SEPARATELY IN THE P&ID."
+      status: complete
+    - note_no: 7
+      text: "CARBON SOURCE CHEMICAL / NA2CO3 / DEMULSIFIER BUND."
+      status: complete
+    - note_no: 8
+      text: "COAGULANT / FLOCCULANT / DE-WATERING POLYMER BUND."
+      status: complete
+    - note_no: 9
+      text: "HYDRO CHLORIC ACID BUND."
+      status: complete
+    - note_no: 10
+      text: "FLOCCULATOR AND AGITATOR FOR SCREWPRESS IS INTEGRATED WITH SCREWPRESS SYSTEM."
+      status: complete
+    - note_no: 11
+      text: "ALL VFD SHALL BE IN CLIENT SCOPE."
+      status: complete
+    - note_no: 12
+      text: "PBFV-06-0005 & PBFV-06-0007 SHALL BE LOCATED AS CLOSE AS POSSIBLE TO MBR PERMEATE PUMP SUCTION."
+      status: complete
+    - note_no: 13
+      text: "VALVES AND INSTRUMENT TAG NUMBERS FOR PACKAGED EQUIPMENT."
+      status: cut_off
+    - note_no: 14
+      text: "VACUUM BREAKERS WILL BE INSTALLED AT APPROPRIATE LOCATIONS IN ..."
+      status: cut_off
+    - note_no: 15
+      text: "DOSING PUMPS FLUSHING LINE WILL BE CONNECTED FROM SERVICE WATER LINE OF THE RESPECTIVE DOSING SYSTEM."
+      status: complete
+    - note_no: 16
+      text: "THE STEAM PIPELINE TO THE DRYER AND THE CONDENSATE RETURN PIPELINE SHALL BE INSULATED AT SITE BY THE CLIENT."
+      status: complete
+    - note_no: 17
+      text: "PIPE SIZES HAVE BEEN REVISED IN CERTAIN AREAS BASED ON THE PACKAGE TO SUIT THE OPERATING AND DESIGN PRESSURES. THESE REVISIONS ARE NOT INDICATED WITH REVISION CLOUDS."
+      status: complete
+    - note_no: 18
+      text: "DETAILS OF THE INSTRUMENT AIR MANIFOLD AND DOWNSTREAM DISTRIBUTION."
+      status: duplicate
+      duplicate_of: 5
+
+  tags:
+    - tag: PBFV-06-0005
+      status: unique
+      count: 1
+    - tag: PBFV-06-0007
+      status: unique
+      count: 1
+    - tag: VFD
+      status: unique
+      count: 1
+    - tag: INSTRUMENT AIR MANIFOLD
+      status: partial_duplicate
+      duplicate_of: 5

@@ -58,8 +58,8 @@ class EngineeringParser:
     @classmethod
     def normalize_text(cls, text: str) -> str:
         """
-        Normalizes OCR text substitutions into proper engineering symbols and formatting.
-        Preserves standard text and numbers without distortion.
+        Normalizes OCR text substitutions into clean engineering text and formatting.
+        Preserves standard text and numbers without distortion or symbol injection.
         """
         if not text:
             return ""
@@ -69,79 +69,56 @@ class EngineeringParser:
         # 1. Clean multi-spaces and control chars
         s = re.sub(r'[ \t]+', ' ', s)
 
-        # 2. Tolerances: +/- , +|- , + - -> ±
-        s = re.sub(r'\+/\-|\+\|\-|\+\s*\-', '±', s)
+        # 2. Tolerances: +/- , +|- , + - -> +/-
+        s = re.sub(r'\+/\-|\+\|\-|\+\s*\-', '+/-', s)
 
-        # 3. Currency $ misread for Diameter Ø: $6.40, $2.00, $6.50, $25.4 -> Ø6.40, Ø2.00
-        s = re.sub(r'^\$\s*(?=[1-9]\d*(?:\.\d+)?|\d+\.\d+)', 'Ø', s)
-        s = re.sub(r'(?<=\s)\$\s*(?=[1-9]\d*(?:\.\d+)?|\d+\.\d+)', 'Ø', s)
+        # 3. Explicit Diameter Keywords: normalize to DIA
+        s = re.sub(r'\b(?:DIA\.?|dia\.?|DIAM\.?|diam\.?)\s*(?=\d)', 'DIA ', s)
+        s = re.sub(r'%%[cC]\s*(?=\d)', 'DIA ', s)
+        s = re.sub(r'[⌀Ø\u00d8\u2300\u0278◇]', 'DIA ', s)
 
-        # 4. Explicit Diameter Keywords & Codes: DIA, DIA., DIAM, DIAM., %%c, %%C -> Ø
-        s = re.sub(r'\b(?:DIA\.?|dia\.?|DIAM\.?|diam\.?)\s*(?=\d)', 'Ø', s)
-        s = re.sub(r'%%[cC]\s*(?=\d)', 'Ø', s)
-        s = re.sub(r'[⌀Ø\u00d8\u2300\u0278]', 'Ø', s)
-
-        # 5. Letter e, E, o, O, Q, @ misread as Ø in diameter callouts: e20, E20, e10.5, (e20), @25.4 -> Ø20
-        s = re.sub(r'^[eEoOQ@]\s*(?=[1-9]\d*(?:\.\d+)?\b)', 'Ø', s)
-        s = re.sub(r'\(e(?=[1-9])', '(Ø', s, flags=re.IGNORECASE)
-        s = re.sub(r'\(o(?=[1-9])', '(Ø', s, flags=re.IGNORECASE)
-
-        # 6. Leading Zero '0' misread as Diameter symbol Ø in dimension callouts (e.g. 022.8, 020, 010.5, 09.72, 03.66, 06.5)
-        # Never triggers on decimals starting with '0.' (like 0.1, 0.05) or dates (2016-03-07, 03/11/2022) or alphanumeric part numbers (KC18BB065)
-        if not re.search(r'[-/]\d{2}', s) and not re.search(r'[A-Za-z]\d{2,}', s):
-            s = re.sub(r'^(?:(\d+[xX\-]\s*))?0(?=[1-9]\d*(?:\.\d+)?|[1-9]\.\d+)', r'\g<1>Ø', s)
-
-        # 4. Critical / Diamond Inspection Dimension: D26.95, D>26.95, <>26.95 -> ◇ 26.95
-        s = re.sub(r'^(?:D>|D|<[>-]?)\s*(?=\d{2}\.)', '◇ ', s)
-
-        # 5. GD&T Feature Control Frame: r 00.13 A, r 0.13 A, r 0.1 A -> [ ⟂ | 0.13 | A ]
-        s = re.sub(r'^(?:r\s*0?0?\.|r\s*0\.)(\d{1,3})\s*([A-Z])\b', r'[ ⟂ | 0.\1 | \2 ]', s)
-        s = re.sub(r'^(?:r\s*0?0?\.|r\s*0\.)(\d{1,3})\b', r'[ ⟂ | 0.\1 ]', s)
-
-        # 6. Radii: P15.0, p15.0, r a15.0, R. 15.0, RO.3 -> R0.3
+        # 4. Radii: R, SR, CR
         s = re.sub(r'\bR[oO]\.', 'R0.', s)
-        s = re.sub(r'\bSR\s*(?=\d)', 'SR', s, flags=re.IGNORECASE)  # Spherical Radius
-        s = re.sub(r'\bCR\s*(?=\d)', 'CR', s, flags=re.IGNORECASE)  # Controlled Radius
-        s = re.sub(r'^P(?=\d+\.?\d*)', 'R', s)
-        s = re.sub(r'\bP(?=\d+\.?\d*)', 'R', s)
-        s = re.sub(r'\br\s*a?\s*(?=\d|\.)', 'R', s)
-        s = re.sub(r'\bR\.\s*(?=\d)', 'R', s)
+        s = re.sub(r'\bSR\s*(?=\d)', 'SR', s, flags=re.IGNORECASE)
+        s = re.sub(r'\bCR\s*(?=\d)', 'CR', s, flags=re.IGNORECASE)
 
-        # 7. Angles: 90*, 90 deg, 90.0*, (90*) -> 90°
-        s = re.sub(r'(\d+(?:\.\d+)?)\s*(?:\*|deg\b|DEG\b)', r'\1°', s)
-        s = re.sub(r'°+', '°', s)
+        # 5. Angles: 90 deg, 90.0 deg -> 90 deg
+        s = re.sub(r'(\d+(?:\.\d+)?)\s*(?:deg\b|DEG\b|°)', r'\1 deg', s)
 
-        # 8. Chamfers: C 2.0, CHAMFER 2x45 -> C2.0
+        # 6. Chamfers: CHAMFER 2x45 -> C2.0
         s = re.sub(r'\bCHAMFER\s*', 'C', s, flags=re.IGNORECASE)
         s = re.sub(r'\bCHAM\s*', 'C', s, flags=re.IGNORECASE)
 
-        # 9. GD&T Parallelism / Slashes
-        s = re.sub(r'/{2,6}', '⫽', s)
+        # 7. Disentangle glued symmetrical tolerance: e.g. 11.850.05 -> 11.85 +/-0.05
+        s = re.sub(r'(\d+\.\d{2})0\.(\d{2})\b', r'\1 +/-0.\2', s)
+        s = re.sub(r'(\d+\.\d{1})0\.(\d{1,2})\b', r'\1 +/-0.\2', s)
 
-        # 10. Disentangle glued symmetrical tolerance: e.g. 11.850.05 -> 11.85 ±0.05, 4.50.1 -> 4.5 ±0.1
-        s = re.sub(r'(\d+\.\d{2})0\.(\d{2})\b', r'\1 ±0.\2', s)
-        s = re.sub(r'(\d+\.\d{1})0\.(\d{1,2})\b', r'\1 ±0.\2', s)
+        # 8. Space-separated dimension & tolerance
+        s = re.sub(r'([R]\d+(?:\.\d+)?)\s+([01]\.\d{1,3})\b', r'\1 +/-\2', s)
 
-        # 11. Space-separated dimension & tolerance: e.g. Ø22.8 0.1 -> Ø22.8 ±0.1, Ø10.5 0.1 -> Ø10.5 ±0.1, Ø9.72 0.02 -> Ø9.72 ±0.02
-        s = re.sub(r'([Ø◇R]\d+(?:\.\d+)?)\s+([01]\.\d{1,3})\b', r'\1 ±\2', s)
+        # 9. Symmetric plus tolerance without minus sign: e.g. 20+2 -> 20 +/-2
+        s = re.sub(r'\b(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)\b', r'\1 +/-\2', s)
 
-        # 12. Symmetric plus tolerance without minus sign: e.g. 20+2 -> 20 ±2
-        s = re.sub(r'\b(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)\b', r'\1 ±\2', s)
-
-        # 13. GD&T Standalone abbreviations: SYM -> [ ⌯ ]
-        if s.strip().upper() == "SYM":
-            s = "[ ⌯ ]"
-
-        # 14. Depth & Hole callouts
+        # 10. Depth & Hole callouts
         s = re.sub(r'\b(?:DEPTH|DP|THRU|THROUGH)\b', lambda m: m.group(0).upper(), s, flags=re.IGNORECASE)
 
-        # 15. Deduplicate repeated consecutive words/tokens (e.g. "A A" -> "A", "4 4" -> "4")
+        # 11. Deduplicate repeated consecutive words/tokens (e.g. "A A" -> "A")
         words = s.split()
         dedup_words = []
         for w in words:
             if not dedup_words or w.upper() != dedup_words[-1].upper():
                 dedup_words.append(w)
-        s = " ".join(dedup_words)
+        # 12. P&ID Nominal Bore / Pipe size OCR correction (e.g. 8ONB -> 80NB, 4ONB -> 40NB, 10ONB -> 100NB)
+        s = re.sub(r'\b(\d+)[oO]+(NB|DN)\b', r'\g<1>0\2', s)
+        s = re.sub(r'\b[oO](\d+)(NB|DN)\b', r'0\g<1>\2', s)
+
+        # 13. Inverted vertical pipe callouts (read upside-down by rotated OCR passes)
+        if s.upper() in ["EONE", "8ONE", "BONE", "8ON8"]:
+            s = "80NB"
+        elif s.upper() in ["8N0S", "8NOS", "SN0S", "SNOS", "SONS"]:
+            s = "50NB"
+        elif s.upper() in ["BN52", "8N52", "EN52"]:
+            s = "25NB"
 
         return s.strip()
 
@@ -196,93 +173,115 @@ class EngineeringParser:
             cleaned_inner = cleaned_inner[qty_match.end():].strip()
 
         # -------------------------------------------------------------
-        # 3. Check for Notes / Drawing Metadata First
+        # 3. P&ID Tag and ISA 5.1 Classification (Valves, Instruments, Motors/Equipment, Lines)
         # -------------------------------------------------------------
-        if any(word in cleaned_inner.upper() for word in [
-            "NOTE", "MATERIAL", "FINISH", "HEAT", "TOLERANCE", "TITLE", "SCALE", "BURR", "APPROVED", "DRAWING", "CUSTOMER", "SPEC", "ISO", "DIN", "ANSI", "QTY", "REV"
-        ]) or any('\uac00' <= char <= '\ud7a3' for char in cleaned_inner):
-            result["type"] = "NOTE"
+        try:
+            from pid_association import parse_functional_tag
+            tag_data = parse_functional_tag(cleaned_inner)
+            if tag_data:
+                result["type"] = tag_data["category"]
+                result["sub_type"] = tag_data.get("sub_type", tag_data["category"])
+                result["notes"] = f"{tag_data['canonical_name']} ({tag_data.get('isa_code', '')})"
+                return result
+        except Exception:
+            pass
+
+        # -------------------------------------------------------------
+        # 4. Keyword-based P&ID Classification
+        # -------------------------------------------------------------
+        upper_text = cleaned_inner.upper()
+
+        # Valve Types:
+        if re.search(r'\b(BALL\s*VALVE|BAV|BV)\b', upper_text):
+            result["type"] = "VALVE"
+            result["sub_type"] = "BALL_VALVE"
+            result["notes"] = "Ball Valve"
+            return result
+        if re.search(r'\b(CHECK\s*VALVE|NON-RETURN|NRV|CKV)\b', upper_text):
+            result["type"] = "VALVE"
+            result["sub_type"] = "CHECK_VALVE"
+            result["notes"] = "Check Valve"
+            return result
+        if re.search(r'\b(CONTROL\s*VALVE|FCV|PCV|TCV|LCV|CV)\b', upper_text):
+            result["type"] = "VALVE"
+            result["sub_type"] = "CONTROL_VALVE"
+            result["notes"] = "Control Valve"
+            return result
+        if re.search(r'\b(SAFETY\s*VALVE|RELIEF\s*VALVE|PSV|PRV)\b', upper_text):
+            result["type"] = "VALVE"
+            result["sub_type"] = "RELIEF_VALVE"
+            result["notes"] = "Pressure Relief / Safety Valve"
+            return result
+        if re.search(r'\b(GATE\s*VALVE|GAV)\b', upper_text):
+            result["type"] = "VALVE"
+            result["sub_type"] = "GATE_VALVE"
+            result["notes"] = "Gate Valve"
+            return result
+        if re.search(r'\b(GLOBE\s*VALVE|GLV)\b', upper_text):
+            result["type"] = "VALVE"
+            result["sub_type"] = "GLOBE_VALVE"
+            result["notes"] = "Globe Valve"
+            return result
+        if re.search(r'\b(BUTTERFLY\s*VALVE|BFV)\b', upper_text):
+            result["type"] = "VALVE"
+            result["sub_type"] = "BUTTERFLY_VALVE"
+            result["notes"] = "Butterfly Valve"
+            return result
+        if re.search(r'\b(MOTOR\s*VALVE|SOLENOID|MOV|SOV)\b', upper_text):
+            result["type"] = "VALVE"
+            result["sub_type"] = "MOTOR_VALVE"
+            result["notes"] = "Motor / Solenoid Valve"
+            return result
+        if "VALVE" in upper_text:
+            result["type"] = "VALVE"
+            result["sub_type"] = "VALVE"
+            result["notes"] = "Process Valve"
+            return result
+
+        # Instruments:
+        if re.search(r'\b(TRANSMITTER|INDICATOR|GAUGE|SWITCH|SENSOR|ORIFICE|ROTAMETER|PIT|TIT|FIT|LIT|AIT|PT|TT|FT|LT|PI|TI|FI|LI|PG|TG|PSH|PSL|TSH|LSH|LSL|RO)\b', upper_text):
+            result["type"] = "INSTRUMENT"
+            result["sub_type"] = "INSTRUMENT"
+            result["notes"] = "P&ID Instrument / Transmitter"
+            return result
+
+        # Motors & Equipment:
+        if re.search(r'\b(MOTOR|DRIVE|AGITATOR)\b', upper_text):
+            result["type"] = "MOTOR"
+            result["sub_type"] = "MOTOR"
+            result["notes"] = "Electric Motor / Drive"
+            return result
+        if re.search(r'\b(PUMP|PMP|CENTRIFUGAL)\b', upper_text):
+            result["type"] = "EQUIPMENT"
+            result["sub_type"] = "PUMP"
+            result["notes"] = "Process Pump"
+            return result
+        if re.search(r'\b(TANK|VESSEL|TK)\b', upper_text):
+            result["type"] = "EQUIPMENT"
+            result["sub_type"] = "TANK"
+            result["notes"] = "Process Vessel / Tank"
+            return result
+        if re.search(r'\b(COMPRESSOR|BLOWER|CMP|BLW)\b', upper_text):
+            result["type"] = "EQUIPMENT"
+            result["sub_type"] = "COMPRESSOR"
+            result["notes"] = "Compressor / Blower"
+            return result
+        if re.search(r'\b(HEAT\s*EXCHANGER|HEX)\b', upper_text):
+            result["type"] = "EQUIPMENT"
+            result["sub_type"] = "HEAT_EXCHANGER"
+            result["notes"] = "Heat Exchanger"
+            return result
+
+        # Lines / Piping Specifications:
+        if re.search(r'\b(?:\d+(?:/\d+)?[\"\']\s*(?:-[A-Z0-9]+|SCH|CS|SS|UPVC|PVC|HDPE)?|DN\d+)\b', upper_text):
+            result["type"] = "LINE"
+            result["sub_type"] = "PIPE_LINE"
             result["notes"] = cleaned_inner
             return result
 
-        # -------------------------------------------------------------
-        # 4. Check for Surface Roughness / Finish: 12.5S, Ra 3.2, Ra 1.6, Rz 25, Rq 0.8
-        # -------------------------------------------------------------
-        surf_match = re.search(r'\b(\d+\.?\d*)\s*S\b', cleaned_inner)
-        if surf_match:
-            result["type"] = "SURFACE_FINISH"
-            result["nominal"] = float(surf_match.group(1))
-            result["notes"] = f"Surface Roughness {surf_match.group(1)}S"
-            return result
-
-        ra_match = re.search(r'\b(Ra|Rz|Rq|Ry)\s*([0-9]+\.?[0-9]*)\b', cleaned_inner, re.IGNORECASE)
-        if ra_match:
-            result["type"] = "SURFACE_FINISH"
-            result["nominal"] = float(ra_match.group(2))
-            result["notes"] = f"{ra_match.group(1).upper()} {ra_match.group(2)} µm"
-            return result
-
-        # -------------------------------------------------------------
-        # 5. Check for Threads: M10x1.5, 1/4-20 UNC, G 1/2, NPT 3/8
-        # -------------------------------------------------------------
-        m_thread = cls.METRIC_THREAD_PATTERN.search(cleaned_inner)
-        if m_thread:
-            result["type"] = "THREAD"
-            result["thread_spec"] = m_thread.group(1).upper()
-            return result
-
-        u_thread = cls.UNIFIED_THREAD_PATTERN.search(cleaned_inner)
-        if u_thread:
-            result["type"] = "THREAD"
-            result["thread_spec"] = u_thread.group(0).upper()
-            result["units"] = "inch"
-            return result
-
-        p_thread = cls.PIPE_THREAD_PATTERN.search(cleaned_inner)
-        if p_thread:
-            result["type"] = "THREAD"
-            result["thread_spec"] = p_thread.group(0).upper()
-            return result
-
-        # -------------------------------------------------------------
-        # 6. Check for Diameters (Ø, ◇), Radii (R/SR/CR), Chamfers (C), Angles (°)
-        # -------------------------------------------------------------
-        is_diamond = '◇' in cleaned_inner
-        is_diameter = 'Ø' in cleaned_inner
-        is_radius = bool(re.search(r'\b(?:SR|CR|R)\s*\d', cleaned_inner, re.IGNORECASE))
-        is_angle = '°' in cleaned_inner or 'deg' in cleaned_inner.lower() or 'vr angle' in cleaned_inner.lower()
-        is_chamfer = bool(re.search(r'\bC\s*\d', cleaned_inner)) or bool(re.search(r'\b\d+(?:\.\d+)?\s*[xX]\s*45°?', cleaned_inner))
-
-        if is_diamond or is_diameter:
-            result["type"] = "DIAMETER"
-        elif is_radius:
-            result["type"] = "RADIUS"
-        elif is_angle:
-            result["type"] = "ANGLE"
-        elif is_chamfer:
-            result["type"] = "CHAMFER"
-
-        # -------------------------------------------------------------
-        # 7. Check for GD&T Feature Control Frame: [ ⟂ | 0.13 | A ], [ ⌖ | Ø0.05 | A | B ]
-        # -------------------------------------------------------------
-        gdt_info = cls._parse_gdt(cleaned_inner)
-        if gdt_info:
-            result["type"] = "GDT"
-            result["gdt_info"] = gdt_info
-            result["cleaned_text"] = gdt_info["formatted_frame"]
-            return result
-
-        # -------------------------------------------------------------
-        # 8. Extract Numeric Dimension & Tolerances
-        # -------------------------------------------------------------
-        cls._extract_numeric_tolerances(cleaned_inner, result)
-
-        if result["type"] == "UNKNOWN":
-            if result["nominal"] is not None:
-                result["type"] = "LINEAR"
-            elif len(cleaned_inner) > 15:
-                result["type"] = "NOTE"
-
+        # General Text / Notes / Specs:
+        result["type"] = "NOTE"
+        result["notes"] = cleaned_inner
         return result
 
     @classmethod
@@ -290,8 +289,8 @@ class EngineeringParser:
         """
         Extracts nominal, symmetrical/asymmetrical tolerance values, and limits.
         """
-        # A. Symmetrical Tolerance: 50.0 ±0.05 or Ø25 ± 0.1 or 4.5 ±0.1
-        sym_match = re.search(r'([0-9]+\.?[0-9]*)\s*±\s*([0-9]+\.?[0-9]*)', text)
+        # A. Symmetrical Tolerance: 50.0 +/-0.05 or DIA 25 +/- 0.1 or 4.5 +/-0.1
+        sym_match = re.search(r'([0-9]+\.?[0-9]*)\s*(?:±|\+/-)\s*([0-9]+\.?[0-9]*)', text)
         if sym_match:
             nom = float(sym_match.group(1))
             tol = float(sym_match.group(2))
@@ -347,68 +346,9 @@ class EngineeringParser:
     @classmethod
     def _parse_gdt(cls, text: str) -> Optional[Dict[str, Any]]:
         """
-        Parses Geometric Dimensioning & Tolerancing (GD&T) Feature Control Frames according to ASME Y14.5 / ISO 1101.
+        GD&T Feature Control Frames parsing disabled.
+        User explicitly requested: no symbols extracted from engineering diagrams.
         """
-        # Match standard GD&T patterns or OCR lookalike frames
-        is_gdt = False
-        matched_char = None
-        matched_sym = None
-
-        for char_name, symbols in cls.GDT_SYMBOLS.items():
-            for sym in symbols:
-                if sym in text:
-                    is_gdt = True
-                    matched_char = char_name
-                    matched_sym = symbols[0]
-                    break
-            if is_gdt:
-                break
-
-        # Check for datum-anchored frames enclosed in brackets: e.g. "[ 0.13 A ]", "[ 0.05 A B ]"
-        datum_frame_match = re.search(r'\[\s*(?:[⟂⌖⫽∠⏥—○⌭⌓⌒◎⌯↗⌰]\s*\|?\s*)?([0-9]+\.?[0-9]*)\s*\|?\s*([A-Z])(?:\s*\|?\s*([A-Z]))?\s*\]', text)
-        if not is_gdt and datum_frame_match:
-            is_gdt = True
-            matched_char = "PERPENDICULARITY"
-            matched_sym = "⟂"
-
-        if is_gdt:
-            # Extract tolerance value e.g. 0.13, 0.05, Ø0.02
-            tol_match = re.search(r'(?:Ø|⌀)?\s*([0-9]+\.?[0-9]*)', text)
-            tol_val = float(tol_match.group(1)) if tol_match else None
-
-            # Extract material condition modifier: MMC (M), LMC (L), RFS (S), Tangent (T), Projected (P)
-            mat_cond = None
-            if "Ⓜ" in text or "(M)" in text or "[M]" in text:
-                mat_cond = "MMC"
-            elif "Ⓛ" in text or "(L)" in text or "[L]" in text:
-                mat_cond = "LMC"
-            elif "Ⓡ" in text or "(S)" in text or "[S]" in text:
-                mat_cond = "RFS"
-
-            # Extract datums: A, B, C, D, E, F
-            datums = re.findall(r'\b([A-Z])\b', text)
-            # Remove characteristic letters if mistakenly matched
-            datums = [d for d in datums if d not in ["R", "C", "M", "L", "S", "D", "N", "P"]]
-
-            # Format standard ASME Y14.5 control frame string
-            frame_parts = [f"{matched_sym}"]
-            if tol_val is not None:
-                mod_str = f" Ⓜ" if mat_cond == "MMC" else (f" Ⓛ" if mat_cond == "LMC" else "")
-                frame_parts.append(f"{tol_val}{mod_str}")
-            for d in datums:
-                frame_parts.append(f"{d}")
-
-            formatted = f"[ {' | '.join(frame_parts)} ]"
-
-            return {
-                "characteristic": matched_char,
-                "symbol": matched_sym,
-                "tolerance_value": tol_val,
-                "material_condition": mat_cond,
-                "datums": datums,
-                "formatted_frame": formatted
-            }
-
         return None
 
 

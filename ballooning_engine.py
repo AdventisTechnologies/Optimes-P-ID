@@ -21,16 +21,23 @@ class BallooningEngine:
 
     # Color Palette for OCR Categories (BGR format)
     CATEGORY_COLORS = {
-        "DIAMETER": (30, 180, 40),        # Emerald Green
-        "RADIUS": (50, 200, 120),         # Mint Green
-        "LINEAR": (220, 100, 20),         # Royal Blue
-        "GDT": (200, 30, 200),            # Bright Magenta
-        "THREAD": (20, 140, 240),         # Amber Orange
-        "ANGLE": (210, 190, 20),          # Cyan
-        "CHAMFER": (200, 160, 40),        # Sky Blue
-        "SURFACE_FINISH": (180, 60, 160),  # Purple
-        "NOTE": (130, 130, 130),          # Slate Gray
-        "UNKNOWN": (100, 100, 100)        # Dark Gray
+        "VALVE": (0, 165, 255),            # Bright Orange
+        "BALL_VALVE": (0, 140, 255),       # Deep Orange
+        "CHECK_VALVE": (50, 200, 120),     # Mint Green
+        "CONTROL_VALVE": (180, 50, 200),   # Violet
+        "RELIEF_VALVE": (50, 50, 240),     # Crimson Red
+        "GATE_VALVE": (220, 180, 20),      # Cyan
+        "GLOBE_VALVE": (233, 165, 14),     # Sky Blue
+        "BUTTERFLY_VALVE": (200, 30, 200), # Bright Magenta
+        "MOTOR_VALVE": (240, 100, 99),     # Indigo
+        "INSTRUMENT": (0, 215, 255),       # Amber Yellow
+        "MOTOR": (220, 100, 20),           # Royal Blue
+        "EQUIPMENT": (40, 120, 240),       # Amber / Orange
+        "PUMP": (40, 120, 240),            # Amber
+        "TANK": (40, 120, 240),            # Amber
+        "LINE": (166, 184, 20),            # Teal
+        "NOTE": (130, 130, 130),           # Slate Gray
+        "UNKNOWN": (100, 100, 100)         # Dark Gray
     }
 
     def __init__(self, balloon_radius: int = 24, balloon_border_color: Tuple[int, int, int] = (200, 40, 10)):
@@ -48,6 +55,10 @@ class BallooningEngine:
         dim_type = parsed.get("type", "UNKNOWN")
         bbox = item.get("bbox", [0, 0, 0, 0])
         bx, by, bw, bh = bbox
+
+        # 0. P&ID Tags (e.g. 'BV 180019', 'PDV 180001', 'NRV 180003') -> ALWAYS BALLOONABLE
+        if item.get("is_pid_tag") or dim_type in ["VALVE_TAG", "PID_TAG", "TAG"]:
+            return True
 
         # 1. Reject single-letter / punctuation noise
         if len(text) <= 1:
@@ -92,33 +103,28 @@ class BallooningEngine:
         if re.match(r'^ECO[-_]?\d+', text_upper):
             return False
 
-        # 5. GD&T Feature Control Frames -> ALWAYS BALLOONABLE
-        if dim_type == "GDT" or parsed.get("gdt_info") is not None:
-            return True
-
-        # 6. Threads & Surface Finishes -> ALWAYS BALLOONABLE
-        if dim_type in ["THREAD", "SURFACE_FINISH"]:
-            return True
-
-        # 7. Diameters, Radii, Angles, Chamfers -> ALWAYS BALLOONABLE if accompanied by numbers
-        if dim_type in ["DIAMETER", "RADIUS", "ANGLE", "CHAMFER"]:
-            if parsed.get("nominal") is not None or any(c.isdigit() for c in text):
-                return True
+        # Symbol and non-alphanumeric noise rejection (No symbols allowed)
+        if not any(c.isalnum() for c in text):
+            return False
+        if len(text) == 1 and not text.isalnum():
+            return False
+        if text in ["Ø", "⌀", "◇", "Ra", "Rz", "Ⓜ", "Ⓛ", "Ⓡ", "∠", "⟂", "⌖", "⏥", "—", "○", "◎", "⌓", "⌒", "⌯", "↗", "⌰", "△", "▲", "▽", "▼", "±", "[", "]", "(", ")"]:
             return False
 
-        # 8. Linear Dimensions with valid numbers / tolerances -> BALLOONABLE
-        if dim_type == "LINEAR":
-            if parsed.get("nominal") is not None:
-                # Discard pure single digits in perimeter margins (revision indices)
-                if re.match(r'^\d$', text) and is_perimeter:
-                    return False
-                return True
+        # 5. P&ID Valves, Instruments, Motors, Equipment, Lines -> ALWAYS BALLOONABLE
+        pid_types = [
+            "VALVE", "BALL_VALVE", "CHECK_VALVE", "CONTROL_VALVE", "RELIEF_VALVE",
+            "GATE_VALVE", "GLOBE_VALVE", "BUTTERFLY_VALVE", "MOTOR_VALVE",
+            "INSTRUMENT", "MOTOR", "EQUIPMENT", "PUMP", "TANK", "LINE", "COMPONENT", "OBJECT"
+        ]
+        if dim_type in pid_types or item.get("category") in pid_types or item.get("sub_type") in pid_types:
+            return True
 
-        # 9. General Notes: Only balloon specific actionable manufacturing requirements
-        if dim_type == "NOTE":
-            if re.search(r'\b(?:BURR|HEAT\s*TREAT|HARDNESS|ANODIZE|COATING|PLATING|TOLERANCE|UNLESS|SPECIFIED|SURFACE|FINISH|ROUGHNESS|DEBURR|CHAMFER)\b', text, re.IGNORECASE):
+        # 9. Real Drawing Text Callouts, Equipment Tags, Notes, and Labels (PaddleOCR extraction)
+        if dim_type in ["NOTE", "TEXT", "UNKNOWN"]:
+            alnum_count = sum(1 for c in text if c.isalnum())
+            if alnum_count >= 2:
                 return True
-            return False
 
         return False
 
@@ -168,9 +174,12 @@ class BallooningEngine:
         return best_pos, best_anchor
 
     def render_auto_ballooned_image(self, base_drawing: np.ndarray,
-                                   characteristics: List[Dict[str, Any]]) -> Tuple[np.ndarray, List[Dict[str, Any]]]:
+                                   characteristics: List[Dict[str, Any]],
+                                   start_balloon_num: int = 1,
+                                   page_num: int = 1) -> Tuple[np.ndarray, List[Dict[str, Any]]]:
         """
         Renders sequential inspection balloons (①, ②, ③...) with leader lines strictly on valid characteristics.
+        Supports continuous cross-page numbering via start_balloon_num and page tracking via page_num.
         """
         if len(base_drawing.shape) == 2:
             canvas = cv2.cvtColor(base_drawing, cv2.COLOR_GRAY2BGR)
@@ -187,7 +196,7 @@ class BallooningEngine:
         existing_balloons: List[Tuple[int, int]] = []
         enriched_list = []
 
-        for idx, item in enumerate(valid_characteristics, start=1):
+        for idx, item in enumerate(valid_characteristics, start=start_balloon_num):
             bbox = item["bbox"]
             pos, anchor = self._find_best_balloon_position(bbox, existing_balloons, w, h, radius)
             existing_balloons.append(pos)
@@ -212,6 +221,8 @@ class BallooningEngine:
 
             char_record = item.copy()
             char_record["balloon_number"] = idx
+            char_record["page_number"] = page_num
+            char_record["sheet"] = page_num
             char_record["balloon_center"] = {"x": pos[0], "y": pos[1]}
             char_record["anchor_point"] = {"x": anchor[0], "y": anchor[1]}
             enriched_list.append(char_record)
@@ -231,11 +242,22 @@ class BallooningEngine:
         valid_characteristics = self.filter_characteristics(characteristics, w, h)
         scale_factor = max(1.0, max(h, w) / 2500.0)
 
+        import re
         for item in valid_characteristics:
             bx, by, bw, bh = item["bbox"]
             parsed = item.get("parsed", {})
-            dim_type = parsed.get("type", "UNKNOWN")
-            color = self.CATEGORY_COLORS.get(dim_type, (100, 100, 100))
+            dim_type = parsed.get("type") or item.get("characteristic_type") or item.get("category") or "UNKNOWN"
+            txt_upper = str(parsed.get("cleaned_text") or item.get("text") or "").upper()
+            if dim_type in ["UNKNOWN", "NOTE", "TEXT"] or not dim_type:
+                if re.search(r'\d+-[A-Z0-9]+-[A-Z0-9\-]+', txt_upper) or "LINE" in txt_upper or "PIPING" in txt_upper:
+                    dim_type = "LINE"
+                elif re.search(r'\b(?:BV|BFV|GV|GLV|NRV|PRV|PSV|SOV|MOV|CV)\b', txt_upper) or "VALVE" in txt_upper:
+                    dim_type = "VALVE"
+                elif re.search(r'\b(?:PT|FT|LT|TT|PI|TI|PIT|FIT|LIT|TIT)\b', txt_upper) or "INSTRUMENT" in txt_upper:
+                    dim_type = "INSTRUMENT"
+                elif "MOTOR" in txt_upper or "PUMP" in txt_upper or "EQUIPMENT" in txt_upper:
+                    dim_type = "MOTOR"
+            color = self.CATEGORY_COLORS.get(dim_type, (166, 184, 20) if "-" in txt_upper else (100, 100, 100))
             cv2.rectangle(canvas, (bx, by), (bx + bw, by + bh), color, max(2, int(2 * scale_factor)), cv2.LINE_AA)
 
         canvas_rgb = cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)
@@ -243,10 +265,12 @@ class BallooningEngine:
         draw = ImageDraw.Draw(canvas_pil)
 
         font_paths = [
-            "C:/Windows/Fonts/malgun.ttf",
-            "C:/Windows/Fonts/segoeui.ttf",
+            "C:/Windows/Fonts/arialbd.ttf",
+            "C:/Windows/Fonts/segoeuib.ttf",
+            "C:/Windows/Fonts/calibrib.ttf",
+            "C:/Windows/Fonts/malgunbd.ttf",
             "C:/Windows/Fonts/arial.ttf",
-            "C:/Windows/Fonts/gulim.ttc"
+            "C:/Windows/Fonts/segoeui.ttf"
         ]
         font_file = None
         for fp in font_paths:
@@ -254,52 +278,76 @@ class BallooningEngine:
                 font_file = fp
                 break
 
-        font_size = max(12, int(15 * scale_factor))
+        font_size = max(9, int(10 * scale_factor))
         try:
             badge_font = ImageFont.truetype(font_file, font_size) if font_file else ImageFont.load_default()
         except Exception:
             badge_font = ImageFont.load_default()
 
+        # Create an RGBA overlay for semi-transparent badges so underlying drawing text remains visible
+        overlay = Image.new("RGBA", canvas_pil.size, (255, 255, 255, 0))
+        overlay_draw = ImageDraw.Draw(overlay)
+
         for item in valid_characteristics:
             bx, by, bw, bh = item["bbox"]
             parsed = item.get("parsed", {})
-            dim_type = parsed.get("type", "UNKNOWN")
-            bgr_color = self.CATEGORY_COLORS.get(dim_type, (100, 100, 100))
+            dim_type = parsed.get("type") or item.get("characteristic_type") or item.get("category") or "UNKNOWN"
+            txt_upper = str(parsed.get("cleaned_text") or item.get("text") or "").upper()
+            if dim_type in ["UNKNOWN", "NOTE", "TEXT"] or not dim_type:
+                if re.search(r'\d+-[A-Z0-9]+-[A-Z0-9\-]+', txt_upper) or "LINE" in txt_upper or "PIPING" in txt_upper:
+                    dim_type = "LINE"
+                elif re.search(r'\b(?:BV|BFV|GV|GLV|NRV|PRV|PSV|SOV|MOV|CV)\b', txt_upper) or "VALVE" in txt_upper:
+                    dim_type = "VALVE"
+                elif re.search(r'\b(?:PT|FT|LT|TT|PI|TI|PIT|FIT|LIT|TIT)\b', txt_upper) or "INSTRUMENT" in txt_upper:
+                    dim_type = "INSTRUMENT"
+                elif "MOTOR" in txt_upper or "PUMP" in txt_upper or "EQUIPMENT" in txt_upper:
+                    dim_type = "MOTOR"
+            bgr_color = self.CATEGORY_COLORS.get(dim_type, (166, 184, 20) if "-" in txt_upper else (100, 100, 100))
             rgb_color = (bgr_color[2], bgr_color[1], bgr_color[0])
 
             cleaned_txt = parsed.get("cleaned_text", item.get("text", ""))
             conf_pct = int(item.get("confidence", 0.0) * 100)
             badge_text = f"{cleaned_txt} ({conf_pct}%)"
 
-            bbox_text = draw.textbbox((0, 0), badge_text, font=badge_font)
+            bbox_text = overlay_draw.textbbox((0, 0), badge_text, font=badge_font)
             tw = bbox_text[2] - bbox_text[0]
             th = bbox_text[3] - bbox_text[1]
 
-            badge_y = max(th + 8, by - 6)
-            badge_x = bx
+            if by - th - 5 >= 0:
+                rect_y0 = by - th - 5
+                rect_y1 = by
+            else:
+                rect_y0 = min(h - 1, by + bh)
+                rect_y1 = min(h, by + bh + th + 5)
 
-            rect_x0 = badge_x
-            rect_y0 = badge_y - th - 5
-            rect_x1 = badge_x + tw + 8
-            rect_y1 = badge_y + 4
+            rect_x0 = max(0, bx)
+            rect_x1 = min(w, bx + tw + 6)
 
-            draw.rectangle([rect_x0, rect_y0, rect_x1, rect_y1], fill=rgb_color)
-            draw.text((badge_x + 4, badge_y - th - 2), badge_text, fill=(255, 255, 255), font=badge_font)
+            # Translucent badge background (alpha ~35%) with fine border to keep CAD text underneath readable
+            overlay_draw.rectangle([rect_x0, rect_y0, rect_x1, rect_y1], fill=(*rgb_color, 90), outline=(*rgb_color, 220), width=1)
+            overlay_draw.text((rect_x0 + 3, rect_y0 + 1), badge_text, fill=(15, 15, 15, 245), font=badge_font)
 
+        canvas_pil = Image.alpha_composite(canvas_pil.convert("RGBA"), overlay).convert("RGB")
         return cv2.cvtColor(np.array(canvas_pil), cv2.COLOR_RGB2BGR)
 
     @classmethod
     def export_reports(cls, characteristics: List[Dict[str, Any]], drawing_name: str,
-                       image_dims: Tuple[int, int], output_dir: str = "downloads") -> Tuple[str, str]:
+                       image_dims: Tuple[int, int], output_dir: str = "downloads",
+                       total_pages: int = 1, processed_pages: List[int] = None) -> Tuple[str, str]:
         """Exports AS9102 / First Article Inspection reports to JSON and CSV formats."""
         os.makedirs(output_dir, exist_ok=True)
         base_name = os.path.splitext(os.path.basename(drawing_name))[0]
         json_path = os.path.join(output_dir, f"{base_name}_inspection_report.json")
         csv_path = os.path.join(output_dir, f"{base_name}_inspection_report.csv")
 
+        if processed_pages is None:
+            processed_pages = [1]
+
         # 1. JSON Export
         report_data = {
             "drawing_file": os.path.basename(drawing_name),
+            "total_pages": total_pages,
+            "processed_pages": processed_pages,
             "image_dimensions": {"width": image_dims[1], "height": image_dims[0]},
             "total_characteristics": len(characteristics),
             "characteristics": []
@@ -307,8 +355,11 @@ class BallooningEngine:
 
         for item in characteristics:
             parsed = item.get("parsed", {})
+            pg = item.get("page_number", item.get("sheet", 1))
             record = {
                 "balloon_number": item.get("balloon_number"),
+                "sheet": pg,
+                "page_number": pg,
                 "characteristic_type": parsed.get("type", "UNKNOWN"),
                 "raw_ocr_text": item.get("text", ""),
                 "cleaned_text": parsed.get("cleaned_text", ""),
@@ -336,7 +387,7 @@ class BallooningEngine:
 
         # 2. CSV Export
         csv_headers = [
-            "Balloon #", "Type", "Requirement / Callout", "Nominal",
+            "Balloon #", "Sheet / Page #", "Type", "Requirement / Callout", "Nominal",
             "Upper Tol", "Lower Tol", "Min Limit", "Max Limit",
             "Qty", "Units", "Fit Class", "Thread / GD&T Spec", "Confidence", "Box (X, Y, W, H)"
         ]
@@ -347,6 +398,7 @@ class BallooningEngine:
 
             for item in characteristics:
                 parsed = item.get("parsed", {})
+                pg = item.get("page_number", item.get("sheet", 1))
                 gdt_str = ""
                 if parsed.get("gdt_info"):
                     gi = parsed["gdt_info"]
@@ -358,6 +410,7 @@ class BallooningEngine:
 
                 writer.writerow([
                     item.get("balloon_number", ""),
+                    pg,
                     parsed.get("type", ""),
                     parsed.get("cleaned_text", item.get("text", "")),
                     parsed.get("nominal", ""),

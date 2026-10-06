@@ -64,7 +64,8 @@ The system ingests raw vector CAD PDFs, high-resolution raster blueprint scans, 
 │ STAGE 6 & 7: REST API Backend (FastAPI) & Interactive Glassmorphism Web Frontend                 │
 │ ├─ High-DPI Pan/Zoom Canvas with 8-Layer Switcher & Mini-Map                                     │
 │ ├─ AS9102 FAI Inspection Table with Live Measurement Inputs & Real-Time PASS/FAIL Validation     │
-│ ├─ ASME GD&T Feature Inspector & Visual Tolerance Gauge                                          │
+│ ├─ Bill of Materials (BOM) & Spatial Component-Tag Association Engine                             │
+│ ├─ QA Diagnostics (Unmatched Orphan Tags & Untagged Symbols Log)                                  │
 │ └─ Drag-and-Drop Blueprint Uploader with 5-Step Pipeline Animation                               │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -74,7 +75,7 @@ The system ingests raw vector CAD PDFs, high-resolution raster blueprint scans, 
 ## 2. Directory Structure & Key Files
 
 ```
-c:/Ace-Projects/pass-P1/owncode-completed/
+c:/Ace-Projects/optimus-P&ID/optimus-P&ID-currentversion/
 │
 ├── .venv/                         # Python 3.11 virtual environment
 ├── downloads/                     # Export directory for all master layers and inspection reports
@@ -95,12 +96,14 @@ c:/Ace-Projects/pass-P1/owncode-completed/
 │   ├── styles.css                 # Dark-mode design system, CSS tokens, ASME FCF boxes
 │   └── app.js                     # High-DPI canvas engine, pan/zoom, FAI table sync
 │
+├── branch-binary-tailed/          # Standalone CAD 4-Branch Layer Extraction Engine (Tiled Rendering)
+├── branch_binary_tailed.py        # Python bridge module exposing branch-binary-tailed functions
 ├── ballooning_engine.py           # Auto-ballooning renderer, collision avoidance, FAI exports
 ├── deduplication.py               # Spatial NMS, zero-duplicate engine, composite callout merger
 ├── engineering_parser.py          # Engineering semantics, tolerances, GD&T, fits, thread parser
 ├── ocr_engine.py                  # Multi-pass PaddleOCR (0° + 90°) with DBNet
 ├── yolo_detector.py               # CAD YOLO11 GD&T deep learning model wrapper
-├── main.py                        # 4-Branch extraction pipeline & standalone CLI entrypoint
+├── main.py                        # Multi-page orchestration, integrated branch pipeline & CLI entrypoint
 ├── server.py                      # FastAPI REST backend & static web server
 ├── verify_integrated_pipeline.py  # Automated integration tests & validation suite
 └── DOCUMENTATION.md               # Complete technical documentation (this file)
@@ -110,21 +113,22 @@ c:/Ace-Projects/pass-P1/owncode-completed/
 
 ## 3. Core Modules & Technical Specifications
 
-### 3.1 4-Branch Semantic Layer Extraction (`main.py`)
-Engineering drawings contain overlapping information layers (geometry, dimensions, text, arrows, hatching). `main.py` cleanly separates any blueprint into four isolated, high-resolution raster layers:
+### 3.1 4-Branch Semantic Layer Extraction & Tiled Rendering (`branch-binary-tailed` / `main.py`)
+Stage 1 is powered by the integrated `branch-binary-tailed` engine (accessed via `branch_binary_tailed.py`):
 
-1. **Artifact Cleaners**:
+1. **Unified Master Canvas Tiled Rendering (`render_pdf_page_tiled`)**:
+   - Supports massive CAD canvas resolutions up to 12,000px at native 300 DPI without RAM exhaustion.
+   - Tiles drawings into memory-efficient patches (default 2500px), rendering vector clips with zero seam artifacts.
+   - Direct extraction from original PDF color channels: preserves colored CAD lines (yellow, cyan, green) without washout.
+   - Generates Master Grayscale with chromatic contrast and direct canvas-ready Black & White.
+2. **Artifact Cleaners**:
    - `clean_scanner_margins()`: Removes dark scanner bands and book spine gutters along margins without clipping drawing geometry.
-   - `clean_boundary_artifacts()`: Cleans edge border noise.
-2. **Adaptive Sauvola Binarization**:
-   - Computes local mean `m(x,y)` and standard deviation `s(x,y)` to determine the dynamic local threshold:
-     - `T(x,y) = m(x,y) * (1 + k * (s(x,y) / 128 - 1))` with `k = 0.12`
-     - Prevents thin dimension lines from fading while eliminating uneven lighting and scan shadows.
-3. **The 4 Branches**:
-   - **Branch 1 (Text & Symbols)**: Isolates alphanumeric text, tolerances, GD&T symbols, and notes using stroke-width filtering and morphological masks.
-   - **Branch 2 (Linear Geometry & Grids)**: Isolates long continuous lines, dimension lines, and grid borders using directional morphological kernels and Hough line transforms.
-   - **Branch 3 (Arrowheads & Pointers)**: Identifies arrowhead triangles and leader tips using morphological hit-or-miss filters and contour aspect ratio analysis.
-   - **Branch 4 (Part Body & Contours)**: Extracts thick object outlines, cross-sections, and hatching patterns using connected-component analysis.
+   - `clean_boundary_artifacts()`: Cleans perimeter margin artifacts.
+3. **The 4 Semantic Branches (`extract_branches`)**:
+   - **Branch 1 (Text & Symbols)**: Isolates alphanumeric text, tolerances, GD&T symbols, and notes using stroke-width filtering and topological masks with anti-aliasing.
+   - **Branch 2 (Linear Geometry & Grids)**: Isolates long continuous lines, dimension lines, and grid borders using directional morphological kernels and arrowhead-anchored witness line association.
+   - **Branch 3 (Arrowheads & Pointers)**: Identifies arrowhead triangles and leader tips using oriented bounding box analysis, convexity ratio, minimum enclosing triangle, and asymmetric centroid shift.
+   - **Branch 4 (Part Body & Contours)**: Purified residual mask extracting thick object outlines, cross-sections, and hatching patterns.
 
 ---
 
@@ -136,10 +140,10 @@ Engineering drawings contain overlapping information layers (geometry, dimension
    - **Pass 2 (90° CCW Rotated)**: Rotates image by 90° counter-clockwise to detect vertical dimensions, leader notes, and side callouts with high accuracy.
    - Merges detections by transforming bounding coordinates back to the original image coordinate frame.
 
-2. **CAD YOLO11 GD&T Model (`yolo_detector.py`)**:
-   - Consumes YOLO11 weights (`cad/backend/yolo11_gdt.pt`) trained specifically on CAD blueprint annotations.
-   - Detects geometric symbols: Position (⌖), Flatness (⏢), Cylindricity (⌭), Circularity (○), Perpendicularity (⟂), Parallelism (∥), Profile (⌒), Runout (↗), Symmetry (⌯), and Datums (`[A]`, `[B]`, `[C]`).
-   - Extracts bounding boxes and classification confidence scores.
+2. **P&ID & CAD YOLO Model (`yolo_detector.py`)**:
+   - Consumes pre-trained P&ID YOLO weights (`models/best.pt`) fine-tuned for engineering diagrams and P&ID schematics.
+   - Detects process equipment and components: Tanks, Pumps, Heat Exchangers, Valves, Reactors, Instruments, and Motors, in addition to GD&T feature frames.
+   - Extracts bounding boxes and classification confidence scores with multi-tile high-resolution support.
 
 ---
 
@@ -223,10 +227,10 @@ Built with **FastAPI** and **Uvicorn**, providing endpoints for full-stack integ
    - Category filter pills (`Linear`, `Diameter`, `Radius`, `GD&T`, `Thread`, `Angle`).
    - Live measurement inputs with instant tolerance limit validation (Green `PASS` / Red `FAIL`).
    - Summary statistics footer (Total, Passed, Failed, Pending, Progress %).
-4. **ASME Y14.5 Feature Inspector Tab**:
-   - Feature Control Frame visualizer.
-   - Tolerance limits gauge bar showing needle position.
-   - Raw OCR text vs parsed semantics comparison.
+4. **Bill of Materials (BOM) & QA Diagnostics Tabs**:
+   - P&ID Component-Tag Spatial Association with ISA 5.1 taxonomy classification.
+   - Aggregated Bill of Materials inventory with CSV & JSON export.
+   - QA Diagnostics identifying unmatched orphan OCR tags and untagged symbols.
 5. **Blueprint Uploader & Export Suite**:
    - Drag-and-drop file upload modal with 5-stage progress animation.
    - Export dropdown for CSV, JSON, PNG, and 9-Page PDF Pack.
@@ -251,9 +255,9 @@ The integrated suite was validated against standard aerospace & mechanical engin
 ## 5. Quick Start Guide
 
 ### 5.1 Starting the Web Application Server
-Run from the `owncode-completed` directory:
+Run from the `optimus-P&ID-currentversion` directory:
 ```powershell
-cd c:\Ace-Projects\pass-P1\owncode-completed
+cd "e:\Dhanush\project-completed\OptiMES P&ID ( Finished Product )"
 .\.venv\Scripts\python.exe server.py
 ```
 Open your browser and navigate to:
@@ -264,7 +268,7 @@ http://127.0.0.1:8008
 ### 5.2 Running the Command-Line Pipeline on a Drawing
 To run the automated extraction, OCR, auto-ballooning, and report generation directly from the terminal:
 ```powershell
-cd c:\Ace-Projects\pass-P1\owncode-completed
+cd "e:\Dhanush\project-completed\OptiMES P&ID ( Finished Product )"
 .\.venv\Scripts\python.exe main.py 8.pdf
 ```
 *(With interactive GUI viewer preview)*:
