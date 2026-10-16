@@ -4,15 +4,24 @@ FastAPI server providing REST APIs for Multi-Branch CAD Processing, OCR, YOLO GD
 Auto-Ballooning Inspection, AS9102 Reporting, and Static Frontend Serving.
 """
 
+import sys
+if __name__ == "__main__":
+    print("[INFO] Starting Optimus P&ID Backend Server...", flush=True)
+    print("[INFO] Loading libraries and deep learning models (PaddleOCR, PyTorch, OpenCV)... Please wait ~10s.", flush=True)
+
 import os
 try:
     import torch
 except Exception:
     pass
 import time
+import threading
 import re
-import sys
+import urllib.parse
 import glob
+import io
+import zipfile
+import datetime
 import json
 import uuid
 import shutil
@@ -35,10 +44,18 @@ from main import (
     parse_page_selection
 )
 from pid_association import PIDAssociationEngine, export_bom_csv
+import database
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DOWNLOADS_DIR = os.path.join(BASE_DIR, "downloads")
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
+SCRIPTS_DIR = os.path.join(BASE_DIR, "scripts")
+if SCRIPTS_DIR not in sys.path:
+    sys.path.append(SCRIPTS_DIR)
+try:
+    from generate_bom_categorized import build_categorized_bom
+except Exception:
+    build_categorized_bom = None
 os.makedirs(DOWNLOADS_DIR, exist_ok=True)
 os.makedirs(FRONTEND_DIR, exist_ok=True)
 
@@ -75,6 +92,8 @@ CAD_IGNORE_IDS = {
     "architecture_diagram", "page_10", "1789037548936-246ad59b-788f-43e6-abfc-61cf8b81498a_5"
 }
 
+_PDF_PAGE_COUNT_CACHE: Dict[str, int] = {}
+
 
 def get_available_documents() -> List[Dict[str, Any]]:
     """Scan workspace and downloads to list all available P&ID drawings and their processing status."""
@@ -99,13 +118,17 @@ def get_available_documents() -> List[Dict[str, Any]]:
                     continue
                 if base_id not in docs:
                     total_pages = 1
-                    try:
-                        if fpath.lower().endswith(".pdf"):
-                            doc_obj = pymupdf.open(fpath)
-                            total_pages = len(doc_obj)
-                            doc_obj.close()
-                    except Exception:
-                        total_pages = 1
+                    if fpath.lower().endswith(".pdf"):
+                        if fpath in _PDF_PAGE_COUNT_CACHE:
+                            total_pages = _PDF_PAGE_COUNT_CACHE[fpath]
+                        else:
+                            try:
+                                doc_obj = pymupdf.open(fpath)
+                                total_pages = len(doc_obj)
+                                doc_obj.close()
+                                _PDF_PAGE_COUNT_CACHE[fpath] = total_pages
+                            except Exception:
+                                total_pages = 1
 
                     docs[base_id] = {
                         "id": base_id,
@@ -194,15 +217,34 @@ def list_documents():
     return {"documents": doc_list, "count": len(doc_list)}
 
 
+# In-memory caching for sub-millisecond API response
+_INSPECTION_CACHE: Dict[str, Dict[str, Any]] = {}
+_INSPECTION_MTIME: Dict[str, float] = {}
+_THUMBNAIL_CACHE: Dict[str, bytes] = {}
+
+def load_cached_json(path: str) -> Optional[Dict[str, Any]]:
+    if not os.path.exists(path):
+        return None
+    try:
+        mtime = os.path.getmtime(path)
+        if path in _INSPECTION_CACHE and _INSPECTION_MTIME.get(path) == mtime:
+            return _INSPECTION_CACHE[path]
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        _INSPECTION_CACHE[path] = data
+        _INSPECTION_MTIME[path] = mtime
+        return data
+    except Exception:
+        return None
+
+
 @app.get("/api/document/{doc_id}")
 def get_document_report(doc_id: str, page: Optional[int] = Query(None)):
     """Return full inspection report JSON, characteristics array, and layer URLs."""
     json_path = os.path.join(DOWNLOADS_DIR, f"{doc_id}_inspection_report.json")
-    if not os.path.exists(json_path):
+    data = load_cached_json(json_path)
+    if not data:
         raise HTTPException(status_code=404, detail=f"Inspection report for '{doc_id}' not found. Run pipeline first.")
-    
-    with open(json_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
         
     total_pages = data.get("total_pages", 1)
     # Re-verify total pages against source PDF file
@@ -213,12 +255,17 @@ def get_document_report(doc_id: str, page: Optional[int] = Query(None)):
     ]
     for c in candidates:
         if os.path.exists(c):
-            try:
-                doc_obj = pymupdf.open(c)
-                total_pages = max(total_pages, len(doc_obj))
-                doc_obj.close()
-            except Exception:
-                pass
+            if c in _PDF_PAGE_COUNT_CACHE:
+                total_pages = max(total_pages, _PDF_PAGE_COUNT_CACHE[c])
+            else:
+                try:
+                    doc_obj = pymupdf.open(c)
+                    cnt = len(doc_obj)
+                    doc_obj.close()
+                    _PDF_PAGE_COUNT_CACHE[c] = cnt
+                    total_pages = max(total_pages, cnt)
+                except Exception:
+                    pass
             break
 
     processed_pages = data.get("processed_pages", [1])
@@ -259,6 +306,32 @@ def get_document_report(doc_id: str, page: Optional[int] = Query(None)):
     data["total_pages"] = total_pages
     data["is_multipage"] = total_pages > 1
     data["processed_pages"] = processed_pages
+
+    # Dynamically resolve exact image dimensions for the active page
+    page_dims = data.get("page_dimensions", {})
+    active_page_str = str(active_page)
+    if active_page_str in page_dims:
+        data["image_dimensions"] = page_dims[active_page_str]
+    else:
+        for cand_img in [
+            os.path.join(DOWNLOADS_DIR, f"{doc_id}_page_{active_page}_auto_ballooned.png"),
+            os.path.join(DOWNLOADS_DIR, f"{doc_id}_page_{active_page}_grayscale.png"),
+            os.path.join(DOWNLOADS_DIR, f"{doc_id}_page_{active_page}_ocr_annotated.png"),
+            os.path.join(DOWNLOADS_DIR, f"{doc_id}_auto_ballooned.png"),
+            os.path.join(DOWNLOADS_DIR, f"{doc_id}_grayscale.png"),
+        ]:
+            if os.path.exists(cand_img):
+                try:
+                    from PIL import Image
+                    with Image.open(cand_img) as img_obj:
+                        iw, ih = img_obj.size
+                        data["image_dimensions"] = {"width": iw, "height": ih}
+                        if "page_dimensions" not in data:
+                            data["page_dimensions"] = {}
+                        data["page_dimensions"][active_page_str] = {"width": iw, "height": ih}
+                        break
+                except Exception:
+                    pass
     
     # Calculate summary metrics for active page
     chars = data.get("characteristics", [])
@@ -299,21 +372,112 @@ def get_document_layer(doc_id: str, layer_name: str, page: Optional[int] = Query
         candidates.append(os.path.join(DOWNLOADS_DIR, f"{doc_id}_{layer_name}.png"))
         candidates.append(os.path.join(DOWNLOADS_DIR, f"{doc_id}_page_1_{layer_name}.png"))
         if layer_name == "ocr_annotated":
+            candidates.append(os.path.join(BASE_DIR, "outputs", "output_ocr_annotated.png"))
             candidates.append(os.path.join(BASE_DIR, "output_ocr_annotated.png"))
 
     for fpath in candidates:
         if os.path.exists(fpath):
-            return FileResponse(fpath, media_type="image/png")
+            return FileResponse(fpath, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+    # Dynamic fallback: render page from source PDF if layer image not found
+    pdf_candidates = [
+        os.path.join(BASE_DIR, f"{doc_id}.pdf"),
+        os.path.join(BASE_DIR, "samples", f"{doc_id}.pdf"),
+        os.path.join(BASE_DIR, "samples", f"{doc_id}"),
+        os.path.abspath(os.path.join(BASE_DIR, "..", f"{doc_id}.pdf"))
+    ]
+    for p_path in pdf_candidates:
+        if os.path.exists(p_path) and p_path.lower().endswith(".pdf"):
+            try:
+                doc_obj = pymupdf.open(p_path)
+                p_idx = (page - 1) if page and page > 0 else 0
+                if 0 <= p_idx < len(doc_obj):
+                    p_page = doc_obj.load_page(p_idx)
+                    mat = pymupdf.Matrix(300 / 72.0, 300 / 72.0)
+                    pix = p_page.get_pixmap(matrix=mat)
+                    dyn_path = os.path.join(DOWNLOADS_DIR, f"{doc_id}_page_{p_idx+1}_{layer_name}.png")
+                    pix.save(dyn_path)
+                    doc_obj.close()
+                    return FileResponse(dyn_path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+                doc_obj.close()
+            except Exception as e:
+                print(f"[DynamicLayer] Render error: {e}")
+                pass
 
     raise HTTPException(status_code=404, detail=f"Layer file '{layer_name}' (page {page}) not found.")
 
 
+@app.get("/api/thumbnail/{doc_id}/{page}")
+def get_page_thumbnail(doc_id: str, page: int):
+    """Return lightweight thumbnail for given document and page (fast render)."""
+    thumb_path = os.path.join(DOWNLOADS_DIR, f"{doc_id}_thumb_{page}.png")
+    if os.path.exists(thumb_path):
+        return FileResponse(thumb_path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+    pdf_candidates = [
+        os.path.join(BASE_DIR, f"{doc_id}.pdf"),
+        os.path.join(BASE_DIR, "samples", f"{doc_id}.pdf"),
+        os.path.join(BASE_DIR, "samples", f"{doc_id}"),
+        os.path.abspath(os.path.join(BASE_DIR, "..", f"{doc_id}.pdf"))
+    ]
+    for p_path in pdf_candidates:
+        if os.path.exists(p_path) and p_path.lower().endswith(".pdf"):
+            try:
+                doc_obj = pymupdf.open(p_path)
+                p_idx = page - 1
+                if 0 <= p_idx < len(doc_obj):
+                    p_page = doc_obj.load_page(p_idx)
+                    mat = pymupdf.Matrix(0.25, 0.25)
+                    pix = p_page.get_pixmap(matrix=mat)
+                    pix.save(thumb_path)
+                    doc_obj.close()
+                    return FileResponse(thumb_path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+                doc_obj.close()
+            except Exception:
+                pass
+    fallback_thumb = os.path.join(FRONTEND_DIR, "assets", f"page_thumb_{min(page, 8)}.png")
+    if os.path.exists(fallback_thumb):
+        return FileResponse(fallback_thumb, media_type="image/png")
+    raise HTTPException(status_code=404, detail="Thumbnail not available")
+
+
 @app.get("/api/download/{doc_id}/{file_type}")
 def download_file(doc_id: str, file_type: str, page: Optional[int] = Query(None)):
-    """Download CSV, JSON, PNG, or PDF."""
+    """Download CSV, JSON, PNG, or PDF across all sheets."""
+    import urllib.parse, re
+    clean_id = urllib.parse.unquote(doc_id).strip()
+    safe_name = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', clean_id)
+
+    if file_type == "json":
+        data = database.export_hierarchical_json(doc_id=clean_id, page=page)
+        return Response(
+            content=json.dumps(data, indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{safe_name}_hierarchical_instruments.json"'}
+        )
+    if file_type == "csv":
+        csv_text = database.export_instrumentation_csv(doc_id=clean_id, page=page)
+        return Response(
+            content=csv_text,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="{safe_name}_instruments.csv"'}
+        )
+    if file_type in ["bom_json", "bom-json"]:
+        bom_data, _ = build_categorized_bom(doc_id=clean_id, page=page) if build_categorized_bom else ({}, "")
+        return Response(
+            content=json.dumps(bom_data, indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{safe_name}_bill_of_materials.json"'}
+        )
+    if file_type in ["bom_csv", "bom-csv"]:
+        _, bom_csv = build_categorized_bom(doc_id=clean_id, page=page) if build_categorized_bom else ({}, "")
+        return Response(
+            content=bom_csv,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="{safe_name}_bill_of_materials.csv"'}
+        )
+
     file_map = {
-        "csv": (f"{doc_id}_inspection_report.csv", "text/csv"),
-        "json": (f"{doc_id}_inspection_report.json", "application/json"),
         "ballooned_png": (f"{doc_id}_page_{page}_auto_ballooned.png" if page else f"{doc_id}_auto_ballooned.png", "image/png"),
         "ocr_png": (f"{doc_id}_page_{page}_ocr_annotated.png" if page else f"{doc_id}_ocr_annotated.png", "image/png"),
         "yolo_png": (f"{doc_id}_page_{page}_yolo_annotated.png" if page else f"{doc_id}_yolo_annotated.png", "image/png"),
@@ -322,7 +486,7 @@ def download_file(doc_id: str, file_type: str, page: Optional[int] = Query(None)
     }
     
     if file_type not in file_map:
-        raise HTTPException(status_code=400, detail=f"Invalid file type '{file_type}'. Allowed: {list(file_map.keys())}")
+        raise HTTPException(status_code=400, detail=f"Invalid file type '{file_type}'. Allowed: {list(file_map.keys()) + ['csv', 'json']}")
         
     fname, mtype = file_map[file_type]
     fpath = os.path.join(DOWNLOADS_DIR, fname)
@@ -350,11 +514,9 @@ def get_pid_association(
     filter_mode_val = str(filter_mode.default if hasattr(filter_mode, "default") else filter_mode)
 
     json_path = os.path.join(DOWNLOADS_DIR, f"{doc_id}_inspection_report.json")
-    if not os.path.exists(json_path):
+    data = load_cached_json(json_path)
+    if not data:
         raise HTTPException(status_code=404, detail=f"Inspection report for '{doc_id}' not found.")
-
-    with open(json_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
 
     chars = data.get("characteristics", [])
     if page is not None:
@@ -488,20 +650,242 @@ def export_bom_endpoint(
     max_distance: float = Query(350.0),
     filter_mode: str = Query("standard")
 ):
-    """Export the Bill of Materials (BOM) inventory as CSV or JSON."""
-    res = get_pid_association(doc_id, page=page, max_distance=max_distance, filter_mode=filter_mode)
-    bom_inventory = res.get("bom_inventory", {})
+    """Export the Bill of Materials (BOM) matching bill_of_materials_all.json / .csv specification across all sheets."""
+    clean_id = urllib.parse.unquote(doc_id).strip()
+    safe_name = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', clean_id)
+    if build_categorized_bom:
+        bom_data, bom_csv = build_categorized_bom(doc_id=clean_id, page=page)
+    else:
+        bom_data, bom_csv = {}, "Document ID,Sheet,#,Category,Diameter/Tag,Coordinates,Confidence\n"
 
     if format == "json":
-        return JSONResponse(content=bom_inventory)
+        return Response(
+            content=json.dumps(bom_data, indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{safe_name}_bill_of_materials.json"'}
+        )
 
-    csv_filename = f"{doc_id}_BOM_page_{page}.csv" if page else f"{doc_id}_BOM.csv"
-    csv_path = os.path.join(DOWNLOADS_DIR, csv_filename)
-    export_bom_csv(bom_inventory, csv_path)
-    return FileResponse(csv_path, media_type="text/csv", filename=csv_filename)
+    return Response(
+        content=bom_csv,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}_bill_of_materials.csv"'}
+    )
+
+
+@app.get("/api/export/{doc_id}/instrumentation/json")
+def export_instrumentation_json_endpoint(doc_id: str, page: Optional[int] = Query(None)):
+    """Export document instrumentation characteristics in hierarchical document-first JSON format across all sheets."""
+    clean_id = urllib.parse.unquote(doc_id).strip()
+    safe_name = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', clean_id)
+    data = database.export_hierarchical_json(doc_id=clean_id, page=page)
+    return Response(
+        content=json.dumps(data, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}_hierarchical_instruments.json"'}
+    )
+
+
+@app.get("/api/export/{doc_id}/instrumentation/csv")
+def export_instrumentation_csv_endpoint(doc_id: str, page: Optional[int] = Query(None)):
+    """Export document instrumentation characteristics matching ocr_yolo_detections_all.csv format across all sheets."""
+    clean_id = urllib.parse.unquote(doc_id).strip()
+    safe_name = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', clean_id)
+    csv_text = database.export_instrumentation_csv(doc_id=clean_id, page=page)
+    return Response(
+        content=csv_text,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}_instruments.csv"'}
+    )
+
+
+@app.get("/api/export/{doc_id}/bom/json")
+def export_bom_json_endpoint(doc_id: str, page: Optional[int] = Query(None)):
+    """Export document Bill of Materials matching bill_of_materials_all.json specification across all sheets."""
+    clean_id = urllib.parse.unquote(doc_id).strip()
+    safe_name = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', clean_id)
+    if build_categorized_bom:
+        bom_data, _ = build_categorized_bom(doc_id=clean_id, page=page)
+    else:
+        bom_data = {"error": "BOM generator not loaded"}
+    return Response(
+        content=json.dumps(bom_data, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}_bill_of_materials.json"'}
+    )
+
+
+@app.get("/api/export/{doc_id}/bom/csv")
+def export_bom_csv_endpoint(doc_id: str, page: Optional[int] = Query(None)):
+    """Export document Bill of Materials matching bill_of_materials_all.csv specification across all sheets."""
+    clean_id = urllib.parse.unquote(doc_id).strip()
+    safe_name = re.sub(r'[^a-zA-Z0-9_\-\.]', '_', clean_id)
+    if build_categorized_bom:
+        _, bom_csv = build_categorized_bom(doc_id=clean_id, page=page)
+    else:
+        bom_csv = "Document ID,Sheet,#,Category,Diameter/Tag,Coordinates,Confidence\n"
+    return Response(
+        content=bom_csv,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}_bill_of_materials.csv"'}
+    )
+
+
+@app.get("/api/export/all/json")
+def export_all_json_endpoint():
+    """Export entire processed project data across all documents in a unified Master JSON combining both hierarchical documents and categorized BOM."""
+    hier_path = os.path.join(BASE_DIR, "exports", "database_ready", "hierarchical_documents_all.json")
+    bom_path = os.path.join(BASE_DIR, "exports", "database_ready", "bill_of_materials_all.json")
+    
+    hier_data = None
+    if os.path.exists(hier_path):
+        try:
+            with open(hier_path, "r", encoding="utf-8") as f:
+                hier_data = json.load(f)
+        except Exception:
+            pass
+    if not hier_data:
+        hier_data = database.export_hierarchical_json(doc_id=None, page=None)
+
+    bom_data = None
+    if os.path.exists(bom_path):
+        try:
+            with open(bom_path, "r", encoding="utf-8") as f:
+                bom_data = json.load(f)
+        except Exception:
+            pass
+    if not bom_data and build_categorized_bom:
+        bom_data, _ = build_categorized_bom(doc_id=None, page=None)
+    elif not bom_data:
+        bom_data = {}
+
+    master = {
+        "project_name": "OptiMES P&ID Engineering Analysis & Digitization Platform",
+        "format_specification": "Combined Hierarchical Documents & Categorized Bill of Materials Standard",
+        "export_timestamp": datetime.datetime.now().isoformat(),
+        "total_documents": len(hier_data.get("documents", [])),
+        "total_components": bom_data.get("total_components", 0),
+        "categories_summary": bom_data.get("categories_summary", {}),
+        "categories": bom_data.get("categories", {}),
+        "documents": hier_data.get("documents", []),
+        "bill_of_materials": bom_data
+    }
+    return Response(
+        content=json.dumps(master, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": "attachment; filename=optimes_all_processed_data.json"}
+    )
+
+
+@app.get("/api/export/all/csv")
+def export_all_csv_endpoint():
+    """Export all processed components across all documents in CSV format matching bill_of_materials_all.csv."""
+    bom_csv_path = os.path.join(BASE_DIR, "exports", "database_ready", "bill_of_materials_all.csv")
+    if os.path.exists(bom_csv_path):
+        with open(bom_csv_path, "r", encoding="utf-8") as f:
+            bom_csv = f.read()
+    elif build_categorized_bom:
+        _, bom_csv = build_categorized_bom(doc_id=None, page=None)
+    else:
+        bom_csv = "Document ID,Sheet,#,Category,Diameter/Tag,Coordinates,Confidence\n"
+
+    return Response(
+        content=bom_csv,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=optimes_all_processed_data.csv"}
+    )
+
+
+@app.get("/api/export/all/zip")
+def export_all_zip_endpoint():
+    """Export a complete master package containing all JSON and CSV exports in a single ZIP file."""
+    mem_zip = io.BytesIO()
+    with zipfile.ZipFile(mem_zip, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        hier_path = os.path.join(BASE_DIR, "exports", "database_ready", "hierarchical_documents_all.json")
+        bom_path = os.path.join(BASE_DIR, "exports", "database_ready", "bill_of_materials_all.json")
+        bom_csv_path = os.path.join(BASE_DIR, "exports", "database_ready", "bill_of_materials_all.csv")
+        ocr_csv_path = os.path.join(BASE_DIR, "exports", "database_ready", "ocr_yolo_detections_all.csv")
+
+        if os.path.exists(hier_path):
+            with open(hier_path, "r", encoding="utf-8") as f:
+                hier_content = f.read()
+                hier_data = json.loads(hier_content)
+            zf.writestr("hierarchical_documents_all.json", hier_content)
+        else:
+            hier_data = database.export_hierarchical_json(doc_id=None, page=None)
+            zf.writestr("hierarchical_documents_all.json", json.dumps(hier_data, indent=2))
+
+        if os.path.exists(bom_path):
+            with open(bom_path, "r", encoding="utf-8") as f:
+                bom_content = f.read()
+                bom_data = json.loads(bom_content)
+            zf.writestr("bill_of_materials_all.json", bom_content)
+        elif build_categorized_bom:
+            bom_data, _ = build_categorized_bom(doc_id=None, page=None)
+            zf.writestr("bill_of_materials_all.json", json.dumps(bom_data, indent=2))
+        else:
+            bom_data = {}
+
+        if os.path.exists(bom_csv_path):
+            with open(bom_csv_path, "r", encoding="utf-8") as f:
+                zf.writestr("bill_of_materials_all.csv", f.read())
+        elif build_categorized_bom:
+            _, b_csv = build_categorized_bom(doc_id=None, page=None)
+            zf.writestr("bill_of_materials_all.csv", b_csv)
+
+        if os.path.exists(ocr_csv_path):
+            with open(ocr_csv_path, "r", encoding="utf-8") as f:
+                zf.writestr("ocr_yolo_detections_all.csv", f.read())
+        else:
+            zf.writestr("ocr_yolo_detections_all.csv", database.export_instrumentation_csv(doc_id=None, page=None))
+
+        # Unified Master JSON
+        master = {
+            "project_name": "OptiMES P&ID Engineering Analysis & Digitization Platform",
+            "format_specification": "Combined Hierarchical Documents & Categorized Bill of Materials Standard",
+            "export_timestamp": datetime.datetime.now().isoformat(),
+            "total_documents": len(hier_data.get("documents", [])),
+            "total_components": bom_data.get("total_components", 0),
+            "categories_summary": bom_data.get("categories_summary", {}),
+            "categories": bom_data.get("categories", {}),
+            "documents": hier_data.get("documents", []),
+            "bill_of_materials": bom_data
+        }
+        zf.writestr("optimes_all_processed_master.json", json.dumps(master, indent=2))
+
+    mem_zip.seek(0)
+    return Response(
+        content=mem_zip.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": "attachment; filename=optimes_all_processed_package.zip"}
+    )
+
+
+@app.get("/api/bom/categorized")
+def get_global_categorized_bom():
+    """Retrieve global categorized Bill of Materials matching Image 1 & 2 specification."""
+    fpath = os.path.join(BASE_DIR, "exports", "database_ready", "bill_of_materials_all.json")
+    if os.path.exists(fpath):
+        with open(fpath, "r", encoding="utf-8") as f:
+            return json.load(f)
+    raise HTTPException(status_code=404, detail="Categorized BOM not generated yet.")
+
+
+@app.get("/api/bom/categorized/{doc_id}")
+def get_document_categorized_bom(doc_id: str):
+    """Retrieve document-specific categorized Bill of Materials matching Image 1 & 2 specification."""
+    fpath = os.path.join(BASE_DIR, "exports", "database_ready", "bill_of_materials_all.json")
+    if os.path.exists(fpath):
+        with open(fpath, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        for doc in data.get("documents", []):
+            if doc.get("document_id") == doc_id:
+                return doc
+    raise HTTPException(status_code=404, detail=f"BOM for document '{doc_id}' not found.")
 
 
 # Real-time processing progress tracker
+PIPELINE_CANCEL_EVENT = threading.Event()
+
 PROCESSING_PROGRESS: Dict[str, Any] = {
     "is_processing": False,
     "doc_id": None,
@@ -519,6 +903,20 @@ PROCESSING_PROGRESS: Dict[str, Any] = {
 def get_processing_status():
     """Return real-time processing status and percentage for the active pipeline task."""
     return PROCESSING_PROGRESS
+
+
+@app.post("/api/process/cancel")
+def cancel_processing():
+    """Immediately halts any active multi-page or single-page pipeline processing."""
+    PIPELINE_CANCEL_EVENT.set()
+    PROCESSING_PROGRESS.update({
+        "is_processing": False,
+        "percent": 0,
+        "status": "Cancelled by user",
+        "updated_at": time.time()
+    })
+    print("[API] Cancellation signal sent to running pipeline.", flush=True)
+    return {"status": "cancelled", "message": "Pipeline processing cancellation requested."}
 
 
 def check_pages_already_cached(doc_id: str, pages_str: str) -> bool:
@@ -567,6 +965,108 @@ def check_pages_already_cached(doc_id: str, pages_str: str) -> bool:
         return False
 
 
+@app.post("/api/import/inspect")
+async def inspect_uploaded_file(file: UploadFile = File(...)):
+    """Inspect an uploaded PDF or image file and return metadata (page count, dimensions, etc.) without full processing."""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Filename required.")
+    
+    orig_name = file.filename
+    base_id = os.path.splitext(orig_name)[0].replace(" ", "_")
+    ext = os.path.splitext(orig_name)[1].lower()
+    
+    # Save uploaded file to BASE_DIR so it can be accessed for processing and rendering
+    save_path = os.path.join(BASE_DIR, f"{base_id}{ext}")
+    content = await file.read()
+    with open(save_path, "wb") as f:
+        f.write(content)
+        
+    total_pages = 1
+    page_dims = {}
+    if ext == ".pdf":
+        try:
+            doc_obj = pymupdf.open(save_path)
+            total_pages = len(doc_obj)
+            _PDF_PAGE_COUNT_CACHE[save_path] = total_pages
+            for i in range(min(total_pages, 100)):
+                pg = doc_obj.load_page(i)
+                rect = pg.rect
+                page_dims[str(i + 1)] = {
+                    "width": int(rect.width * 300 / 72.0),
+                    "height": int(rect.height * 300 / 72.0)
+                }
+            doc_obj.close()
+        except Exception as e:
+            print(f"[Inspect] PDF open error: {e}")
+            total_pages = 1
+    elif ext in [".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"]:
+        try:
+            img = cv2.imread(save_path)
+            if img is not None:
+                h, w = img.shape[:2]
+                page_dims["1"] = {"width": w, "height": h}
+        except Exception:
+            pass
+
+    return {
+        "status": "success",
+        "doc_id": base_id,
+        "filename": orig_name,
+        "total_pages": total_pages,
+        "page_dimensions": page_dims
+    }
+
+
+@app.get("/api/import/inspect/{doc_id}")
+def inspect_existing_document(doc_id: str):
+    """Inspect an existing document in workspace/samples by ID."""
+    clean_id = urllib.parse.unquote(doc_id).strip()
+    candidates = [
+        os.path.join(BASE_DIR, f"{clean_id}.pdf"),
+        os.path.join(BASE_DIR, "samples", f"{clean_id}.pdf"),
+        os.path.join(BASE_DIR, "samples", f"{clean_id}"),
+        os.path.join(BASE_DIR, clean_id)
+    ]
+    target_path = None
+    for c in candidates:
+        if os.path.exists(c):
+            target_path = c
+            break
+            
+    if not target_path:
+        for s in glob.glob(os.path.join(BASE_DIR, "samples", "*")):
+            if os.path.splitext(os.path.basename(s))[0] == clean_id:
+                target_path = s
+                break
+
+    if not target_path:
+        return {
+            "status": "unknown",
+            "doc_id": clean_id,
+            "filename": f"{clean_id}.pdf",
+            "total_pages": 1
+        }
+
+    fname = os.path.basename(target_path)
+    base_id = os.path.splitext(fname)[0]
+    ext = os.path.splitext(fname)[1].lower()
+    total_pages = 1
+    if ext == ".pdf":
+        try:
+            doc_obj = pymupdf.open(target_path)
+            total_pages = len(doc_obj)
+            doc_obj.close()
+        except Exception:
+            total_pages = 1
+            
+    return {
+        "status": "success",
+        "doc_id": base_id,
+        "filename": fname,
+        "total_pages": total_pages
+    }
+
+
 @app.post("/api/process/{doc_id}")
 def process_existing_drawing(
     doc_id: str,
@@ -575,12 +1075,29 @@ def process_existing_drawing(
     dpi: float = Query(300.0, description="Target DPI for CAD vector rasterization"),
     tile_size: int = Query(2500, description="Tile size for massive canvas rendering"),
     max_dimension: int = Query(12000, description="Ceiling for max drawing dimension"),
-    force: bool = Query(False, description="Force re-processing even if cached")
+    force: bool = Query(False, description="Force re-processing even if cached"),
+    custom_doc_id: Optional[str] = Query(None, description="Custom Document ID for database retrieval"),
+    revision: Optional[str] = Query(None, description="Document Revision number for database retrieval")
 ):
     """Execute the full multi-page 4-Branch + optional YOLO + RapidOCR + Ballooning pipeline on an existing file, with smart caching."""
     # Instant cache check: if all requested pages are already processed, return immediately
     if not force and check_pages_already_cached(doc_id, pages):
         print(f"[API] Drawing '{doc_id}' requested pages '{pages}' are already fully processed and cached. Returning report immediately.")
+        if custom_doc_id or revision:
+            try:
+                rep_path = os.path.join(DOWNLOADS_DIR, f"{doc_id}_inspection_report.json")
+                if os.path.exists(rep_path):
+                    with open(rep_path, "r", encoding="utf-8") as rf:
+                        rep_data = json.load(rf)
+                    if custom_doc_id:
+                        rep_data["document_id"] = custom_doc_id
+                    if revision:
+                        rep_data["revision"] = revision
+                    with open(rep_path, "w", encoding="utf-8") as wf:
+                        json.dump(rep_data, wf)
+                    database.sync_report_to_db(rep_data, doc_id=custom_doc_id or doc_id, revision=revision)
+            except Exception as e:
+                print(f"[DatabaseSync] Notice: Cache update error: {e}")
         PROCESSING_PROGRESS.update({
             "is_processing": False,
             "doc_id": doc_id,
@@ -612,6 +1129,8 @@ def process_existing_drawing(
         raise HTTPException(status_code=404, detail=f"Source drawing for '{doc_id}' not found in workspace.")
         
     def progress_cb(step, total_steps, page, total_pages, msg):
+        if PIPELINE_CANCEL_EVENT.is_set():
+            raise InterruptedError("Processing aborted by user")
         pct = int(((step - 1) / max(total_steps, 1)) * 100)
         PROCESSING_PROGRESS.update({
             "is_processing": True,
@@ -626,6 +1145,7 @@ def process_existing_drawing(
         })
 
     try:
+        PIPELINE_CANCEL_EVENT.clear()
         PROCESSING_PROGRESS.update({
             "is_processing": True,
             "doc_id": doc_id,
@@ -646,8 +1166,25 @@ def process_existing_drawing(
             target_dpi=dpi,
             tile_size=tile_size,
             max_dimension=max_dimension,
-            progress_callback=progress_cb
+            progress_callback=progress_cb,
+            is_cancelled_func=PIPELINE_CANCEL_EVENT.is_set
         )
+        # Non-invasive sync to P&ID Database (Document -> Sheets -> Objects)
+        try:
+            rep_path = os.path.join(DOWNLOADS_DIR, f"{doc_id}_inspection_report.json")
+            if os.path.exists(rep_path):
+                with open(rep_path, "r", encoding="utf-8") as rf:
+                    rep_data = json.load(rf)
+                if custom_doc_id:
+                    rep_data["document_id"] = custom_doc_id
+                if revision:
+                    rep_data["revision"] = revision
+                with open(rep_path, "w", encoding="utf-8") as wf:
+                    json.dump(rep_data, wf)
+                database.sync_report_to_db(rep_data, doc_id=custom_doc_id or doc_id, file_path=src_file, revision=revision)
+        except Exception as dbe:
+            print(f"[DatabaseSync] Notice: Background database sync for {doc_id}: {dbe}")
+
         PROCESSING_PROGRESS.update({
             "is_processing": False,
             "percent": 100,
@@ -655,6 +1192,15 @@ def process_existing_drawing(
             "updated_at": time.time()
         })
         return get_document_report(doc_id)
+    except InterruptedError:
+        print(f"[API] Processing for {doc_id} was halted by user request.", flush=True)
+        PROCESSING_PROGRESS.update({
+            "is_processing": False,
+            "percent": 0,
+            "status": "Cancelled by user",
+            "updated_at": time.time()
+        })
+        return JSONResponse(status_code=499, content={"status": "cancelled", "detail": "Processing cancelled by user."})
     except Exception as e:
         PROCESSING_PROGRESS.update({
             "is_processing": False,
@@ -694,6 +1240,8 @@ async def upload_and_process(
         return get_document_report(base_id)
 
     def progress_cb(step, total_steps, page, total_pages, msg):
+        if PIPELINE_CANCEL_EVENT.is_set():
+            raise InterruptedError("Processing aborted by user")
         pct = int(((step - 1) / max(total_steps, 1)) * 100)
         PROCESSING_PROGRESS.update({
             "is_processing": True,
@@ -712,6 +1260,7 @@ async def upload_and_process(
         with open(save_path, "wb") as f:
             f.write(content)
             
+        PIPELINE_CANCEL_EVENT.clear()
         PROCESSING_PROGRESS.update({
             "is_processing": True,
             "doc_id": base_id,
@@ -732,8 +1281,19 @@ async def upload_and_process(
             target_dpi=dpi,
             tile_size=tile_size,
             max_dimension=max_dimension,
-            progress_callback=progress_cb
+            progress_callback=progress_cb,
+            is_cancelled_func=PIPELINE_CANCEL_EVENT.is_set
         )
+        # Non-invasive sync to P&ID Database (Document -> Sheets -> Objects)
+        try:
+            rep_path = os.path.join(DOWNLOADS_DIR, f"{base_id}_inspection_report.json")
+            if os.path.exists(rep_path):
+                with open(rep_path, "r", encoding="utf-8") as rf:
+                    rep_data = json.load(rf)
+                database.sync_report_to_db(rep_data, doc_id=base_id, file_path=save_path)
+        except Exception as dbe:
+            print(f"[DatabaseSync] Notice: Background database sync for {base_id}: {dbe}")
+
         PROCESSING_PROGRESS.update({
             "is_processing": False,
             "percent": 100,
@@ -741,6 +1301,15 @@ async def upload_and_process(
             "updated_at": time.time()
         })
         return get_document_report(base_id)
+    except InterruptedError:
+        print(f"[API] Upload processing for {base_id} was halted by user request.", flush=True)
+        PROCESSING_PROGRESS.update({
+            "is_processing": False,
+            "percent": 0,
+            "status": "Cancelled by user",
+            "updated_at": time.time()
+        })
+        return JSONResponse(status_code=499, content={"status": "cancelled", "detail": "Processing cancelled by user."})
     except Exception as e:
         PROCESSING_PROGRESS.update({
             "is_processing": False,
@@ -812,6 +1381,9 @@ def update_characteristics(doc_id: str, payload: CharacteristicsPayload):
     
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
+        
+    _INSPECTION_CACHE[json_path] = data
+    _INSPECTION_MTIME[json_path] = os.path.getmtime(json_path)
         
     return {"status": "success", "total_characteristics": len(payload.characteristics)}
 
@@ -997,7 +1569,11 @@ async def inspect_uploaded_file(file: UploadFile = File(...)):
 
 @app.get("/api/thumbnail/{doc_id}/{page}")
 def get_page_thumbnail(doc_id: str, page: int):
-    """Return a crisp lightweight thumbnail for page selection modal."""
+    """Return a crisp lightweight thumbnail for page selection modal and minimap."""
+    cache_key = f"{doc_id}_{page}"
+    if cache_key in _THUMBNAIL_CACHE:
+        return Response(content=_THUMBNAIL_CACHE[cache_key], media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+
     candidates = [
         os.path.join(DOWNLOADS_DIR, f"{doc_id}_page_{page}_grayscale.png"),
         os.path.join(DOWNLOADS_DIR, f"{doc_id}_page_{page}_auto_ballooned.png"),
@@ -1011,7 +1587,20 @@ def get_page_thumbnail(doc_id: str, page: int):
         ])
     for img_path in candidates:
         if os.path.exists(img_path):
-            return FileResponse(img_path, media_type="image/png")
+            try:
+                # Fast downscale to ~300px width for instant loading (20KB vs 10MB)
+                img = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
+                if img is not None:
+                    h, w = img.shape[:2]
+                    scale = 300.0 / max(w, 1)
+                    thumb = cv2.resize(img, (300, max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
+                    _, buf = cv2.imencode(".jpg", thumb, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                    thumb_bytes = buf.tobytes()
+                    _THUMBNAIL_CACHE[cache_key] = thumb_bytes
+                    return Response(content=thumb_bytes, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+            except Exception:
+                pass
+            return FileResponse(img_path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
     pdf_candidates = [
         os.path.join(BASE_DIR, f"{doc_id}.pdf"),
@@ -1118,6 +1707,8 @@ def update_characteristic_alias(doc_id: str, char_id: str, update_data: Dict[str
             break
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
+    _INSPECTION_CACHE[json_path] = data
+    _INSPECTION_MTIME[json_path] = os.path.getmtime(json_path)
     return {"status": "success", "char_id": char_id}
 
 
@@ -1133,6 +1724,8 @@ def delete_characteristic_alias(doc_id: str, char_id: str):
     data["total_characteristics"] = len(chars)
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
+    _INSPECTION_CACHE[json_path] = data
+    _INSPECTION_MTIME[json_path] = os.path.getmtime(json_path)
     return {"status": "deleted", "char_id": char_id}
 
 
@@ -1153,6 +1746,91 @@ async def search_and_highlight_alias(file: UploadFile = File(...), targets: str 
     return await search_and_highlight_dimensions(file=file, targets=targets, use_yolo=use_yolo)
 
 
+# ==============================================================================
+# P&ID DATABASE HIERARCHY REST API (Document -> Sheet -> Object -> Details)
+# ==============================================================================
+
+@app.get("/api/db/documents")
+def db_list_documents():
+    """
+    Query A: Display all processed P&ID documents with object counts and metadata.
+    SELECT d.id, d.document_id, d.drawing_file, d.revision, d.processing_status, COUNT(o.id) AS total_objects
+    FROM pid_documents d LEFT JOIN pid_objects o ON o.document_id = d.id GROUP BY d.id ORDER BY d.created_at DESC;
+    """
+    try:
+        docs = database.get_documents_with_counts()
+        return {"documents": docs, "count": len(docs)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database query error: {str(e)}")
+
+
+@app.get("/api/db/documents/{doc_id}/objects")
+def db_get_document_objects(doc_id: str, sheet: Optional[int] = Query(None)):
+    """
+    Query B: Retrieve objects detected ONLY in the selected document (and optional sheet).
+    Ensures objects from other P&ID documents are NEVER mixed into the result.
+    SELECT o.id AS object_id, o.balloon_number, s.sheet_number, o.characteristic_type,
+           o.cleaned_text, o.assigned_tag, o.confidence_percent
+    FROM pid_objects o JOIN pid_sheets s ON s.id = o.sheet_id
+    WHERE o.document_id = $1 ORDER BY s.sheet_number, o.balloon_number;
+    """
+    try:
+        objects = database.get_document_objects(doc_id, sheet_number=sheet)
+        return {
+            "document_id": doc_id,
+            "sheet_number": sheet,
+            "objects": objects,
+            "count": len(objects)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database query error: {str(e)}")
+
+
+@app.get("/api/db/objects/{object_id}")
+def db_get_object_details(object_id: str):
+    """
+    Query C: Retrieve the complete details of a clicked object.
+    SELECT d.document_id, d.drawing_file, s.sheet_number, o.*
+    FROM pid_objects o JOIN pid_documents d ON d.id = o.document_id JOIN pid_sheets s ON s.id = o.sheet_id
+    WHERE o.id = $1;
+    """
+    try:
+        details = database.get_object_details(object_id)
+        if not details:
+            raise HTTPException(status_code=404, detail=f"Object with ID '{object_id}' not found.")
+        return details
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database query error: {str(e)}")
+
+
+@app.get("/api/db/export/hierarchical")
+def db_export_hierarchical(doc_id: Optional[str] = Query(None), page: Optional[int] = Query(None)):
+    """
+    Section 5: Recommended JSON structure.
+    Returns nested document-first hierarchy: Document -> Sheets -> Objects -> Details.
+    """
+    try:
+        clean_id = urllib.parse.unquote(doc_id).strip() if doc_id else None
+        data = database.export_hierarchical_json(doc_id=clean_id, page=page)
+        return data
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database export error: {str(e)}")
+
+
+@app.post("/api/db/sync")
+def db_trigger_sync():
+    """Scan downloads and exports directories to ensure database is 100% up to date."""
+    try:
+        stats = database.sync_all_existing_data()
+        hierarchical_path = os.path.join(BASE_DIR, "exports", "database_ready", "hierarchical_documents_all.json")
+        database.export_hierarchical_json(hierarchical_path)
+        return {"status": "success", "synced": stats}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Sync error: {str(e)}")
+
+
 # Serve frontend static assets
 if os.path.exists(FRONTEND_DIR):
     app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
@@ -1160,4 +1838,8 @@ if os.path.exists(FRONTEND_DIR):
 
 if __name__ == "__main__":
     import uvicorn
+    print("\n" + "="*60, flush=True)
+    print("🚀 Optimus P&ID Server is live!", flush=True)
+    print("👉 Open in browser: http://127.0.0.1:8008", flush=True)
+    print("="*60 + "\n", flush=True)
     uvicorn.run("server:app", host="0.0.0.0", port=8008, reload=False)

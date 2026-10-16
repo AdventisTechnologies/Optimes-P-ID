@@ -42,3 +42,12 @@ downloads/*.pdf
 .idea/
 .DS_Store
 Thumbs.db
+~$*.docx
+~$*.xlsx
+*.tmp
+
+# Runtime debug output images and root pdfs
+/*.pdf
+output_*.png
+outputs/*.png
+!outputs/.gitkeep

@@ -126,7 +126,8 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
                                     page_num: int = 0, start_balloon_num: int = 1,
                                     save_root_outputs: bool = True,
                                     ocr_engine: Optional["OCREngine"] = None,
-                                    yolo_detector: Optional["YOLOAnnotationDetector"] = None):
+                                    yolo_detector: Optional["YOLOAnnotationDetector"] = None,
+                                    is_cancelled_func: Optional[Any] = None):
     """
     Sequential Downstream Pipeline (executed strictly AFTER Branches 1 to 4):
     1. Consumes Branch 1 (Text & Symbol Layer) and Master Grayscale image.
@@ -138,12 +139,20 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
     5. Renders OCR Annotated Image, Auto-Ballooned Drawing, and YOLO Detection Visuals.
     6. Exports AS9102-compliant Inspection Characteristic Reports (JSON & CSV).
     """
+    if is_cancelled_func and is_cancelled_func():
+        print(f"[Pipeline] Cancel requested before starting pipeline for page {page_num + 1}.")
+        raise InterruptedError("Processing aborted by user")
+
     p_display = page_num + 1
     print("\n" + "=" * 70, flush=True)
     print(f" STARTING OCR & AUTO-BALLOONING PIPELINE (PAGE {p_display}, YOLO: {'ENABLED' if use_yolo else 'DISABLED'}) ...", flush=True)
     print("=" * 70, flush=True)
 
     # 1. P&ID YOLO Equipment & Object Detection (Tanks, Valves, Pumps, Instruments)
+    if is_cancelled_func and is_cancelled_func():
+        print(f"[Pipeline] Cancel requested before YOLO on page {p_display}.")
+        raise InterruptedError("Processing aborted by user")
+
     if use_yolo:
         if yolo_detector is None:
             yolo_detector = get_yolo_detector()
@@ -156,6 +165,10 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
     else:
         print(" -> [INFO] P&ID YOLO Detector BYPASSED (use_yolo=False)", flush=True)
         yolo_detections = []
+
+    if is_cancelled_func and is_cancelled_func():
+        print(f"[Pipeline] Cancel requested after YOLO on page {p_display}.")
+        raise InterruptedError("Processing aborted by user")
 
     # 2. Prepare Clean Grayscale Master Image as PRIMARY OCR Input
     # Mask out YOLO-detected object symbols (valves, pumps, instruments) from both the Grayscale canvas
@@ -179,6 +192,10 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
     if ocr_engine is None:
         ocr_engine = get_ocr_engine()
 
+    if is_cancelled_func and is_cancelled_func():
+        print(f"[Pipeline] Cancel requested before OCR on page {p_display}.")
+        raise InterruptedError("Processing aborted by user")
+
     print(f" -> Running Dual-Stream Multi-Pass OCR on Grayscale Master + Branch 1 Text Layer (Page {p_display})...", flush=True)
     paddle_detections = ocr_engine.run_multi_pass_ocr(
         gray_img=clean_gray_img,
@@ -189,6 +206,10 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
         page_num=page_num
     )
     print(f"    Raw Text & OCR Detections (Grayscale Master + Branch 1 Text + Vector Stream): {len(paddle_detections)}", flush=True)
+
+    if is_cancelled_func and is_cancelled_func():
+        print(f"[Pipeline] Cancel requested after OCR on page {p_display}.")
+        raise InterruptedError("Processing aborted by user")
 
     # Combine active streams
     combined_raw_detections = paddle_detections + yolo_detections
@@ -215,10 +236,11 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
 
     # Save local root outputs (only if explicitly requested)
     if save_root_outputs:
-        cv2.imwrite("output_ocr_annotated.png", ocr_annotated_img)
-        cv2.imwrite("output_auto_ballooned.png", ballooned_img)
+        out_root = "outputs" if os.path.isdir("outputs") else "."
+        cv2.imwrite(os.path.join(out_root, "output_ocr_annotated.png"), ocr_annotated_img)
+        cv2.imwrite(os.path.join(out_root, "output_auto_ballooned.png"), ballooned_img)
         if yolo_annotated_img is not None:
-            cv2.imwrite("output_yolo_annotated.png", yolo_annotated_img)
+            cv2.imwrite(os.path.join(out_root, "output_yolo_annotated.png"), yolo_annotated_img)
 
     # Save downloads outputs - Industrial Storage Policy:
     # Retain strictly the 4 enterprise-required image assets to prevent disk bloat:
@@ -249,10 +271,12 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
         except Exception:
             total_doc_pages = 1
 
-    json_path, csv_path = balloon_engine.export_reports(
-        enriched_characteristics, pdf_file, gray_img.shape[:2],
-        output_dir=output_dir, total_pages=total_doc_pages, processed_pages=[p_display]
-    )
+    json_path, csv_path = None, None
+    if save_root_outputs:
+        json_path, csv_path = balloon_engine.export_reports(
+            enriched_characteristics, pdf_file, gray_img.shape[:2],
+            output_dir=output_dir, total_pages=total_doc_pages, processed_pages=[p_display]
+        )
 
     print(f" [OK] Page {p_display} Branch 1 Text Image : {os.path.abspath(b1_path)}")
     print(f" [OK] Page {p_display} Grayscale Image      : {os.path.abspath(gray_path)}")
@@ -329,7 +353,8 @@ def process_multipage_pdf(
     target_dpi: float = 300.0,
     tile_size: int = 2500,
     max_dimension: int = 12000,
-    progress_callback: Optional[Any] = None
+    progress_callback: Optional[Any] = None,
+    is_cancelled_func: Optional[Any] = None
 ):
     """
     Universally executes the entire 4-Branch + OCR + YOLO + Auto-Ballooning pipeline
@@ -396,11 +421,30 @@ def process_multipage_pdf(
     last_binary = None
     last_branches = None
 
+    # Load existing report before processing loop so subset runs never lose previously processed sheets
+    base_json_path = os.path.join(output_dir, f"{base_name}_inspection_report.json")
+    existing_chars = []
+    existing_pages = []
+    existing_page_dims = {}
+    if os.path.exists(base_json_path):
+        try:
+            with open(base_json_path, "r", encoding="utf-8") as f_prev:
+                prev_data = json.load(f_prev)
+                existing_chars = prev_data.get("characteristics", [])
+                existing_pages = prev_data.get("processed_pages", [])
+                existing_page_dims = prev_data.get("page_dimensions", {})
+        except Exception as e:
+            print(f" [Notice] Could not load existing report for merging: {e}")
+
     # Pre-warm shared model instances so they load once for all sheets
     cached_ocr = get_ocr_engine()
     cached_yolo = get_yolo_detector() if use_yolo else None
 
     for step_i, p_idx in enumerate(pages_to_process, start=1):
+        if is_cancelled_func and is_cancelled_func():
+            print(f"[Pipeline] Cancellation detected before processing sheet {p_idx + 1}. Halting immediately.")
+            raise InterruptedError("Processing aborted by user")
+
         p_display = p_idx + 1
         print("\n" + "-" * 75, flush=True)
         print(f" [{step_i}/{len(pages_to_process)}] Processing Blueprint Sheet {p_display} of {total_pages} ...", flush=True)
@@ -419,18 +463,24 @@ def process_multipage_pdf(
             tile_size=tile_size,
             max_dimension=max_dimension
         )
+
+        if is_cancelled_func and is_cancelled_func():
+            print(f"[Pipeline] Cancellation detected after branch segmentation on sheet {p_display}. Halting immediately.")
+            raise InterruptedError("Processing aborted by user")
+
         last_gray = gray
         last_binary = binary
         last_branches = branches
 
         is_first = (step_i == 1)
         if is_first:
-            cv2.imwrite("output_branch_1_text.png", branches["text"])
-            cv2.imwrite("output_branch_2_lines.png", branches["lines"])
-            cv2.imwrite("output_branch_3_arrows.png", branches["arrows"])
-            cv2.imwrite("output_branch_4_contours.png", branches["contours"])
-            cv2.imwrite("output_grayscale.png", gray)
-            cv2.imwrite("output_black_and_white.png", binary)
+            out_root = "outputs" if os.path.isdir("outputs") else "."
+            cv2.imwrite(os.path.join(out_root, "output_branch_1_text.png"), branches["text"])
+            cv2.imwrite(os.path.join(out_root, "output_branch_2_lines.png"), branches["lines"])
+            cv2.imwrite(os.path.join(out_root, "output_branch_3_arrows.png"), branches["arrows"])
+            cv2.imwrite(os.path.join(out_root, "output_branch_4_contours.png"), branches["contours"])
+            cv2.imwrite(os.path.join(out_root, "output_grayscale.png"), gray)
+            cv2.imwrite(os.path.join(out_root, "output_black_and_white.png"), binary)
 
         res = run_ocr_and_ballooning_pipeline(
             gray_img=gray,
@@ -440,9 +490,10 @@ def process_multipage_pdf(
             use_yolo=use_yolo,
             page_num=p_idx,
             start_balloon_num=balloon_counter,
-            save_root_outputs=is_first,
+            save_root_outputs=False,
             ocr_engine=cached_ocr,
-            yolo_detector=cached_yolo
+            yolo_detector=cached_yolo,
+            is_cancelled_func=is_cancelled_func
         )
         last_res = res
         ocr_img, ballooned_img, characteristics, ocr_p, ball_p, _, _ = res
@@ -462,31 +513,24 @@ def process_multipage_pdf(
             "characteristics_count": len(characteristics)
         }
 
-    # Aggregate reports across all processed pages, preserving existing page data if subset processed
+    # Aggregate reports across all processed pages, seamlessly merging with existing sheets
     first_p = human_pages[0]
     first_dims = (page_results[first_p]["dimensions"]["height"], page_results[first_p]["dimensions"]["width"])
 
-    final_chars = list(all_characteristics)
-    final_processed_pages = list(human_pages)
+    merged_set = set(human_pages)
+    for pp in existing_pages:
+        merged_set.add(pp)
+    final_processed_pages = sorted(list(merged_set))
 
-    base_json_path = os.path.join(output_dir, f"{base_name}_inspection_report.json")
-    if os.path.exists(base_json_path) and len(pages_to_process) < total_pages:
-        try:
-            with open(base_json_path, "r", encoding="utf-8") as f_prev:
-                prev_data = json.load(f_prev)
-                prev_chars = prev_data.get("characteristics", [])
-                prev_pages = prev_data.get("processed_pages", [])
-                merged_set = set(human_pages)
-                # Keep characteristics from pages not in the current processing batch
-                merged_chars = [c for c in prev_chars if c.get("page_number", 1) not in human_pages]
-                merged_chars.extend(all_characteristics)
-                merged_chars.sort(key=lambda x: (x.get("page_number", 1), x.get("balloon_number", 0)))
-                final_chars = merged_chars
-                for pp in prev_pages:
-                    merged_set.add(pp)
-                final_processed_pages = sorted(list(merged_set))
-        except Exception as e:
-            print(f" [Notice] Could not merge with existing report: {e}")
+    # Keep characteristics from existing sheets that were not re-processed in this batch
+    final_chars = [c for c in existing_chars if c.get("page_number", 1) not in human_pages]
+    final_chars.extend(all_characteristics)
+    final_chars.sort(key=lambda x: (x.get("page_number", 1), x.get("balloon_number", 0)))
+
+    # Build per-page dimensions dictionary
+    page_dimensions_map = dict(existing_page_dims)
+    for k, v in page_results.items():
+        page_dimensions_map[str(k)] = v["dimensions"]
 
     balloon_engine = BallooningEngine()
     json_path, csv_path = balloon_engine.export_reports(
@@ -495,7 +539,8 @@ def process_multipage_pdf(
         image_dims=first_dims,
         output_dir=output_dir,
         total_pages=total_pages,
-        processed_pages=final_processed_pages
+        processed_pages=final_processed_pages,
+        page_dimensions=page_dimensions_map
     )
 
     print("\n" + "=" * 75)

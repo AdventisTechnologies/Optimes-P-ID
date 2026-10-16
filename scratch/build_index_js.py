@@ -168,6 +168,12 @@ function i() {
     exportPdfOpt: document.getElementById("export-pdf-opt"),
     exportJsonOpt: document.getElementById("export-json-opt"),
     exportCsvOpt: document.getElementById("export-csv-opt"),
+    exportZipOpt: document.getElementById("export-zip-opt"),
+    exportInstJsonOpt: document.getElementById("export-inst-json-opt"),
+    exportInstCsvOpt: document.getElementById("export-inst-csv-opt"),
+    exportBomJsonOpt: document.getElementById("export-bom-json-opt"),
+    exportBomCsvOpt: document.getElementById("export-bom-csv-opt"),
+    exportActiveDocBadge: document.getElementById("export-active-doc-badge"),
     changeViewBtn: document.getElementById("change-view-btn"),
     changeViewMenu: document.getElementById("change-view-menu"),
     changeViewWrapper: document.getElementById("change-view-wrapper"),
@@ -234,6 +240,19 @@ function i() {
     mappingSearchInput: document.getElementById("mapping-search-input"),
     mappingSearchBtn: document.getElementById("mapping-search-btn"),
     mappingItemsList: document.getElementById("mapping-items-list"),
+    bomCountValve: document.getElementById("bom-count-valve"),
+    bomCountMotor: document.getElementById("bom-count-motor"),
+    bomCountInstrument: document.getElementById("bom-count-instrument"),
+    bomCountPiping: document.getElementById("bom-count-piping"),
+    bomCountControlValve: document.getElementById("bom-count-control-valve"),
+    bomCountNotes: document.getElementById("bom-count-notes"),
+    bomCategoryModal: document.getElementById("bom-category-modal"),
+    bomModalTitle: document.getElementById("bom-modal-title"),
+    bomModalCountBadge: document.getElementById("bom-modal-count-badge"),
+    bomModalSearchInput: document.getElementById("bom-modal-search-input"),
+    bomModalExportBtn: document.getElementById("bom-modal-export-btn"),
+    bomModalCloseBtn: document.getElementById("bom-modal-close-btn"),
+    bomModalTableBody: document.getElementById("bom-modal-table-body"),
     bomTotalCount: document.getElementById("bom-total-count"),
     bomLinesCount: document.getElementById("bom-lines-count"),
     bomValvesCount: document.getElementById("bom-valves-count"),
@@ -266,12 +285,17 @@ function i() {
     importYoloToggle: document.getElementById("import-yolo-toggle"),
     modalDocName: document.getElementById("modal-doc-name"),
     importSelectAllBtn: document.getElementById("import-select-all-btn"),
+    importDocIdInput: document.getElementById("import-doc-id-input"),
+    importRevisionInput: document.getElementById("import-revision-input"),
+    importScanningSidePanel: document.getElementById("import-scanning-side-panel"),
+    scanningPageText: document.getElementById("scanning-page-text"),
+    scanningElapsedTime: document.getElementById("scanning-elapsed-time"),
     toastContainer: document.getElementById("toast-container")
   };
 }
 
 async function a() {
-  i(), m(), _(), E(), se(), ce(), ue(), de(), fe(), await s(), await c(), setInterval(s, 15000);
+  i(), m(), _(), E(), le(), se("instrumentation", true), ce(), ue(), de(), fe(), await s(), await c(), setInterval(s, 15000);
 }
 
 function o(text, isError = !1) {
@@ -339,7 +363,7 @@ function l() {
       r.docMenu.classList.add("hidden");
       if (!doc.processed) {
         o(`Document ${doc.id} is raw. Running analysis pipeline...`);
-        pe();
+        pe(doc.id);
         return;
       }
       await u(doc.id, 1);
@@ -359,24 +383,24 @@ async function u(docId, page = 1) {
     t.reportData = data;
     t.currentDocName = data.drawing_file || `${docId}.pdf`;
     r.currentDocName && (r.currentDocName.textContent = t.currentDocName);
-    r.modalDocName && (r.modalDocName.textContent = t.currentDocName);
+    r.modalDocName && (r.modalDocName.textContent = t.importDocName || t.currentDocName);
     t.totalPages = data.total_pages || 1;
     t.processedPages = data.processed_pages || [1];
     r.currentPageText && (r.currentPageText.textContent = `Page ${page} of ${t.totalPages}`);
     r.prevPageBtn && (r.prevPageBtn.disabled = page <= 1);
     r.nextPageBtn && (r.nextPageBtn.disabled = page >= t.totalPages);
+    if (r.exportActiveDocBadge) {
+      r.exportActiveDocBadge.textContent = `${t.currentDocName} · ${t.totalPages} Sheet${t.totalPages > 1 ? "s" : ""}`;
+    }
 
-    let dims = data.image_dimensions || { width: 3300, height: 2550 };
+    let pageKey = String(page);
+    let dims = (data.page_dimensions && data.page_dimensions[pageKey]) 
+      ? data.page_dimensions[pageKey] 
+      : (data.image_dimensions || { width: 3300, height: 2550 });
     t.imageWidth = dims.width || 3300;
     t.imageHeight = dims.height || 2550;
 
-    r.canvasTransformWrapper && (r.canvasTransformWrapper.style.width = `${t.imageWidth}px`, r.canvasTransformWrapper.style.height = `${t.imageHeight}px`);
-    r.pidBaseDiagram && (r.pidBaseDiagram.style.width = `${t.imageWidth}px`, r.pidBaseDiagram.style.height = `${t.imageHeight}px`);
-    r.annotationsSvgLayer && (
-      r.annotationsSvgLayer.setAttribute("viewBox", `0 0 ${t.imageWidth} ${t.imageHeight}`),
-      r.annotationsSvgLayer.setAttribute("width", `${t.imageWidth}`),
-      r.annotationsSvgLayer.setAttribute("height", `${t.imageHeight}`)
-    );
+    syncCanvasDimensions(t.imageWidth, t.imageHeight);
 
     f();
     p();
@@ -411,6 +435,25 @@ async function u(docId, page = 1) {
   }
 }
 
+function syncCanvasDimensions(w, h) {
+  if (!w || !h || w <= 0 || h <= 0) return;
+  t.imageWidth = w;
+  t.imageHeight = h;
+  if (r.canvasTransformWrapper) {
+    r.canvasTransformWrapper.style.width = `${w}px`;
+    r.canvasTransformWrapper.style.height = `${h}px`;
+  }
+  if (r.pidBaseDiagram) {
+    r.pidBaseDiagram.style.width = `${w}px`;
+    r.pidBaseDiagram.style.height = `${h}px`;
+  }
+  if (r.annotationsSvgLayer) {
+    r.annotationsSvgLayer.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    r.annotationsSvgLayer.setAttribute("width", `${w}`);
+    r.annotationsSvgLayer.setAttribute("height", `${h}`);
+  }
+}
+
 function d() {
   if (!t.reportData || !t.reportData.characteristics) return;
   let chars = t.reportData.characteristics;
@@ -439,7 +482,23 @@ function f() {
   // If OCR view is active, load ocr_annotated layer from backend
   let targetLayer = (active === "ocr_annotated" || t.layers.ocrBox) ? "ocr_annotated" : active;
   let url = `${e}/api/layer/${docId}/${targetLayer}?page=${page}`;
+  r.pidBaseDiagram.onload = () => {
+    let nw = r.pidBaseDiagram.naturalWidth;
+    let nh = r.pidBaseDiagram.naturalHeight;
+    if (nw > 0 && nh > 0 && (t.imageWidth !== nw || t.imageHeight !== nh)) {
+      se(nw, nh);
+      b();
+    }
+  };
   r.pidBaseDiagram.src = url;
+  if (r.pidBaseDiagram.complete && r.pidBaseDiagram.naturalWidth > 0) {
+    let nw = r.pidBaseDiagram.naturalWidth;
+    let nh = r.pidBaseDiagram.naturalHeight;
+    if (t.imageWidth !== nw || t.imageHeight !== nh) {
+      se(nw, nh);
+      b();
+    }
+  }
   r.pidBaseDiagram.onerror = () => {
     if (targetLayer !== "grayscale") {
       r.pidBaseDiagram.src = `${e}/api/layer/${docId}/grayscale?page=${page}`;
@@ -465,9 +524,14 @@ function m() {
     r.changeViewMenu.classList.add("hidden");
     r.moduleDropdownMenu.classList.add("hidden");
   });
+  r.exportInstJsonOpt && r.exportInstJsonOpt.addEventListener("click", () => g("inst-json"));
+  r.exportInstCsvOpt && r.exportInstCsvOpt.addEventListener("click", () => g("inst-csv"));
+  r.exportBomJsonOpt && r.exportBomJsonOpt.addEventListener("click", () => g("bom-json"));
+  r.exportBomCsvOpt && r.exportBomCsvOpt.addEventListener("click", () => g("bom-csv"));
   r.exportPdfOpt && r.exportPdfOpt.addEventListener("click", () => g("pdf"));
-  r.exportJsonOpt && r.exportJsonOpt.addEventListener("click", () => g("json"));
-  r.exportCsvOpt && r.exportCsvOpt.addEventListener("click", () => g("csv"));
+  r.exportJsonOpt && r.exportJsonOpt.addEventListener("click", () => g("all-json"));
+  r.exportCsvOpt && r.exportCsvOpt.addEventListener("click", () => g("all-csv"));
+  r.exportZipOpt && r.exportZipOpt.addEventListener("click", () => g("all-zip"));
   r.docSelectorBtn && r.docSelectorBtn.addEventListener("click", ev => {
     ev.stopPropagation();
     r.docMenu.classList.toggle("hidden");
@@ -506,21 +570,50 @@ function h(query) {
 
 function g(format) {
   r.exportMenu && r.exportMenu.classList.add("hidden");
-  if (!t.currentDocId) {
-    o("Please select a document first.", !0);
-    return;
-  }
-  let docId = t.currentDocId;
-  let page = t.currentPage;
-  if (format === "pdf") {
-    o("Downloading Multi-Page PDF master drawing...");
-    window.open(`${e}/api/download/${docId}/all_ballooned_pdf`, "_blank");
+  let docId = t.currentDocId || (t.documents[0] && t.documents[0].id) || "Mam's_PID";
+  let docName = t.currentDocName || `${docId}.pdf`;
+  let encDocId = encodeURIComponent(docId);
+
+  if (format === "inst-json") {
+    o(`Exporting Instrumentation Hierarchical JSON for ${docName} (All Sheets)...`);
+    window.open(`${e}/api/export/${encDocId}/instrumentation/json`, "_blank");
+  } else if (format === "inst-csv") {
+    o(`Exporting Instrumentation Detection CSV for ${docName} (All Sheets)...`);
+    window.open(`${e}/api/export/${encDocId}/instrumentation/csv`, "_blank");
+  } else if (format === "bom-json") {
+    o(`Exporting Bill of Materials Categorized JSON for ${docName} (All Sheets)...`);
+    window.open(`${e}/api/export/${encDocId}/bom/json`, "_blank");
+  } else if (format === "bom-csv") {
+    o(`Exporting Bill of Materials CSV for ${docName} (All Sheets)...`);
+    window.open(`${e}/api/export/${encDocId}/bom/csv`, "_blank");
+  } else if (format === "pdf") {
+    o(`Downloading Multi-Page PDF master drawing for ${docName}...`);
+    window.open(`${e}/api/download/${encDocId}/all_ballooned_pdf`, "_blank");
+  } else if (format === "all-json") {
+    o("Exporting all processed project data across all documents in Master JSON...");
+    window.open(`${e}/api/export/all/json`, "_blank");
+  } else if (format === "all-csv") {
+    o("Exporting all processed components across all documents in Master CSV...");
+    window.open(`${e}/api/export/all/csv`, "_blank");
+  } else if (format === "all-zip" || format === "zip") {
+    o("Exporting complete master package (all JSON & CSV files in ZIP)...");
+    window.open(`${e}/api/export/all/zip`, "_blank");
   } else if (format === "json") {
-    o("Downloading full inspection JSON report...");
-    window.open(`${e}/api/download/${docId}/json`, "_blank");
+    if (t.activeModule === "bom") {
+      o(`Exporting Bill of Materials Categorized JSON for ${docName} (All Sheets)...`);
+      window.open(`${e}/api/export/${encDocId}/bom/json`, "_blank");
+    } else {
+      o(`Exporting Instrumentation Hierarchical JSON for ${docName} (All Sheets)...`);
+      window.open(`${e}/api/export/${encDocId}/instrumentation/json`, "_blank");
+    }
   } else if (format === "csv") {
-    o("Downloading AS9102 inspection CSV...");
-    window.open(`${e}/api/pid/bom/export/${docId}?format=csv&page=${page}`, "_blank");
+    if (t.activeModule === "bom") {
+      o(`Exporting Bill of Materials CSV for ${docName} (All Sheets)...`);
+      window.open(`${e}/api/export/${encDocId}/bom/csv`, "_blank");
+    } else {
+      o(`Exporting Instrumentation Detection CSV for ${docName} (All Sheets)...`);
+      window.open(`${e}/api/export/${encDocId}/instrumentation/csv`, "_blank");
+    }
   }
 }
 
@@ -576,13 +669,13 @@ function _() {
     }
   });
 
-  // Requirement 3: Expand bounding box by 5px when cursor is over it
+  // Strict 0px tolerance: hover activates only when cursor is strictly inside the exact OCR/element bounding box
   r.canvasStage.addEventListener("mousemove", ev => {
     if (t.isDragging || t.isDraggingBalloon || t.activeTool === "hand" || ev.target.closest(".viewer-top-bar") || ev.target.closest(".viewer-toolbar") || ev.target.closest(".minimap-container")) return;
     let rect = r.canvasStage.getBoundingClientRect();
     let cx = (ev.clientX - rect.left - t.panX) / t.zoom;
     let cy = (ev.clientY - rect.top - t.panY) / t.zoom;
-    let hit = j(cx, cy, O) || j(cx, cy, A) || j(cx, cy, null);
+    let hit = j(cx, cy, null);
 
     if (hit) {
       let id = hit.balloon_number || hit.id;
@@ -594,7 +687,7 @@ function _() {
           document.querySelectorAll(`.ocr-bounding-box[data-id="${prevId}"]`).forEach(el => el.classList.remove("ocr-hovered"));
         }
         t.hoveredElementId = id;
-        B(hit); // Spotlight with 5px expansion
+        B(hit); // Spotlight matching exact bounding box without bleeding
         r.canvasStage.style.cursor = "pointer";
         document.querySelectorAll(`.inst-table-row[data-id="${id}"]`).forEach(el => el.classList.add("hovered"));
         document.querySelectorAll(`.yolo-box-group[data-id="${id}"] .yolo-box-rect`).forEach(el => el.classList.add("yolo-hovered"));
@@ -1091,11 +1184,11 @@ function R() {
     });
     r.svgBalloonsGroup.appendChild(bGroup);
 
-    // 2. OCR Bounding Box (Highlighted on OCR page with exact category color & 5px expansion on hover)
+    // 2. OCR Bounding Box (Strict 0px tolerance, never bleeding over OCR bounding box)
     if (!isYolo) {
       let ocrRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      let origW = Math.max(bw, 10);
-      let origH = Math.max(bh, 10);
+      let origW = bw;
+      let origH = bh;
       ocrRect.setAttribute("x", bx);
       ocrRect.setAttribute("y", by);
       ocrRect.setAttribute("width", origW);
@@ -1116,23 +1209,15 @@ function R() {
         U(item);
       });
 
-      // Requirement 3: Expand by 5px when cursor is over the bounding box
+      // Strict 0px tolerance: hover activates only when directly above OCR box, no dimension bleed
       ocrRect.addEventListener("mouseenter", () => {
         ocrRect.classList.add("ocr-hovered");
-        ocrRect.setAttribute("x", bx - 5);
-        ocrRect.setAttribute("y", by - 5);
-        ocrRect.setAttribute("width", origW + 10);
-        ocrRect.setAttribute("height", origH + 10);
         t.hoveredElementId = bNum;
         B(item);
         document.querySelectorAll(`.inst-table-row[data-id="${bNum}"]`).forEach(el => el.classList.add("hovered"));
       });
       ocrRect.addEventListener("mouseleave", () => {
         ocrRect.classList.remove("ocr-hovered");
-        ocrRect.setAttribute("x", bx);
-        ocrRect.setAttribute("y", by);
-        ocrRect.setAttribute("width", origW);
-        ocrRect.setAttribute("height", origH);
         t.hoveredElementId = null;
         H();
         document.querySelectorAll(`.inst-table-row[data-id="${bNum}"]`).forEach(el => el.classList.remove("hovered"));
@@ -1149,14 +1234,14 @@ function R() {
       yGroup.style.pointerEvents = "auto";
       yGroup.style.cursor = "pointer";
 
-      let origYW = Math.max(bw, 14);
-      let origYH = Math.max(bh, 14);
+      let origYW = bw;
+      let origYH = bh;
       let yRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
       yRect.setAttribute("x", bx);
       yRect.setAttribute("y", by);
       yRect.setAttribute("width", origYW);
       yRect.setAttribute("height", origYH);
-      yRect.setAttribute("rx", "4");
+      yRect.setAttribute("rx", "3");
       yRect.setAttribute("pointer-events", "all");
       yRect.style.pointerEvents = "auto";
       yRect.style.cursor = "pointer";
@@ -1168,7 +1253,7 @@ function R() {
         yCls += " map-eligible-instrument";
         strokeColor = "#10b981";
         fillColor = "rgba(16, 185, 129, 0.28)";
-        yRect.setAttribute("stroke-width", "2.5");
+        yRect.setAttribute("stroke-width", "2");
       }
       yRect.setAttribute("class", yCls);
       yRect.setAttribute("stroke", strokeColor);
@@ -1203,20 +1288,12 @@ function R() {
       });
       yGroup.addEventListener("mouseenter", () => {
         yRect.classList.add("yolo-hovered");
-        yRect.setAttribute("x", bx - 5);
-        yRect.setAttribute("y", by - 5);
-        yRect.setAttribute("width", origYW + 10);
-        yRect.setAttribute("height", origYH + 10);
         t.hoveredElementId = bNum;
         B(item);
         document.querySelectorAll(`.inst-table-row[data-id="${bNum}"]`).forEach(el => el.classList.add("hovered"));
       });
       yGroup.addEventListener("mouseleave", () => {
         yRect.classList.remove("yolo-hovered");
-        yRect.setAttribute("x", bx);
-        yRect.setAttribute("y", by);
-        yRect.setAttribute("width", origYW);
-        yRect.setAttribute("height", origYH);
         t.hoveredElementId = null;
         H();
         document.querySelectorAll(`.inst-table-row[data-id="${bNum}"]`).forEach(el => el.classList.remove("hovered"));
@@ -1352,22 +1429,17 @@ function B(item) {
   let isYolo = O(item);
   let linkedTag = L(item);
 
-  // Dynamic 5px expansion on cursor hover
-  let expX = bx - 5;
-  let expY = by - 5;
-  let expW = Math.max(bw + 10, 20);
-  let expH = Math.max(bh + 10, 20);
-
+  // Strictly align with exact bounding box without bleeding outside
   let spotRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-  spotRect.setAttribute("x", expX);
-  spotRect.setAttribute("y", expY);
-  spotRect.setAttribute("width", expW);
-  spotRect.setAttribute("height", expH);
-  spotRect.setAttribute("class", "gold-spotlight ocr-expanded-hover");
+  spotRect.setAttribute("x", bx);
+  spotRect.setAttribute("y", by);
+  spotRect.setAttribute("width", bw);
+  spotRect.setAttribute("height", bh);
+  spotRect.setAttribute("class", "gold-spotlight ocr-exact-hover");
   spotRect.setAttribute("fill", linkedTag ? "rgba(16, 185, 129, 0.22)" : isYolo ? "rgba(0, 242, 254, 0.22)" : ocrColor.fill);
   spotRect.setAttribute("stroke", linkedTag ? "#10b981" : isYolo ? "#00f2fe" : ocrColor.stroke);
-  spotRect.setAttribute("stroke-width", "3.5");
-  spotRect.setAttribute("rx", "5");
+  spotRect.setAttribute("stroke-width", "1.5");
+  spotRect.setAttribute("rx", isYolo ? "2" : "0");
   spotRect.setAttribute("pointer-events", "none");
   spotRect.style.pointerEvents = "none";
   r.svgSpotlightGroup.appendChild(spotRect);
@@ -1381,15 +1453,15 @@ function B(item) {
     if (tagItem && (tagItem.bounding_box || tagItem.bbox)) {
       let tb = tagItem.bounding_box || tagItem.bbox;
       let tagRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      tagRect.setAttribute("x", tb[0] - 4);
-      tagRect.setAttribute("y", tb[1] - 4);
-      tagRect.setAttribute("width", Math.max(tb[2] + 8, 16));
-      tagRect.setAttribute("height", Math.max(tb[3] + 8, 16));
-      tagRect.setAttribute("class", "gold-spotlight");
+      tagRect.setAttribute("x", tb[0]);
+      tagRect.setAttribute("y", tb[1]);
+      tagRect.setAttribute("width", tb[2]);
+      tagRect.setAttribute("height", tb[3]);
+      tagRect.setAttribute("class", "gold-spotlight ocr-exact-hover");
       tagRect.setAttribute("fill", "rgba(47, 136, 255, 0.22)");
       tagRect.setAttribute("stroke", "#2F88FF");
-      tagRect.setAttribute("stroke-width", "2.5");
-      tagRect.setAttribute("rx", "4");
+      tagRect.setAttribute("stroke-width", "1.5");
+      tagRect.setAttribute("rx", "0");
       tagRect.style.pointerEvents = "none";
       r.svgSpotlightGroup.appendChild(tagRect);
 
@@ -1468,15 +1540,15 @@ function V(items, label = "") {
     let [bx, by, bw, bh] = bbox;
     let color = getItemOcrColor(item);
     let rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    rect.setAttribute("x", bx - 5);
-    rect.setAttribute("y", by - 5);
-    rect.setAttribute("width", Math.max(bw + 10, 20));
-    rect.setAttribute("height", Math.max(bh + 10, 20));
-    rect.setAttribute("class", "gold-spotlight ocr-expanded-hover");
+    rect.setAttribute("x", bx);
+    rect.setAttribute("y", by);
+    rect.setAttribute("width", bw);
+    rect.setAttribute("height", bh);
+    rect.setAttribute("class", "gold-spotlight ocr-exact-hover");
     rect.setAttribute("fill", color.fill || "rgba(47, 136, 255, 0.22)");
     rect.setAttribute("stroke", color.stroke || "#2F88FF");
-    rect.setAttribute("stroke-width", "3");
-    rect.setAttribute("rx", "5");
+    rect.setAttribute("stroke-width", "1.5");
+    rect.setAttribute("rx", "0");
     rect.style.cursor = "pointer";
     rect.addEventListener("click", ev => {
       ev.stopPropagation();
@@ -1748,15 +1820,15 @@ function K(target) {
       if (!box) return;
       let [bx, by, bw, bh] = box;
       let sRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      sRect.setAttribute("x", bx - 5);
-      sRect.setAttribute("y", by - 5);
-      sRect.setAttribute("width", Math.max(bw + 10, 20));
-      sRect.setAttribute("height", Math.max(bh + 10, 20));
-      sRect.setAttribute("class", "gold-spotlight ocr-expanded-hover");
+      sRect.setAttribute("x", bx);
+      sRect.setAttribute("y", by);
+      sRect.setAttribute("width", bw);
+      sRect.setAttribute("height", bh);
+      sRect.setAttribute("class", "gold-spotlight ocr-exact-hover");
       sRect.setAttribute("fill", fill || "rgba(5, 150, 105, 0.25)");
       sRect.setAttribute("stroke", fill ? fill.replace("0.25", "1") : "#10b981");
-      sRect.setAttribute("stroke-width", "3");
-      sRect.setAttribute("rx", "5");
+      sRect.setAttribute("stroke-width", "1.5");
+      sRect.setAttribute("rx", "0");
       sRect.style.pointerEvents = "none";
       r.svgSpotlightGroup.appendChild(sRect);
 
@@ -1862,15 +1934,18 @@ function J(type) {
   return "Notes";
 }
 
-function se(mod) {
-  t.activeModule = mod;
-  r.moduleDropdownMenu && r.moduleDropdownMenu.classList.add("hidden");
+function se(mod = "instrumentation", silent = false) {
   let titles = {
     instrumentation: "Instrumentation",
     mapping: "Mapping",
     bom: "Bill Of Material",
     editing: "Editing"
   };
+  if (!mod || !titles[mod]) {
+    mod = "instrumentation";
+  }
+  t.activeModule = mod;
+  r.moduleDropdownMenu && r.moduleDropdownMenu.classList.add("hidden");
   r.currentModuleTitle && (r.currentModuleTitle.textContent = titles[mod]);
   r.moduleViewInstrumentation && r.moduleViewInstrumentation.classList.toggle("active", mod === "instrumentation");
   r.moduleViewMapping && r.moduleViewMapping.classList.toggle("active", mod === "mapping");
@@ -1884,7 +1959,9 @@ function se(mod) {
   } else {
     G();
   }
-  o(`Switched view to ${titles[mod]}`);
+  if (!silent) {
+    o(`Switched view to ${titles[mod]}`);
+  }
 }
 
 function ce() {
@@ -1903,7 +1980,7 @@ function ce() {
     r.instTopCard.classList.toggle("minimized", t.isFilterMinimized);
     r.instToggleIcon && (r.instToggleIcon.src = t.isFilterMinimized ? "assets/module_window/Instrumentation Top Section Maximize Icon.svg" : "assets/module_window/Instrumentation Top Section Minimize Icon.svg");
   });
-  document.querySelectorAll(".category-card").forEach(card => {
+  document.querySelectorAll("#inst-filter-body .category-card").forEach(card => {
     card.addEventListener("click", () => {
       let cat = card.getAttribute("data-category");
       t.categoryFilters[cat] = !t.categoryFilters[cat];
@@ -2165,285 +2242,225 @@ function X(query = "") {
   });
 }
 
-function ue() {
-  document.querySelectorAll(".bom-chip").forEach(chip => {
-    chip.addEventListener("click", () => {
-      document.querySelectorAll(".bom-chip").forEach(el => el.classList.remove("active"));
-      chip.classList.add("active");
-      let filterVal = chip.getAttribute("data-filter");
-      Z(filterVal);
-      if (filterVal === "valves") {
-        let vItems = P().filter(c => (c.characteristic_type || "").toUpperCase().includes("VALVE"));
-        if (vItems.length > 0) {
-          V(vItems, "All Valves");
-          o(`Highlighted all ${vItems.length} valves on Page ${t.currentPage}.`);
-        } else {
-          o(`No valves found on Page ${t.currentPage}.`, !0);
-        }
-      } else if (filterVal === "motors") {
-        let mItems = P().filter(c => {
-          let ut = (c.characteristic_type || "").toUpperCase();
-          return ut.includes("MOTOR") || ut.includes("PUMP") || ut.includes("EQUIPMENT");
-        });
-        if (mItems.length > 0) {
-          V(mItems, "Motors & Equipment");
-          o(`Highlighted ${mItems.length} equipment on Page ${t.currentPage}.`);
-        }
-      } else if (filterVal === "piping") {
-        let pItems = P().filter(c => {
-          let ut = (c.characteristic_type || "").toUpperCase();
-          return ut.includes("LINE") || ut.includes("PIPING");
-        });
-        if (pItems.length > 0) {
-          V(pItems, "Piping Lines");
-          o(`Highlighted ${pItems.length} piping elements on Page ${t.currentPage}.`);
-        }
-      } else {
-        H();
-      }
-    });
-  });
-  r.bomExportCsvBtn && r.bomExportCsvBtn.addEventListener("click", () => g("csv"));
-}
+const BOM_CATEGORY_INFO = {
+  "valve": { title: "Valve ( &#8904; )", symbol: "⋈", code: "VALVE" },
+  "motor": { title: "Motor ( &#9411; )", symbol: "Ⓜ", code: "MOTOR" },
+  "instrument": { title: "Instrument ( &#11041; )", symbol: "⬡", code: "INSTRUMENT" },
+  "piping": { title: "Piping ( &rarr; )", symbol: "→", code: "PIPING" },
+  "control-valve": { title: "Control Valve ( &#8904; )", symbol: "⋈", code: "CONTROL_VALVE" },
+  "notes": { title: "Notes ( ABC )", symbol: "ABC", code: "NOTES" }
+};
 
-// Requirement 2: Classify and separate every valve subtype, instrument, and equipment in the Bill of Materials
-function classifyBomItem(item, allItems) {
+function classifyBomCategory(item) {
+  let ctype = String(item.characteristic_type || "OTHER").toUpperCase();
   let raw = String(item.raw_ocr_text || item.cleaned_text || "").toUpperCase();
   let assigned = String(item.assigned_tag || item.associated_tag || "").toUpperCase();
-  let ctype = String(item.characteristic_type || "OTHER").toUpperCase();
-  let combined = `${raw} ${assigned} ${ctype}`;
+  let combined = `${ctype} ${raw} ${assigned}`;
 
-  // 1. Specific Valve Subtypes
-  if (combined.includes("BFV") || combined.includes("BUTTERFLY")) {
-    return { code: "BFV", name: "Butterfly Valve", category: "VALVE", desc: "Butterfly Process Valve" };
+  if (combined.includes("CONTROL_VALVE") || combined.includes("CONTROL VALVE") || (ctype === "VALVE" && (/\b(CV|FCV|PCV|TCV)\b/.test(raw) || /\b(CV|FCV|PCV|TCV)\b/.test(assigned)))) {
+    return "control-valve";
   }
-  if (combined.includes("BAV") || combined.includes("BALL") || (/\bBV\b/.test(combined) && (ctype.includes("VALVE") || raw.includes("BV")))) {
-    return { code: "BV", name: "Ball Valve", category: "VALVE", desc: "Quarter-Turn Ball Valve" };
+  if (ctype.includes("VALVE") || combined.includes("VALVE")) {
+    return "valve";
   }
-  if (combined.includes("NRV") || combined.includes("CKV") || combined.includes("CHECK")) {
-    return { code: "NRV", name: "Check Valve (NRV)", category: "VALVE", desc: "Non-Return Check Valve" };
+  if (ctype.includes("MOTOR") || ctype.includes("PUMP") || ctype.includes("EQUIPMENT") || ctype.includes("TANK") || ctype.includes("VESSEL") || ctype.includes("REACTOR") || ctype.includes("HEAT_EXCHANGER")) {
+    return "motor";
   }
-  if (combined.includes("GAV") || combined.includes("GATE") || (/\bGV\b/.test(combined) && ctype.includes("VALVE"))) {
-    return { code: "GV", name: "Gate Valve", category: "VALVE", desc: "Wedge Gate Valve" };
+  if (ctype.includes("INSTRUMENT") || combined.includes("INSTRUMENT")) {
+    return "instrument";
   }
-  if (combined.includes("GLV") || combined.includes("GLOBE")) {
-    return { code: "GLV", name: "Globe Valve", category: "VALVE", desc: "Throttling Globe Valve" };
+  if (ctype.includes("LINE") || ctype.includes("PIPING") || combined.includes("PIPING")) {
+    return "piping";
   }
-  if (/PCV|FCV|LCV|TCV|CONTROL/.test(combined) || (ctype.includes("VALVE") && /\bCV\b/.test(combined))) {
-    return { code: "CV", name: "Control Valve", category: "VALVE", desc: "Modulating Control Valve" };
-  }
-  if (/PSV|PRV|SAFETY|RELIEF/.test(combined)) {
-    return { code: "PSV", name: "Safety / Relief Valve", category: "VALVE", desc: "Pressure Relief Safety Valve" };
-  }
-  if (combined.includes("SOV") || combined.includes("MOV") || combined.includes("MOTOR VALVE")) {
-    return { code: "SOV", name: "Solenoid / Motor Valve", category: "VALVE", desc: "Actuated Process Valve" };
-  }
-  if (ctype.includes("VALVE") || ctype.includes("VALVE_TAG") || raw.includes("VALVE")) {
-    let size = item.diameter || "";
-    if (!size && allItems) {
-      let [vx, vy] = item.bounding_box || item.bbox || [0, 0];
-      for (let other of allItems) {
-        if (!String(other.characteristic_type || "").toUpperCase().includes("VALVE")) {
-          let [ox, oy] = other.bounding_box || other.bbox || [0, 0];
-          let dist = Math.hypot(vx - ox, vy - oy);
-          if (dist < 120) {
-            let otxt = String(other.cleaned_text || other.raw_ocr_text || "").toUpperCase();
-            let mNb = otxt.match(/\b(\d+\s*NB)\b/);
-            if (mNb) { size = mNb[1]; break; }
-          }
-        }
-      }
-    }
-    if (size) {
-      return { code: `VALVE-${size}`, name: `${size} Process Valve`, category: "VALVE", desc: `${size} In-line Process Valve` };
-    }
-    return { code: "VALVE", name: "Process Valve", category: "VALVE", desc: "In-line Process Valve" };
-  }
-
-  // 2. Specific Instruments
-  if (/PIT|PT|PG|PI|PRESSURE/.test(combined)) {
-    return { code: "PT", name: "Pressure Transmitter / Gauge", category: "INSTRUMENT", desc: "Pressure Sensor / Gauge" };
-  }
-  if (/FIT|FT|FLOW|FI/.test(combined)) {
-    return { code: "FT", name: "Flow Transmitter / Indicator", category: "INSTRUMENT", desc: "Flow Rate Sensor" };
-  }
-  if (/LIT|LT|LEVEL|LI/.test(combined)) {
-    return { code: "LT", name: "Level Transmitter / Gauge", category: "INSTRUMENT", desc: "Liquid Level Sensor" };
-  }
-  if (/TIT|TT|TEMP|TI/.test(combined)) {
-    return { code: "TT", name: "Temperature Transmitter / Gauge", category: "INSTRUMENT", desc: "Temperature Sensor" };
-  }
-  if (ctype.includes("INSTRUMENT")) {
-    return { code: "INST", name: "Process Instrument", category: "INSTRUMENT", desc: "Field Instrumentation Loop" };
-  }
-
-  // 3. Equipment & Pumps & Motors & Tanks
-  if (combined.includes("PUMP") || ctype.includes("PUMP")) {
-    if (combined.includes("CENTRIFUGAL")) {
-      return { code: "P-CENT", name: "Centrifugal Pump", category: "EQUIPMENT", desc: "Process Centrifugal Pump" };
-    }
-    if (combined.includes("METERING")) {
-      return { code: "P-MET", name: "Metering Pump", category: "EQUIPMENT", desc: "Precision Dosing Pump" };
-    }
-    return { code: "PMP", name: "Process Pump", category: "EQUIPMENT", desc: "Fluid Transport Pump" };
-  }
-  if (combined.includes("MOTOR") || ctype.includes("MOTOR")) {
-    return { code: "MTR", name: "Electric Drive Motor", category: "MOTOR", desc: "Electric Prime Mover" };
-  }
-  if (combined.includes("TANK") || combined.includes("VESSEL") || ctype.includes("TANK")) {
-    return { code: "TK", name: "Storage Tank / Vessel", category: "EQUIPMENT", desc: "Atmospheric / Pressure Vessel" };
-  }
-  if (ctype.includes("EQUIPMENT")) {
-    let txt = String(item.cleaned_text || "Equipment").trim();
-    let cap = txt.charAt(0).toUpperCase() + txt.slice(1);
-    return { code: "EQUIP", name: cap.slice(0, 26), category: "EQUIPMENT", desc: "Process Unit Equipment" };
-  }
-
-  // 4. Piping & Lines
-  let mLine = combined.match(/\b(\d+-[A-Z0-9]+-[A-Z0-9\-]+)\b/);
-  if (mLine) {
-    return { code: "LINE", name: `Pipe Line (${mLine[1]})`, category: "PIPING", desc: `Process Piping Line ${mLine[1]}` };
-  }
-  let mNb = combined.match(/\b(\d+\s*NB)\b/);
-  if (mNb && (ctype.includes("LINE") || ctype.includes("PIPING") || ctype.includes("NOTE"))) {
-    return { code: "LINE", name: `${mNb[1]} Process Pipe Line`, category: "PIPING", desc: `Process Piping ${mNb[1]}` };
-  }
-
-  return null;
+  return "notes";
 }
 
-// Requirement 2: Arrange the Bill of Materials based on tag separation
-function Z(filter = "all") {
-  if (!r.bomTableBody) return;
-  r.bomTableBody.innerHTML = "";
-
+function Z() {
+  // Update BOM Category Badges matching Image 2
   let pageItems = P();
-  let groups = {};
-
+  let counts = {
+    "valve": 0,
+    "motor": 0,
+    "instrument": 0,
+    "piping": 0,
+    "control-valve": 0,
+    "notes": 0
+  };
   pageItems.forEach(item => {
-    let cls = classifyBomItem(item, pageItems);
-    if (!cls) return;
-
-    let groupKey = `${cls.category}_${cls.code}_${cls.name}`;
-    if (!groups[groupKey]) {
-      groups[groupKey] = {
-        code: cls.code,
-        name: cls.name,
-        category: cls.category,
-        desc: cls.desc,
-        qty: 0,
-        tags: [],
-        items: []
-      };
-    }
-
-    groups[groupKey].qty++;
-    groups[groupKey].items.push(item);
-
-    let bNum = item.balloon_number || item.id || 0;
-    let tag = t.customMappings[String(bNum)]?.tag_text || item.assigned_tag || item.associated_tag;
-    if (!tag) {
-      let raw = String(item.cleaned_text || item.raw_ocr_text || "").trim();
-      if (raw && !["VALVE", "INSTRUMENT", "EQUIPMENT", "MOTOR", "NOTE", "COMPONENT"].includes(raw.toUpperCase())) {
-        tag = raw;
-      } else {
-        tag = `#${bNum}`;
-      }
-    }
-    if (!groups[groupKey].tags.includes(tag)) {
-      groups[groupKey].tags.push(tag);
-    }
+    let cat = classifyBomCategory(item);
+    counts[cat] = (counts[cat] || 0) + 1;
   });
 
-  let groupList = Object.values(groups);
+  if (r.bomCountValve) r.bomCountValve.textContent = counts["valve"];
+  if (r.bomCountMotor) r.bomCountMotor.textContent = counts["motor"];
+  if (r.bomCountInstrument) r.bomCountInstrument.textContent = counts["instrument"];
+  if (r.bomCountPiping) r.bomCountPiping.textContent = counts["piping"];
+  if (r.bomCountControlValve) r.bomCountControlValve.textContent = counts["control-valve"];
+  if (r.bomCountNotes) r.bomCountNotes.textContent = counts["notes"];
 
-  // Totals calculations
-  let totalComp = groupList.reduce((acc, g) => acc + g.qty, 0);
-  let totalValves = groupList.filter(g => g.category === "VALVE").reduce((acc, g) => acc + g.qty, 0);
-  let totalLines = groupList.filter(g => g.category === "PIPING").reduce((acc, g) => acc + g.qty, 0);
+  // If popup modal is currently open, refresh its table
+  if (t.activeBomCategory && r.bomCategoryModal && !r.bomCategoryModal.classList.contains("hidden")) {
+    let qStr = r.bomModalSearchInput ? r.bomModalSearchInput.value.trim() : "";
+    openBomCategoryModal(t.activeBomCategory, qStr);
+  }
+}
 
-  if (r.bomTotalCount) r.bomTotalCount.textContent = totalComp;
-  if (r.bomValvesCount) r.bomValvesCount.textContent = totalValves;
-  if (r.bomLinesCount) r.bomLinesCount.textContent = totalLines;
-  if (r.bomVerifiedPct) r.bomVerifiedPct.textContent = "100%";
+function openBomCategoryModal(catKey, searchQuery = "") {
+  t.activeBomCategory = catKey;
+  let info = BOM_CATEGORY_INFO[catKey] || { title: catKey.toUpperCase() };
+  if (r.bomModalTitle) r.bomModalTitle.innerHTML = info.title;
 
-  // Apply tab filter
-  let filtered = groupList.filter(g => {
-    let cat = g.category.toLowerCase();
-    if (filter === "valves") return cat === "valve";
-    if (filter === "motors") return cat === "motor" || cat === "equipment";
-    if (filter === "piping") return cat === "piping";
-    return !0;
-  });
+  let allPageItems = P();
+  let filtered = allPageItems.filter(item => classifyBomCategory(item) === catKey);
 
-  // Sort groups: Valves first (by subtype), then Equipment, Motors, Instruments, Piping
-  const catPriority = { VALVE: 1, EQUIPMENT: 2, MOTOR: 3, INSTRUMENT: 4, PIPING: 5 };
-  filtered.sort((a, b) => (catPriority[a.category] || 99) - (catPriority[b.category] || 99) || b.qty - a.qty);
+  if (searchQuery) {
+    let qLow = searchQuery.toLowerCase();
+    filtered = filtered.filter(item => {
+      let bNum = String(item.balloon_number || item.id || "");
+      let tag = String(item.assigned_tag || item.cleaned_text || item.raw_ocr_text || "").toLowerCase();
+      let diam = String(item.diameter || item.thread_spec || "").toLowerCase();
+      return bNum.includes(qLow) || tag.includes(qLow) || diam.includes(qLow);
+    });
+  }
 
-  if (filtered.length === 0) {
-    r.bomTableBody.innerHTML = `<div style="padding: 24px; color: #888; font-size: 13px; text-align: center;">No BOM components for filter "${filter}".</div>`;
+  if (r.bomModalCountBadge) {
+    r.bomModalCountBadge.textContent = `${filtered.length} Components`;
+  }
+
+  renderBomModalTable(filtered);
+  if (r.bomCategoryModal) {
+    r.bomCategoryModal.classList.remove("hidden");
+  }
+}
+
+function closeBomCategoryModal() {
+  if (r.bomCategoryModal) {
+    r.bomCategoryModal.classList.add("hidden");
+  }
+  H();
+}
+
+function renderBomModalTable(items) {
+  if (!r.bomModalTableBody) return;
+  r.bomModalTableBody.innerHTML = "";
+
+  if (items.length === 0) {
+    r.bomModalTableBody.innerHTML = '<div style="padding: 32px; color: #64748b; font-size: 13px; text-align: center;">No components found for this category filter.</div>';
     return;
   }
 
-  filtered.forEach(group => {
+  items.forEach((item, idx) => {
+    let bNum = item.balloon_number || item.id || (idx + 1);
+    let ctype = (item.characteristic_type || "OTHER").toUpperCase();
+    let spec = item.diameter || item.thread_spec || item.fit_class || "—";
+    let diamOrTag = item.assigned_tag || item.cleaned_text || spec || "—";
+    let bbox = item.bounding_box || item.bbox || [0, 0, 0, 0];
+    let conf = Math.round((parseFloat(item.confidence) || 1) * 100);
+    let confClass = conf >= 95 ? "conf-high" : "conf-med";
+
     let row = document.createElement("div");
-    row.className = "bom-table-row";
+    row.className = `inst-table-row bom-modal-row ${bNum === t.selectedElementId ? "selected" : ""}`;
+    row.setAttribute("data-id", bNum);
 
-    let tagPillsHtml = group.tags.length > 0
-      ? group.tags.map(tag => `<span class="bom-tag-pill" data-tag="${tag}" title="Click to locate ${tag}">${tag}</span>`).join("")
-      : '<span class="bom-tag-pill-empty">Untagged</span>';
-
-    let catColor = getItemOcrColor({ characteristic_type: group.category });
-
+    // EXACT COLUMNS MATCHING FIRST IMAGE:
+    // # | Category | Diameter/Tag | Coordinates | Confidence
     row.innerHTML = `
-      <div class="bcol-tag" style="font-weight:700;">
-        <span class="bom-code-badge" style="background: ${catColor.fill}; color: ${catColor.stroke}; border: 1px solid ${catColor.stroke}; padding: 2px 6px; border-radius: 4px; font-size: 11px;">${group.code}</span>
+      <div class="row-col-num">${bNum}</div>
+      <div class="row-col-cat" title="${item.cleaned_text || ctype}">
+        <span>${ctype}</span>
       </div>
-      <div class="bcol-desc" title="${group.name}">${group.name}</div>
-      <div class="bcol-size" title="${group.desc}">${group.desc}</div>
-      <div class="bcol-qty" style="font-weight: 700; color: #0f172a;">${group.qty}</div>
-      <div class="bcol-status">
-        <span class="badge-status-verified" style="background: rgba(16, 185, 129, 0.12); color: #059669; font-weight: 600; padding: 2px 6px; border-radius: 4px; font-size: 11px;">Verified</span>
-      </div>
-      <div class="bcol-tag-id">
-        ${tagPillsHtml}
-      </div>
+      <div class="row-col-diam" title="${diamOrTag}">${diamOrTag}</div>
+      <div class="row-col-coords">(${bbox[0]}, ${bbox[1]})</div>
+      <div class="row-col-conf ${confClass}">${conf}%</div>
     `;
 
-    // Click on individual tag pill: zoom & spotlight that exact item
-    row.querySelectorAll(".bom-tag-pill").forEach(pill => {
-      pill.addEventListener("click", ev => {
-        ev.stopPropagation();
-        let targetTag = pill.getAttribute("data-tag");
-        let matchedItem = pageItems.find(c => {
-          let bNum = c.balloon_number || c.id;
-          let mappedTag = t.customMappings[String(bNum)]?.tag_text;
-          return mappedTag === targetTag || c.assigned_tag === targetTag || c.associated_tag === targetTag || `#${bNum}` === targetTag || String(c.cleaned_text || "").includes(targetTag);
-        });
-        if (matchedItem) {
-          q(matchedItem.balloon_number || matchedItem.id, !0);
-          B(matchedItem);
-          o(`Located Tag "${targetTag}" on diagram.`);
-        }
-      });
-    });
-
-    // Click on the row: highlight all components of this group on the diagram
+    // Row interaction: click to spotlight on diagram & select
     row.addEventListener("click", () => {
-      let isAlreadyActive = row.classList.contains("active");
-      r.bomTableBody.querySelectorAll(".bom-table-row").forEach(el => el.classList.remove("active"));
-      if (isAlreadyActive) {
-        H();
-        return;
-      }
-      row.classList.add("active");
-      if (group.items.length > 0) {
-        V(group.items, group.name);
-        o(`Highlighted ${group.items.length} ${group.name} components on diagram.`);
-      }
+      document.querySelectorAll(".bom-modal-row").forEach(el => el.classList.remove("selected"));
+      row.classList.add("selected");
+      q(bNum, !0);
     });
 
-    r.bomTableBody.appendChild(row);
+    // Hover to highlight
+    row.addEventListener("mouseenter", () => B(item));
+    row.addEventListener("mouseleave", H);
+
+    r.bomModalTableBody.appendChild(row);
+  });
+}
+
+function exportBomModalCategoryCsv() {
+  let catKey = t.activeBomCategory || "all";
+  let allChars = (t.reportData && t.reportData.characteristics) || [];
+  let items = allChars.filter(item => classifyBomCategory(item) === catKey);
+  let csv = "Document ID,Sheet,#,Category,Diameter/Tag,Coordinates,Confidence\n";
+  let docId = t.currentDocId || "BOM";
+  items.forEach((item, idx) => {
+    let sNum = item.page_number || item.sheet || item.sheet_number || 1;
+    let bNum = item.balloon_number || item.id || (idx + 1);
+    let ctype = (item.characteristic_type || "OTHER").toUpperCase();
+    let spec = item.diameter || item.thread_spec || "—";
+    let diamOrTag = String(item.assigned_tag || item.cleaned_text || spec || "—").replace(/"/g, '""');
+    let bbox = item.bounding_box || item.bbox || [0, 0, 0, 0];
+    let conf = `${Math.round((parseFloat(item.confidence) || 1) * 100)}%`;
+    csv += `"${docId}",${sNum},${bNum},${ctype},"${diamOrTag}","(${bbox[0]}, ${bbox[1]})",${conf}\n`;
+  });
+  let blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  let url = URL.createObjectURL(blob);
+  let a = document.createElement("a");
+  a.href = url;
+  a.download = `${t.currentDocId || "BOM"}_${catKey}_all_sheets.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function ue() {
+  // Bind the 6 BOM category cards to open popup table modal
+  document.querySelectorAll(".bom-cat-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      let cat = btn.getAttribute("data-category");
+      if (r.bomModalSearchInput) r.bomModalSearchInput.value = "";
+      openBomCategoryModal(cat);
+      let catItems = P().filter(c => classifyBomCategory(c) === cat);
+      if (catItems.length > 0) {
+        V(catItems, btn.querySelector(".cat-title")?.textContent || cat);
+      }
+    });
+  });
+
+  // Modal search
+  if (r.bomModalSearchInput) {
+    r.bomModalSearchInput.addEventListener("input", (e) => {
+      if (t.activeBomCategory) {
+        openBomCategoryModal(t.activeBomCategory, e.target.value.trim());
+      }
+    });
+  }
+
+  // Modal export CSV
+  if (r.bomModalExportBtn) {
+    r.bomModalExportBtn.addEventListener("click", exportBomModalCategoryCsv);
+  }
+
+  // Modal close button
+  if (r.bomModalCloseBtn) {
+    r.bomModalCloseBtn.addEventListener("click", closeBomCategoryModal);
+  }
+
+  // Modal backdrop click to close
+  if (r.bomCategoryModal) {
+    r.bomCategoryModal.addEventListener("click", (e) => {
+      if (e.target === r.bomCategoryModal) {
+        closeBomCategoryModal();
+      }
+    });
+  }
+
+  // Escape key to close
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && r.bomCategoryModal && !r.bomCategoryModal.classList.contains("hidden")) {
+      closeBomCategoryModal();
+    }
   });
 }
 
@@ -2591,6 +2608,60 @@ function de() {
   });
 }
 
+let scanningTimerInterval = null;
+let scanningStartTime = null;
+let currentProcessAbortController = null;
+let currentPollInterval = null;
+let currentStepTimers = [];
+
+function startScanningTimer() {
+  if (scanningTimerInterval) clearInterval(scanningTimerInterval);
+  scanningStartTime = Date.now();
+  if (r.scanningElapsedTime) r.scanningElapsedTime.textContent = "00 : 00";
+  scanningTimerInterval = setInterval(() => {
+    if (!scanningStartTime) return;
+    let elapsedSec = Math.floor((Date.now() - scanningStartTime) / 1000);
+    let mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+    let ss = String(elapsedSec % 60).padStart(2, "0");
+    if (r.scanningElapsedTime) r.scanningElapsedTime.textContent = `${mm} : ${ss}`;
+  }, 1000);
+}
+
+function stopScanningTimer() {
+  if (scanningTimerInterval) {
+    clearInterval(scanningTimerInterval);
+    scanningTimerInterval = null;
+  }
+}
+
+function resetScanningSteps() {
+  document.querySelectorAll(".scanning-step-item").forEach(item => {
+    item.classList.remove("active", "completed");
+  });
+}
+
+function setStepState(stepNumber, state) {
+  let item = document.querySelector(`.scanning-step-item[data-step="${stepNumber}"]`);
+  if (!item) return;
+  if (state === "completed") {
+    item.classList.remove("active");
+    item.classList.add("completed");
+  } else if (state === "active") {
+    item.classList.remove("completed");
+    item.classList.add("active");
+  } else {
+    item.classList.remove("active", "completed");
+  }
+}
+
+function extractDocMeta(filename) {
+  let base = (filename || "").replace(/\.[^/.]+$/, "");
+  let m = base.match(/(?:[_-]|\b)(?:rev(?:ision)?\.?|r)\s*([0-9a-zA-Z._-]+)$/i);
+  let rev = m ? `REV_${m[1].replace(/^[._-]+/, "").padStart(2, "0")}` : "REV_01";
+  let docId = m ? base.slice(0, m.index).replace(/[_-]+$/, "") : base;
+  return { docId: docId || "123_Sunmark_PDF_1", revision: rev };
+}
+
 function fe() {
   r.importModalCloseBtn && r.importModalCloseBtn.addEventListener("click", Q);
   r.importModalOverlay && r.importModalOverlay.addEventListener("click", ev => {
@@ -2621,43 +2692,124 @@ function fe() {
     let sortedPages = Array.from(t.selectedPages).sort((a, b) => a - b);
     let pagesStr = sortedPages.join(",");
     let useYolo = !r.importYoloToggle || r.importYoloToggle.checked;
+    let customDocId = r.importDocIdInput ? r.importDocIdInput.value.trim() : "";
+    let revisionNum = r.importRevisionInput ? r.importRevisionInput.value.trim() : "";
+
+    t.isProcessing = true;
+    currentProcessAbortController = new AbortController();
 
     r.importFinishBtn.disabled = !0;
     r.importFinishBtn.textContent = "Processing...";
-    o(`Running AI pipeline on pages [${pagesStr}] for ${docId}...`);
+    o(`Running AI pipeline on pages [${pagesStr}] for ${customDocId || docId}...`);
 
-    let pollInterval = setInterval(async () => {
+    startScanningTimer();
+    resetScanningSteps();
+    setStepState(1, "active");
+
+    // Clear any previous step timers
+    currentStepTimers.forEach(id => clearTimeout(id));
+    currentStepTimers = [
+      setTimeout(() => {
+        setStepState(1, "completed");
+        setStepState(2, "active");
+      }, 1200),
+      setTimeout(() => {
+        setStepState(2, "completed");
+        setStepState(3, "active");
+      }, 2800),
+      setTimeout(() => {
+        setStepState(3, "completed");
+        setStepState(4, "active");
+      }, 4500),
+      setTimeout(() => {
+        setStepState(4, "completed");
+        setStepState(5, "active");
+      }, 6200)
+    ];
+
+    if (currentPollInterval) clearInterval(currentPollInterval);
+    currentPollInterval = setInterval(async () => {
       try {
         let stRes = await fetch(`${e}/api/process/status`);
         if (stRes.ok) {
           let st = await stRes.json();
           if (st && st.is_processing && st.status) {
             r.importFinishBtn.textContent = st.status;
+            if (st.current_page && r.scanningPageText) {
+              r.scanningPageText.textContent = `Page ${st.current_page}`;
+            }
           }
         }
       } catch (_) {}
     }, 1000);
 
     try {
-      let pRes = await fetch(`${e}/api/process/${docId}?pages=${encodeURIComponent(pagesStr)}&use_yolo=${useYolo}`, { method: "POST" });
-      clearInterval(pollInterval);
+      let queryParams = `pages=${encodeURIComponent(pagesStr)}&use_yolo=${useYolo}`;
+      if (customDocId) queryParams += `&custom_doc_id=${encodeURIComponent(customDocId)}`;
+      if (revisionNum) queryParams += `&revision=${encodeURIComponent(revisionNum)}`;
+
+      let pRes = await fetch(`${e}/api/process/${docId}?${queryParams}`, {
+        method: "POST",
+        signal: currentProcessAbortController ? currentProcessAbortController.signal : undefined
+      });
+
+      if (currentPollInterval) {
+        clearInterval(currentPollInterval);
+        currentPollInterval = null;
+      }
+      currentStepTimers.forEach(id => clearTimeout(id));
+      currentStepTimers = [];
+
+      // Complete all steps with checkmarks
+      for (let s = 1; s <= 5; s++) setStepState(s, "completed");
+
       if (pRes.ok) {
-        o(`AI Processing complete for ${docId}! Loading drawing...`);
-        Q();
-        t.currentDocId = docId;
-        await c(docId);
-        await u(docId, sortedPages[0] || 1);
+        o(`AI Processing complete for ${customDocId || docId}! Loading drawing...`);
+        setTimeout(async () => {
+          stopScanningTimer();
+          t.isProcessing = false;
+          Q();
+          t.currentDocId = docId;
+          t.currentDocName = t.importDocName || `${docId}.pdf`;
+          r.currentDocName && (r.currentDocName.textContent = t.currentDocName);
+          await c(docId);
+          await u(docId, sortedPages[0] || 1);
+        }, 800);
       } else {
+        stopScanningTimer();
         let errData = await pRes.json().catch(() => ({}));
-        o(`Processing failed: ${errData.detail || pRes.statusText}`, !0);
+        if (pRes.status === 499 || (errData && errData.status === "cancelled")) {
+          o("Processing cancelled by user.");
+        } else {
+          o(`Processing failed: ${errData.detail || pRes.statusText}`, !0);
+        }
       }
     } catch (err) {
-      clearInterval(pollInterval);
-      o("Processing error: " + err.message, !0);
+      if (currentPollInterval) {
+        clearInterval(currentPollInterval);
+        currentPollInterval = null;
+      }
+      currentStepTimers.forEach(id => clearTimeout(id));
+      currentStepTimers = [];
+      stopScanningTimer();
+      if (err.name === "AbortError") {
+        console.log("[Import] Processing request was aborted by user close.");
+      } else {
+        o("Processing error: " + err.message, !0);
+      }
     } finally {
-      clearInterval(pollInterval);
-      r.importFinishBtn.disabled = !1;
-      r.importFinishBtn.textContent = "Process / Finish";
+      if (currentPollInterval) {
+        clearInterval(currentPollInterval);
+        currentPollInterval = null;
+      }
+      currentStepTimers.forEach(id => clearTimeout(id));
+      currentStepTimers = [];
+      t.isProcessing = false;
+      currentProcessAbortController = null;
+      if (r.importFinishBtn) {
+        r.importFinishBtn.disabled = !1;
+        r.importFinishBtn.textContent = "Finish";
+      }
     }
   });
 
@@ -2688,7 +2840,7 @@ function fe() {
 async function pe(targetDoc = null) {
   if (!r.importModalOverlay) return;
   r.importModalOverlay.classList.remove("hidden");
-  let docId = targetDoc || t.currentDocId || "Mam's_PID";
+  let docId = targetDoc || t.importDocId || t.currentDocId || "Mam's_PID";
   t.importDocId = docId;
   try {
     let res = await fetch(`${e}/api/import/inspect/${docId}`);
@@ -2698,15 +2850,53 @@ async function pe(targetDoc = null) {
       t.importTotalPages = data.total_pages || 1;
     }
   } catch {
-    t.importDocName = t.currentDocName || `${docId}.pdf`;
-    t.importTotalPages = t.totalPages || 1;
+    t.importDocName = (t.importDocId === t.currentDocId ? t.currentDocName : `${docId}.pdf`) || `${docId}.pdf`;
+    t.importTotalPages = (t.importDocId === t.currentDocId ? t.totalPages : 1) || 1;
   }
   r.modalDocName && (r.modalDocName.textContent = t.importDocName || `${docId}.pdf`);
-  t.selectedPages = new Set([1]);
+
+  let meta = extractDocMeta(t.importDocName || docId);
+  if (r.importDocIdInput) r.importDocIdInput.value = meta.docId;
+  if (r.importRevisionInput) r.importRevisionInput.value = meta.revision;
+
+  t.selectedPages = new Set();
+  for (let i = 1; i <= Math.max(t.importTotalPages, 1); i++) t.selectedPages.add(i);
+  if (r.scanningPageText) r.scanningPageText.textContent = "Page 1";
+  resetScanningSteps();
+  setStepState(1, "completed");
+  setStepState(2, "completed");
   $();
 }
 
 function Q() {
+  if (t.isProcessing) {
+    console.log("[Import] Close requested while processing. Aborting pipeline...");
+    if (currentProcessAbortController) {
+      try {
+        currentProcessAbortController.abort();
+      } catch (_) {}
+      currentProcessAbortController = null;
+    }
+    if (currentPollInterval) {
+      clearInterval(currentPollInterval);
+      currentPollInterval = null;
+    }
+    currentStepTimers.forEach(id => clearTimeout(id));
+    currentStepTimers = [];
+
+    // Notify backend to immediately halt all inference/page processing
+    fetch(`${e}/api/process/cancel`, { method: "POST" }).catch(() => {});
+
+    t.isProcessing = false;
+    if (r.importFinishBtn) {
+      r.importFinishBtn.disabled = false;
+      r.importFinishBtn.textContent = "Finish";
+    }
+    stopScanningTimer();
+    resetScanningSteps();
+    o("Processing cancelled by user.");
+  }
+  stopScanningTimer();
   r.importModalOverlay && r.importModalOverlay.classList.add("hidden");
 }
 
@@ -2732,15 +2922,20 @@ function $() {
     card.innerHTML = `
       <div class="thumb-preview-box">
         <img src="${thumbUrl}" alt="Page ${p} thumbnail" class="thumb-image" onerror="this.onerror=null; this.src='${fallbackThumb}';" />
+        <div class="thumb-scanner-beam"></div>
         <div class="thumb-checkbox-overlay">
-          <img src="${isSelected ? "assets/import_popup/Import Pages Selection Active Icon.svg" : "assets/import_popup/Import Pages Selection Inactive Icon.svg"}" alt="" />
+          <img src="${isSelected ? "assets/import_popup/Checked tick mark.svg" : "assets/import_popup/Unchecked tick mark.svg"}" alt="" />
         </div>
       </div>
       <span class="page-num-label">Page ${p}</span>
     `;
     card.addEventListener("click", () => {
-      if (t.selectedPages.has(p)) t.selectedPages.delete(p);
-      else t.selectedPages.add(p);
+      if (t.selectedPages.has(p)) {
+        t.selectedPages.delete(p);
+      } else {
+        t.selectedPages.add(p);
+        if (r.scanningPageText) r.scanningPageText.textContent = `Page ${p}`;
+      }
       r.selectedPagesCount && (r.selectedPagesCount.textContent = t.selectedPages.size);
       $();
     });
@@ -2752,7 +2947,15 @@ function $() {
 async function me(file) {
   if (!file) return;
   o(`Inspecting ${file.name}...`);
-  r.modalDocName && (r.modalDocName.textContent = `Loading ${file.name}...`);
+  let cleanId = file.name.replace(/\.[^/.]+$/, "").replace(/\s+/g, "_");
+  t.importDocId = cleanId;
+  t.importDocName = file.name;
+  r.modalDocName && (r.modalDocName.textContent = file.name);
+
+  let meta = extractDocMeta(file.name);
+  if (r.importDocIdInput) r.importDocIdInput.value = meta.docId;
+  if (r.importRevisionInput) r.importRevisionInput.value = meta.revision;
+
   let fd = new FormData();
   fd.append("file", file);
   try {
@@ -2761,19 +2964,36 @@ async function me(file) {
     let data = await res.json();
     t.importDocId = data.doc_id;
     t.importDocName = data.filename;
-    t.importTotalPages = data.total_pages;
+    t.importTotalPages = data.total_pages || 1;
     r.modalDocName && (r.modalDocName.textContent = data.filename);
-    t.selectedPages = new Set([1]);
+
+    meta = extractDocMeta(data.filename);
+    if (r.importDocIdInput) r.importDocIdInput.value = meta.docId;
+    if (r.importRevisionInput) r.importRevisionInput.value = meta.revision;
+
+    t.selectedPages = new Set();
+    for (let i = 1; i <= t.importTotalPages; i++) t.selectedPages.add(i);
+    if (r.scanningPageText) r.scanningPageText.textContent = "Page 1";
+    resetScanningSteps();
+    setStepState(1, "completed");
+    setStepState(2, "completed");
     $();
     o(`Loaded ${data.filename} (${data.total_pages} page${data.total_pages > 1 ? "s" : ""}). Select pages to process.`);
   } catch (err) {
     console.error("Inspect error:", err);
     o(`Could not inspect file: ${err.message}`, !0);
-    r.modalDocName && (r.modalDocName.textContent = t.currentDocName);
+    r.modalDocName && (r.modalDocName.textContent = file.name);
+    t.importTotalPages = 1;
+    t.selectedPages = new Set([1]);
+    $();
   }
 }
 
-window.addEventListener("DOMContentLoaded", a);
+if (document.readyState === "loading") {
+  window.addEventListener("DOMContentLoaded", a);
+} else {
+  a();
+}
 '''
 
 with open("frontend/assets/index-BjpYy6M3.js", "w", encoding="utf-8") as f:

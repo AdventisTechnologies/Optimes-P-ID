@@ -37,23 +37,25 @@ class YOLOAnnotationDetector:
         self.conf_thresh = conf_thresh
         self.models = []
 
-        # Configure High-Performance Threading and Memory
+        # Configure High-Performance Threading and Memory for AMD Ryzen 7 7435HS & NVIDIA RTX 3050
         if torch is not None:
             try:
-                # Optimize CPU thread pool for 24 physical cores without thread contention
-                optimal_threads = min(16, max(4, (os.cpu_count() or 8) // 2))
+                # AMD Ryzen 7 7435HS (8 Cores / 16 Threads): 8 threads optimal for CPU math without contention
+                optimal_threads = min(8, max(4, os.cpu_count() or 8))
                 torch.set_num_threads(optimal_threads)
                 cv2.setNumThreads(optimal_threads)
             except Exception:
                 pass
 
-            # Enable Tensor Core TF32 and cuDNN benchmark for NVIDIA RTX 5080
+            # Enable Tensor Core TF32 and cuDNN benchmark for NVIDIA GeForce RTX 3050 (Ampere)
             if torch.cuda.is_available():
                 torch.backends.cudnn.benchmark = True
                 if hasattr(torch.backends.cuda.matmul, "allow_tf32"):
                     torch.backends.cuda.matmul.allow_tf32 = True
                 if hasattr(torch.backends.cudnn, "allow_tf32"):
                     torch.backends.cudnn.allow_tf32 = True
+                # Memory allocator optimization for 4GB VRAM
+                os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
         # Resolve compute device: GPU (cuda:0) if available, otherwise CPU
         if device:
@@ -145,7 +147,16 @@ class YOLOAnnotationDetector:
 
                     is_cuda = self.device.startswith("cuda")
                     use_half = is_cuda
-                    batch_size = 8 if is_cuda else 2
+                    # Safe batch size tuned for NVIDIA GeForce RTX 3050 (4GB VRAM)
+                    # Uses batch_size=4 to avoid CUDA Out-Of-Memory (OOM) while keeping high throughput
+                    if is_cuda:
+                        try:
+                            vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+                            batch_size = 4 if vram_gb <= 5.0 else 8
+                        except Exception:
+                            batch_size = 4
+                    else:
+                        batch_size = 2
 
                     # Pre-collect all blueprint patches for fast GPU batching
                     patch_list = []
@@ -163,7 +174,7 @@ class YOLOAnnotationDetector:
                             patch_list.append(patch)
                             coord_list.append((x0, y0))
 
-                    # Execute Batched GPU Inference (utilizes RTX 5080 VRAM and Tensor Cores)
+                    # Execute Batched GPU Inference (utilizes NVIDIA GeForce RTX 3050 Tensor Cores & FP16)
                     for b_start in range(0, len(patch_list), batch_size):
                         b_patches = patch_list[b_start:b_start + batch_size]
                         b_coords = coord_list[b_start:b_start + batch_size]
@@ -208,6 +219,9 @@ class YOLOAnnotationDetector:
                                     "center": (gx1 + bw / 2.0, gy1 + bh / 2.0),
                                     "source": f"{source_name}_m{model_idx}"
                                 })
+
+                    if is_cuda and torch is not None and torch.cuda.is_available():
+                        torch.cuda.empty_cache()
                 else:
                     results = cur_model.predict(
                         img_bgr,

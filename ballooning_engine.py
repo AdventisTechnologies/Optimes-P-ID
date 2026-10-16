@@ -3,7 +3,7 @@ import re
 import json
 import csv
 import math
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Tuple, Optional
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -333,7 +333,8 @@ class BallooningEngine:
     @classmethod
     def export_reports(cls, characteristics: List[Dict[str, Any]], drawing_name: str,
                        image_dims: Tuple[int, int], output_dir: str = "downloads",
-                       total_pages: int = 1, processed_pages: List[int] = None) -> Tuple[str, str]:
+                       total_pages: int = 1, processed_pages: List[int] = None,
+                       page_dimensions: Optional[Dict[str, Dict[str, int]]] = None) -> Tuple[str, str]:
         """Exports AS9102 / First Article Inspection reports to JSON and CSV formats."""
         os.makedirs(output_dir, exist_ok=True)
         base_name = os.path.splitext(os.path.basename(drawing_name))[0]
@@ -349,6 +350,7 @@ class BallooningEngine:
             "total_pages": total_pages,
             "processed_pages": processed_pages,
             "image_dimensions": {"width": image_dims[1], "height": image_dims[0]},
+            "page_dimensions": page_dimensions or {},
             "total_characteristics": len(characteristics),
             "characteristics": []
         }

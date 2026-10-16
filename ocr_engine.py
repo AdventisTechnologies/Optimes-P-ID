@@ -113,6 +113,15 @@ class OCREngine:
 
         # Priority 2: PaddleOCR fallback
         if self.rapid_ocr is None and PaddleOCR is not None:
+            # AMD Ryzen 7 7435HS (8 Cores / 16 Threads): 8 threads optimal for CPU math without contention
+            cpu_threads = min(8, max(4, os.cpu_count() or 8))
+            try:
+                import torch
+                torch.set_num_threads(cpu_threads)
+                cv2.setNumThreads(cpu_threads)
+            except Exception:
+                pass
+
             try:
                 self.ocr_en = PaddleOCR(
                     lang='en',
@@ -120,13 +129,14 @@ class OCREngine:
                     use_doc_orientation_classify=False,
                     use_doc_unwarping=False,
                     use_textline_orientation=False,
+                    cpu_threads=cpu_threads,
                     text_recognition_batch_size=16
                 )
-                print(f" [OCR Init] PaddleOCR initialized with fast CAD params (no unwarping, batch=16)")
+                print(f" [OCR Init] PaddleOCR initialized on AMD Ryzen 7 CPU ({cpu_threads} threads, batch=16, no unwarping)")
             except Exception as e2:
                 try:
-                    self.ocr_en = PaddleOCR(use_angle_cls=False, lang='en', enable_mkldnn=False)
-                    print(f" [OCR Init] PaddleOCR initialized with enable_mkldnn=False")
+                    self.ocr_en = PaddleOCR(use_angle_cls=False, lang='en', enable_mkldnn=False, cpu_threads=cpu_threads)
+                    print(f" [OCR Init] PaddleOCR initialized with enable_mkldnn=False ({cpu_threads} threads)")
                 except Exception as e3:
                     try:
                         self.ocr_en = PaddleOCR(use_angle_cls=False, lang='en')
@@ -136,6 +146,8 @@ class OCREngine:
 
     def _predict_ocr_single(self, img: np.ndarray) -> List:
         """Executes single-shot OCR inference on a tile or small canvas."""
+        if img is None or img.size == 0 or img.shape[0] < 8 or img.shape[1] < 8:
+            return []
         if self.rapid_ocr is not None:
             try:
                 res, _ = self.rapid_ocr(img)
@@ -145,7 +157,8 @@ class OCREngine:
                 return []
         elif self.ocr_en is not None:
             try:
-                res = self.ocr_en.ocr(img)
+                c_img = np.ascontiguousarray(img)
+                res = self.ocr_en.ocr(c_img)
                 return res or []
             except Exception as e:
                 print(f" [OCR Error] PaddleOCR inference error: {e}")

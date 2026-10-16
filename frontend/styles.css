@@ -559,16 +559,18 @@ button:focus-visible {
   height: 747px;
   transform-origin: 0 0;
   will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
 }
 
 .pid-base-diagram {
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: fill;
+  object-fit: contain;
   pointer-events: none;
   user-select: none;
-  transition: filter 0.3s ease;
 }
 
 /* Visual Filter Modes */
@@ -592,10 +594,12 @@ button:focus-visible {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  shape-rendering: geometricPrecision;
+  contain: layout paint;
 }
 
 .svg-layer-group {
-  transition: opacity 0.25s ease;
+  transition: opacity 0.15s ease;
 }
 
 .svg-layer-group.hidden {
@@ -609,15 +613,16 @@ button:focus-visible {
   stroke: #ff66b2;
   stroke-width: 1.5;
   stroke-dasharray: 4, 2;
-  animation: dash-flow 20s linear infinite;
   pointer-events: auto;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
 .balloon-cloud-path:hover {
+  animation: dash-flow 2s linear infinite;
   fill: rgba(47, 136, 255, 0.2);
   stroke: var(--color-blue-primary);
+  stroke-width: 2;
+}
   stroke-width: 2;
 }
 
@@ -1238,12 +1243,24 @@ button:focus-visible {
   justify-content: center;
   gap: 6px;
   margin-bottom: 14px;
+  cursor: pointer;
+  user-select: none;
 }
 
 .map-mode-toggle-btn {
   display: inline-flex;
   align-items: center;
   line-height: 0;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  outline: none;
+  transition: transform 0.15s ease;
+}
+
+.map-mode-toggle-btn:hover {
+  transform: scale(1.04);
 }
 
 .map-mode-toggle-btn img {
@@ -1255,6 +1272,7 @@ button:focus-visible {
   font-size: 13px;
   font-weight: 600;
   color: var(--color-black);
+  cursor: pointer;
 }
 
 /* Dual Link Input Bar */
@@ -2302,37 +2320,41 @@ button:focus-visible {
   filter: drop-shadow(0 0 6px rgba(255, 230, 0, 0.8));
 }
 
-/* OCR Bounding Box & Category-Matched Spotlight Hover Effect */
+/* OCR Bounding Box & Category-Matched Spotlight Hover Effect (Strict 0px tolerance, zero bleed) */
 .ocr-bounding-box {
-  fill: rgba(255, 255, 255, 0.05);
-  stroke-width: 1.5;
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  fill: rgba(47, 136, 255, 0.08);
+  stroke-width: 1;
+  stroke-dasharray: 2, 2;
+  transition: fill 0.1s ease, stroke 0.1s ease;
   cursor: pointer;
 }
 
 .ocr-bounding-box.ocr-hovered {
-  stroke-width: 3.5 !important;
-  fill: rgba(255, 255, 255, 0.22) !important;
-  filter: drop-shadow(0 0 6px currentColor);
+  stroke-width: 1.5 !important;
+  fill: rgba(47, 136, 255, 0.35) !important;
+  stroke: #00f2fe !important;
+  filter: none !important;
 }
 
 .yolo-box-rect {
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: fill 0.1s ease, stroke 0.1s ease;
 }
 
 .yolo-box-rect.yolo-hovered {
-  stroke-width: 3.5 !important;
-  filter: drop-shadow(0 0 8px currentColor);
+  stroke-width: 2 !important;
+  filter: none !important;
 }
 
 .gold-spotlight {
-  transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
-  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.35));
+  transition: none;
+  filter: none !important;
+  animation: none !important;
 }
 
-.gold-spotlight.ocr-expanded-hover {
+.gold-spotlight.ocr-expanded-hover,
+.gold-spotlight.ocr-exact-hover {
   stroke-dasharray: none;
-  filter: drop-shadow(0 0 8px rgba(0, 0, 0, 0.45));
+  filter: none !important;
 }
 
 /* Floating High-Contrast Badge */
@@ -2362,4 +2384,228 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* ==========================================================================
+   BILL OF MATERIALS POPUP MODAL & CATEGORY CARDS (Image 1 & Image 2)
+   ========================================================================== */
+.bom-categories-card {
+  padding: 16px;
+  background-color: var(--color-white);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.bom-card-header-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.bom-header-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-black);
+}
+
+.bom-header-sub {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.bom-category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bom-cat-btn {
+  background-color: var(--color-white);
+  border: 1px solid #000000;
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  width: 100%;
+  box-sizing: border-box;
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+}
+
+.bom-cat-btn:hover {
+  border-color: var(--color-blue-primary);
+  background-color: #f7faff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(47, 136, 255, 0.16);
+}
+
+.bom-cat-btn:active {
+  transform: scale(0.98);
+}
+
+.bom-cat-btn .cat-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-black);
+  white-space: nowrap;
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bom-cat-btn .cat-diagram-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.bom-cat-btn .cat-diagram-placeholder {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+
+.bom-cat-btn .cat-count-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  background-color: #2F88FF;
+  color: #ffffff;
+  border-radius: 999px;
+  min-width: 22px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* Modal Popup Window for BOM Category Table */
+.bom-modal-container {
+  background-color: var(--color-white);
+  border-radius: 12px;
+  width: 950px;
+  max-width: 94vw;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  animation: modalFadeIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.bom-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 22px;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+}
+
+.bom-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bom-modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.bom-modal-count-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: var(--color-blue-primary);
+  color: #ffffff;
+}
+
+.bom-modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bom-modal-search-wrap input {
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  font-size: 12px;
+  width: 240px;
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.bom-modal-search-wrap input:focus {
+  border-color: var(--color-blue-primary);
+  box-shadow: 0 0 0 2px rgba(47, 136, 255, 0.2);
+}
+
+.bom-modal-export-btn {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bom-modal-export-btn:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.bom-modal-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.bom-popup-header-row {
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #f1f5f9;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.bom-modal-table-body {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 60vh;
+  padding: 4px 0;
+}
+
+.bom-modal-row {
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.bom-modal-row:hover {
+  background-color: #f8fafc;
+}
+
+.bom-modal-row.selected {
+  background-color: #eff6ff;
+  border-left: 3px solid var(--color-blue-primary);
 }

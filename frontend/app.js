@@ -1324,20 +1324,18 @@ function drawCanvas() {
                 const isEligibleTag = state.connectMode && state.connectStep === 1 && isTagCharacteristic(c);
                 const isEligibleInst = state.connectMode && state.connectStep === 2 && isInstrumentCharacteristic(c);
 
-                // Lighten / spotlight the drawing underneath the highlighted item
+                // Lighten / spotlight the drawing underneath the highlighted item (strictly 0px tolerance)
                 if (highlightActive) {
                     ctx.save();
                     ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
-                    ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+                    ctx.fillRect(x, y, w, h);
                     ctx.restore();
                 }
 
-                // High readability coloring for hovered tag or connector source
+                // High readability coloring for hovered tag or connector source (strictly 0px bleed)
                 if (isHovered) {
                     ctx.save();
-                    ctx.shadowColor = "#FFE600";
-                    ctx.shadowBlur = 16 / state.scale;
-                    ctx.lineWidth = 3.8 / state.scale;
+                    ctx.lineWidth = 2 / state.scale;
                     ctx.strokeStyle = "#FFE600";
                     ctx.fillStyle = "rgba(255, 230, 0, 0.42)";
                     ctx.fillRect(x, y, w, h);
@@ -1900,10 +1898,13 @@ async function loadDocument(docId) {
 
         // Update Header & Meta
         if (dom.metaDocName) dom.metaDocName.textContent = data.drawing_file || docId;
-        if (data.image_dimensions) {
-            if (dom.metaDocRes) dom.metaDocRes.textContent = `${data.image_dimensions.width} x ${data.image_dimensions.height}`;
-            state.imageWidth = data.image_dimensions.width;
-            state.imageHeight = data.image_dimensions.height;
+        const curPage = Number(data.current_page || page || 1);
+        const pKey = String(curPage);
+        const pDims = (data.page_dimensions && data.page_dimensions[pKey]) ? data.page_dimensions[pKey] : data.image_dimensions;
+        if (pDims) {
+            if (dom.metaDocRes) dom.metaDocRes.textContent = `${pDims.width} x ${pDims.height}`;
+            state.imageWidth = pDims.width;
+            state.imageHeight = pDims.height;
         }
         if (dom.metaDocCount) dom.metaDocCount.textContent = data.total_characteristics || 0;
         if (dom.tabFaiCount) dom.tabFaiCount.textContent = data.total_characteristics || 0;

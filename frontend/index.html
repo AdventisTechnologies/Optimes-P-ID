@@ -32,30 +32,102 @@
       <!-- Export Dropdown -->
       <div class="dropdown-wrapper" id="export-dropdown-wrapper">
         <button id="nav-export-btn" class="nav-btn export-btn" aria-haspopup="true" aria-expanded="false"
-          title="Export Data">
+          title="Export P&amp;ID Drawing Data (All Sheets)">
           <img src="assets/common_top_nav/Export Icon.svg" alt="" class="nav-btn-icon" />
           <span>Export</span>
           <img src="assets/common_top_nav/Export Dropdown.svg" alt="" class="nav-btn-chevron" />
         </button>
         <!-- Export Dropdown Menu -->
         <div id="export-menu" class="dropdown-popover export-menu hidden">
-          <div class="export-header">
-            <span class="export-title">Export</span>
-            <span class="export-chevron-icon"><img src="assets/common_top_nav/Export Dropdown.svg" alt="" /></span>
+          <div class="export-menu-header">
+            <span class="export-menu-title">Export Drawing Data</span>
+            <span class="export-doc-pill" id="export-active-doc-badge">Mam's_PID.pdf · 2 Sheets</span>
           </div>
-          <button id="export-pdf-opt" class="export-opt-btn" data-type="pdf">
-            <img src="assets/common_top_nav/Export Dropdown PDF Icon.svg" alt="PDF" class="export-opt-icon" />
-            <span>PDF ( Multi - Page )</span>
-          </button>
-          <div class="export-divider"></div>
-          <button id="export-json-opt" class="export-opt-btn" data-type="json">
+
+          <div class="export-group-heading">ACTIVE DRAWING ( ALL SHEETS )</div>
+
+          <!-- 1. Instrumentation JSON (Hierarchical Documents base structure) -->
+          <button id="export-inst-json-opt" class="export-opt-btn" data-type="inst-json"
+            title="Export Instrumentation in Hierarchical Document Structure across all sheets (Sheet 1, Sheet 2...)">
             <img src="assets/common_top_nav/Export Dropdown JSON Icon.svg" alt="JSON" class="export-opt-icon" />
-            <span>JSON</span>
+            <div class="export-opt-meta">
+              <span class="export-opt-name">Instrumentation JSON</span>
+              <span class="export-opt-desc">Hierarchical Documents · All Sheets</span>
+            </div>
           </button>
-          <div class="export-divider"></div>
-          <button id="export-csv-opt" class="export-opt-btn" data-type="csv">
+
+          <!-- 2. Instrumentation CSV -->
+          <button id="export-inst-csv-opt" class="export-opt-btn" data-type="inst-csv"
+            title="Export Instrumentation Characteristics Detection Table in CSV across all sheets">
             <img src="assets/common_top_nav/Export Dropdown CSV Icon.svg" alt="CSV" class="export-opt-icon" />
-            <span>CSV</span>
+            <div class="export-opt-meta">
+              <span class="export-opt-name">Instrumentation CSV</span>
+              <span class="export-opt-desc">OCR &amp; YOLO Detection Table · All Sheets</span>
+            </div>
+          </button>
+
+          <div class="export-divider"></div>
+
+          <!-- 3. BOM JSON (Categorized Bill of Materials base structure) -->
+          <button id="export-bom-json-opt" class="export-opt-btn" data-type="bom-json"
+            title="Export Categorized Bill of Materials JSON across all sheets (Sheet 1, Sheet 2...)">
+            <img src="assets/common_top_nav/Export Dropdown JSON Icon.svg" alt="JSON" class="export-opt-icon" />
+            <div class="export-opt-meta">
+              <span class="export-opt-name">Bill of Materials JSON</span>
+              <span class="export-opt-desc">6 Categories Breakdown · All Sheets</span>
+            </div>
+          </button>
+
+          <!-- 4. BOM CSV -->
+          <button id="export-bom-csv-opt" class="export-opt-btn" data-type="bom-csv"
+            title="Export Categorized Bill of Materials in CSV across all sheets">
+            <img src="assets/common_top_nav/Export Dropdown CSV Icon.svg" alt="CSV" class="export-opt-icon" />
+            <div class="export-opt-meta">
+              <span class="export-opt-name">Bill of Materials CSV</span>
+              <span class="export-opt-desc">BOM Inventory Standard · All Sheets</span>
+            </div>
+          </button>
+
+          <div class="export-divider"></div>
+
+          <!-- 5. PDF Multi-Page -->
+          <button id="export-pdf-opt" class="export-opt-btn" data-type="pdf" title="Export Multi-Page Drawing PDF">
+            <img src="assets/common_top_nav/Export Dropdown PDF Icon.svg" alt="PDF" class="export-opt-icon" />
+            <div class="export-opt-meta">
+              <span class="export-opt-name">Drawing PDF</span>
+              <span class="export-opt-desc">Multi-Page High-DPI Vector Drawing</span>
+            </div>
+          </button>
+
+          <div class="export-divider"></div>
+
+          <div class="export-group-heading">ENTIRE PROJECT ( ALL DOCUMENTS )</div>
+
+          <button id="export-json-opt" class="export-opt-btn" data-type="all-json"
+            title="Export entire processed dataset in unified Master JSON">
+            <img src="assets/common_top_nav/Export Dropdown JSON Icon.svg" alt="JSON" class="export-opt-icon" />
+            <div class="export-opt-meta">
+              <span class="export-opt-name">Master Project JSON</span>
+              <span class="export-opt-desc">Entire Processed Project Dataset</span>
+            </div>
+          </button>
+
+          <button id="export-csv-opt" class="export-opt-btn" data-type="all-csv"
+            title="Export all processed components across all documents in Master CSV">
+            <img src="assets/common_top_nav/Export Dropdown CSV Icon.svg" alt="CSV" class="export-opt-icon" />
+            <div class="export-opt-meta">
+              <span class="export-opt-name">Master Project CSV</span>
+              <span class="export-opt-desc">All Processed Documents &amp; Sheets</span>
+            </div>
+          </button>
+
+          <button id="export-zip-opt" class="export-opt-btn" data-type="all-zip"
+            title="Export complete master archive package with all JSON and CSV files">
+            <img src="assets/common_top_nav/Export Dropdown JSON Icon.svg" alt="ZIP" class="export-opt-icon" />
+            <div class="export-opt-meta">
+              <span class="export-opt-name">Complete ZIP Archive</span>
+              <span class="export-opt-desc">All JSON &amp; CSV Files in Single Zip</span>
+            </div>
           </button>
         </div>
       </div>
@@ -554,80 +626,55 @@
 
         <!-- ================= MODE 3: BILL OF MATERIAL ================= -->
         <div id="module-view-bom" class="module-content-view">
-          <!-- Top Section Card: BOM Stats & Material Breakdown -->
-          <div class="sidebar-card bom-top-card">
-            <div class="card-minimize-btn-row">
-              <button class="filter-toggle-icon-btn" title="Toggle Card" aria-label="Toggle Panel">
-                <img src="assets/module_window/Instrumentation Top Section Minimize Icon.svg" alt="-" />
+          <div class="sidebar-card bom-categories-card">
+            <div class="bom-card-header-row">
+              <span class="bom-header-title">Bill Of Material Categories</span>
+              <span class="bom-header-sub">Click a category card to open components table</span>
+            </div>
+
+            <!-- 6 Category Cards Arranged Column by Column (2 cols x 3 rows) matching Image 2 -->
+            <div class="inst-category-grid bom-category-grid">
+              <!-- 1. Valve -->
+              <button class="bom-cat-btn" data-category="valve" id="bom-cat-valve" title="Click to view Valve components table">
+                <span class="cat-title">Valve ( &#8904; )</span>
+                <img src="assets/module_window/Valve Instrument Diagram.svg" alt="Valve" class="cat-diagram-icon" />
+                <span class="cat-count-badge" id="bom-count-valve">0</span>
               </button>
-            </div>
 
-            <div class="bom-metrics-header">
-              <div class="bom-metric-chip">
-                <span class="metric-label">Components</span>
-                <span class="metric-val" id="bom-total-count">0</span>
-              </div>
-              <div class="bom-metric-chip">
-                <span class="metric-label">Lines / Pipes</span>
-                <span class="metric-val" id="bom-lines-count">0</span>
-              </div>
-              <div class="bom-metric-chip">
-                <span class="metric-label">Valves</span>
-                <span class="metric-val" id="bom-valves-count">0</span>
-              </div>
-              <div class="bom-metric-chip highlight">
-                <span class="metric-label">Verified</span>
-                <span class="metric-val" id="bom-verified-pct">100%</span>
-              </div>
-            </div>
-
-            <div class="bom-material-breakdown">
-              <div class="mat-bar-row">
-                <span class="mat-name" id="mat-label-1">Stainless Steel 316L (54%)</span>
-                <div class="mat-progress">
-                  <div class="mat-fill" id="mat-fill-1" style="width: 54%;"></div>
-                </div>
-              </div>
-              <div class="mat-bar-row">
-                <span class="mat-name" id="mat-label-2">Carbon Steel A106 (32%)</span>
-                <div class="mat-progress">
-                  <div class="mat-fill warning" id="mat-fill-2" style="width: 32%;"></div>
-                </div>
-              </div>
-              <div class="mat-bar-row">
-                <span class="mat-name" id="mat-label-3">PTFE / Special Alloy (14%)</span>
-                <div class="mat-progress">
-                  <div class="mat-fill alt" id="mat-fill-3" style="width: 14%;"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bottom Section Card: Structured BOM Table -->
-          <div class="sidebar-table-card bom-table-card">
-            <div class="bom-table-toolbar">
-              <div class="bom-filter-chips">
-                <button class="bom-chip active" data-filter="all">All Items</button>
-                <button class="bom-chip" data-filter="valves">Valves</button>
-                <button class="bom-chip" data-filter="motors">Motors</button>
-                <button class="bom-chip" data-filter="piping">Pipes</button>
-              </div>
-              <button id="bom-export-csv-btn" class="bom-export-action-btn" title="Download BOM as CSV">
-                <span>Export CSV</span>
+              <!-- 2. Motor -->
+              <button class="bom-cat-btn" data-category="motor" id="bom-cat-motor" title="Click to view Motor components table">
+                <span class="cat-title">Motor ( &#9411; )</span>
+                <img src="assets/module_window/Motor Instrument Diagram.svg" alt="Motor" class="cat-diagram-icon" />
+                <span class="cat-count-badge" id="bom-count-motor">0</span>
               </button>
-            </div>
 
-            <div class="bom-table-header-row">
-              <div class="bcol-tag">Item / Code</div>
-              <div class="bcol-desc">Description</div>
-              <div class="bcol-size">Size/Spec</div>
-              <div class="bcol-qty">Qty</div>
-              <div class="bcol-status">Status</div>
-              <div class="bcol-tag-id">Tag ID</div>
-            </div>
+              <!-- 3. Instrument -->
+              <button class="bom-cat-btn" data-category="instrument" id="bom-cat-instrument" title="Click to view Instrument components table">
+                <span class="cat-title">Instrument ( &#11041; )</span>
+                <img src="assets/module_window/Instrument Diagram.svg" alt="Instrument" class="cat-diagram-icon" />
+                <span class="cat-count-badge" id="bom-count-instrument">0</span>
+              </button>
 
-            <div id="bom-table-body" class="bom-table-body">
-              <!-- Dynamically populated BOM items -->
+              <!-- 4. Piping -->
+              <button class="bom-cat-btn" data-category="piping" id="bom-cat-piping" title="Click to view Piping components table">
+                <span class="cat-title">Piping ( &rarr; )</span>
+                <img src="assets/module_window/Piping Instrument Diagram.svg" alt="Piping" class="cat-diagram-icon" />
+                <span class="cat-count-badge" id="bom-count-piping">0</span>
+              </button>
+
+              <!-- 5. Control Valve -->
+              <button class="bom-cat-btn" data-category="control-valve" id="bom-cat-control-valve" title="Click to view Control Valve components table">
+                <span class="cat-title">Control Valve ( &#8904; )</span>
+                <img src="assets/module_window/Valve Instrument Diagram.svg" alt="Control Valve" class="cat-diagram-icon" />
+                <span class="cat-count-badge" id="bom-count-control-valve">0</span>
+              </button>
+
+              <!-- 6. Notes -->
+              <button class="bom-cat-btn" data-category="notes" id="bom-cat-notes" title="Click to view Notes components table">
+                <span class="cat-title">Notes ( ABC )</span>
+                <span class="cat-diagram-placeholder">ABC</span>
+                <span class="cat-count-badge" id="bom-count-notes">0</span>
+              </button>
             </div>
           </div>
         </div>
@@ -749,47 +796,192 @@
   <!-- ================= FULL IMPORT POP-UP MODAL ================= -->
   <div id="import-modal-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true"
     aria-labelledby="modal-import-heading">
-    <div class="import-modal-container">
+    <div class="import-modal-wrapper">
+      <div class="import-modal-container">
+        <!-- Modal Header -->
+        <div class="import-modal-header">
+          <div class="import-title-group">
+            <h1 id="modal-import-heading" class="import-main-title">Import</h1>
+            <div class="import-doc-pill">
+              <span id="modal-doc-name">Select Document</span>
+              <img src="assets/import_popup/Import Icon.svg" alt="&rarr;" class="import-arrow-icon" />
+            </div>
+            <button id="import-select-all-btn" class="import-select-all-btn" type="button"
+              title="Select or Deselect all pages">Select All Pages</button>
+          </div>
+          <button id="import-modal-close-btn" class="modal-close-x" aria-label="Close modal">&times;</button>
+        </div>
+
+        <!-- Modal Body: Page Thumbnails Grid (Full Width & Smoothly Scrollable) -->
+        <div class="import-modal-body">
+          <div class="thumbnails-grid-container">
+            <div id="thumbnails-grid" class="thumbnails-grid">
+              <!-- Dynamically populated sheet thumbnails -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer: Dropzone + Document ID & Revision Fields + Finish Button -->
+        <div class="import-modal-footer">
+          <div class="import-bottom-card">
+            <!-- Left: Drag and drop dropzone -->
+            <div class="import-upload-dropzone" id="import-upload-dropzone">
+              <input type="file" id="custom-file-input" accept=".pdf,image/*" class="hidden-file-input" />
+              <div class="upload-dropzone-inner">
+                <svg class="upload-file-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                <span class="upload-drop-text">Drag and drop a P&amp;ID / <label for="custom-file-input"
+                    class="upload-link-text">browse files</label></span>
+              </div>
+            </div>
+
+            <!-- Middle: Document ID & Revision Number Input Fields -->
+            <div class="import-meta-fields-container">
+              <div class="import-meta-field-row">
+                <span class="import-field-arrow">&rarr;</span>
+                <label class="import-field-label" for="import-doc-id-input">Document ID :</label>
+                <input type="text" id="import-doc-id-input" class="import-meta-input" placeholder="e.g. 123_Sunmark_PDF_1" />
+              </div>
+              <div class="import-meta-field-row">
+                <span class="import-field-arrow">&rarr;</span>
+                <label class="import-field-label" for="import-revision-input">Revision Number :</label>
+                <input type="text" id="import-revision-input" class="import-meta-input" placeholder="e.g. REV_01" />
+              </div>
+            </div>
+
+            <!-- Right: Page Counter & Finish Action Button -->
+            <div class="import-bottom-actions">
+              <div class="pages-selected-counter" id="pages-selected-badge">
+                <span id="selected-pages-count">1</span> pages selected
+              </div>
+              <button id="import-finish-btn" class="finish-import-btn">Finish</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side Panel: PDF Processing Flow & Progress (Scanning animation + animated tick marks) -->
+      <div id="import-scanning-side-panel" class="import-scanning-side-panel">
+        <div class="scanning-side-header">
+          <h2 class="scanning-side-title">Scanning</h2>
+          <span id="scanning-page-pill" class="scanning-page-pill">
+            <span class="pill-scan-glow"></span>
+            <span id="scanning-page-text">Page 1</span>
+          </span>
+        </div>
+
+        <div class="scanning-steps-list">
+          <!-- Step 1: Branching -->
+          <div class="scanning-step-item" id="step-branching" data-step="1">
+            <div class="step-icon-wrap">
+              <div class="step-circle step-circle-unchecked"></div>
+              <div class="step-circle step-circle-checked">
+                <svg viewBox="0 0 37 37" fill="none">
+                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF"/>
+                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <span class="step-label">Branching</span>
+          </div>
+
+          <!-- Step 2: OCR + YOLO -->
+          <div class="scanning-step-item" id="step-ocr-yolo" data-step="2">
+            <div class="step-icon-wrap">
+              <div class="step-circle step-circle-unchecked"></div>
+              <div class="step-circle step-circle-checked">
+                <svg viewBox="0 0 37 37" fill="none">
+                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF"/>
+                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <span class="step-label">OCR + YOLO</span>
+          </div>
+
+          <!-- Step 3: Annotation -->
+          <div class="scanning-step-item" id="step-annotation" data-step="3">
+            <div class="step-icon-wrap">
+              <div class="step-circle step-circle-unchecked"></div>
+              <div class="step-circle step-circle-checked">
+                <svg viewBox="0 0 37 37" fill="none">
+                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF"/>
+                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <span class="step-label">Annotation</span>
+          </div>
+
+          <!-- Step 4: Auto Balloon -->
+          <div class="scanning-step-item" id="step-auto-balloon" data-step="4">
+            <div class="step-icon-wrap">
+              <div class="step-circle step-circle-unchecked"></div>
+              <div class="step-circle step-circle-checked">
+                <svg viewBox="0 0 37 37" fill="none">
+                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF"/>
+                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <span class="step-label">Auto Balloon</span>
+          </div>
+
+          <!-- Step 5: Master PDF -->
+          <div class="scanning-step-item" id="step-master-pdf" data-step="5">
+            <div class="step-icon-wrap">
+              <div class="step-circle step-circle-unchecked"></div>
+              <div class="step-circle step-circle-checked">
+                <svg viewBox="0 0 37 37" fill="none">
+                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF"/>
+                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <span class="step-label">Master PDF</span>
+          </div>
+        </div>
+
+        <div class="scanning-timer-row">
+          <span>Time Elapsed - </span><span id="scanning-elapsed-time">00 : 00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= POP-UP DIV FOR BILL OF MATERIAL CATEGORY ================= -->
+  <div id="bom-category-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bom-modal-title">
+    <div class="bom-modal-container">
       <!-- Modal Header -->
-      <div class="import-modal-header">
-        <div class="import-title-group">
-          <h1 id="modal-import-heading" class="import-main-title">Import</h1>
-          <div class="import-doc-pill">
-            <span id="modal-doc-name">Select Document</span>
-            <img src="assets/import_popup/Import Icon.svg" alt="&rarr;" class="import-arrow-icon" />
-          </div>
-          <button id="import-select-all-btn" class="import-select-all-btn" type="button"
-            title="Select or Deselect all pages">Select All Pages</button>
+      <div class="bom-modal-header">
+        <div class="bom-modal-title-wrap">
+          <h2 id="bom-modal-title" class="bom-modal-title">Valve ( &#8904; )</h2>
+          <span id="bom-modal-count-badge" class="bom-modal-count-pill">0 Components</span>
         </div>
-        <button id="import-modal-close-btn" class="modal-close-x" aria-label="Close modal">&times;</button>
-      </div>
-
-      <!-- Modal Body: Page Thumbnails Grid (Full Width & Smoothly Scrollable) -->
-      <div class="import-modal-body">
-        <div class="thumbnails-grid-container">
-          <div id="thumbnails-grid" class="thumbnails-grid">
-            <!-- Dynamically populated sheet thumbnails -->
+        <div class="bom-modal-header-actions">
+          <div class="bom-modal-search-wrap">
+            <input type="text" id="bom-modal-search-input" placeholder="Search Tag / Diameter / #..." />
           </div>
+          <button id="bom-modal-export-btn" class="bom-modal-export-btn" title="Export this category table to CSV">
+            <span>Export CSV</span>
+          </button>
+          <button id="bom-modal-close-btn" class="modal-close-x" aria-label="Close modal">&times;</button>
         </div>
       </div>
 
-      <!-- Modal Footer -->
-      <div class="import-modal-footer">
-        <div class="import-upload-dropzone" id="import-upload-dropzone">
-          <input type="file" id="custom-file-input" accept=".pdf,image/*" class="hidden-file-input" />
-          <span class="upload-drop-text">Drag &amp; drop P&amp;ID drawing or <label for="custom-file-input"
-              class="upload-link-text">Browse file</label></span>
+      <!-- Modal Table Body (Columns matching Image 1) -->
+      <div class="bom-modal-body">
+        <div class="inst-table-header-row bom-popup-header-row">
+          <div class="col-num">#</div>
+          <div class="col-cat">Category</div>
+          <div class="col-diam">Diameter/Tag</div>
+          <div class="col-coords">Coordinates</div>
+          <div class="col-conf">Confidence</div>
         </div>
-
-        <div class="import-footer-right">
-          <label class="modal-yolo-check-wrapper" title="Enable or disable YOLO symbol detection model">
-            <input type="checkbox" id="import-yolo-toggle" checked />
-            <span>Enable YOLO GD&amp;T</span>
-          </label>
-          <div class="pages-selected-counter" id="pages-selected-badge">
-            <span id="selected-pages-count">1</span> page selected
-          </div>
-          <button id="import-finish-btn" class="finish-import-btn">Process / Finish</button>
+        <div id="bom-modal-table-body" class="inst-table-body bom-modal-table-body">
+          <!-- Dynamically populated rows with matching Image 1 columns -->
         </div>
       </div>
     </div>
