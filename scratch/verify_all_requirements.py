@@ -6,7 +6,7 @@ print("=" * 60)
 print("VERIFYING OPTIMES P&ID UI REQUIREMENTS")
 print("=" * 60)
 
-BASE_URL = "http://127.0.0.1:8008"
+BASE_URL = "http://127.0.0.1:7500"
 
 # 1. Verify static files and endpoints
 endpoints = [

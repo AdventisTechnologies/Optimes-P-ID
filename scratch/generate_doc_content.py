@@ -575,7 +575,7 @@ def build_section_10_stage_8_web_workbench(doc):
     
     add_body(
         doc,
-        "The frontend is a zero-dependency, ultra-fast ES6 Canvas 2D web application (`frontend/index.html` and bundled JS) running on FastAPI port 8008. Designed with a sleek dark glassmorphism aesthetic, it offers an interactive drafting workbench for inspection engineers."
+        "The frontend is a zero-dependency, ultra-fast ES6 Canvas 2D web application (`frontend/index.html` and bundled JS) running on FastAPI port 7500. Designed with a sleek dark glassmorphism aesthetic, it offers an interactive drafting workbench for inspection engineers."
     )
 
     add_heading_2(doc, "10.1 High-DPI Canvas 2D Engine with Hardware-Accelerated Pan/Zoom")
@@ -697,7 +697,7 @@ def build_section_12_layman_walkthrough(doc):
     add_heading_2(doc, "Step 1: The Engineer Opens the Drawing (10:00:00 AM)")
     add_body(
         doc,
-        "The engineer opens the browser at `http://127.0.0.1:8008`. They click 'Import Drawing' and select `Mam's_PID.pdf`. Within 0.2 seconds, the modal displays two preview cards: 'Sheet 1' and 'Sheet 2'. The engineer selects 'All Sheets' and clicks 'Run Pipeline'."
+        "The engineer opens the browser at `http://127.0.0.1:7500`. They click 'Import Drawing' and select `Mam's_PID.pdf`. Within 0.2 seconds, the modal displays two preview cards: 'Sheet 1' and 'Sheet 2'. The engineer selects 'All Sheets' and clicks 'Run Pipeline'."
     )
 
     add_heading_2(doc, "Step 2: The Digital Scanners Work in the Background (10:00:02 AM)")

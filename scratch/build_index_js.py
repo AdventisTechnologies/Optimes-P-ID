@@ -25,7 +25,7 @@ js_code = r'''(function () {
 })();
 
 // Base API URL
-var e = window.location.port === "8008" ? "" : "http://127.0.0.1:8008";
+var e = window.location.port === "7500" ? "" : "http://127.0.0.1:7500";
 
 // Global State
 var t = {

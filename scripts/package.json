@@ -1,0 +1,21 @@
+{
+  "name": "scripts",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "setup": "node setup_two_collection_workflow.js",
+    "setup:audit": "node setup_two_collection_workflow.js",
+    "setup:legacy": "node setup_pid_workflows_mongoose.js",
+    "test:transitions": "node test_workflow_transitions.js",
+    "verify": "node -e \"const mongoose = require('mongoose'); const { getMongoConfig } = require('./envConfig'); (async () => { const { mongoUri, dbName } = getMongoConfig(); const conn = await mongoose.createConnection(mongoUri).asPromise(); const docs = await conn.collection('documents').countDocuments(); const logs = await conn.collection('audit_logs').countDocuments(); const wfs = await conn.collection('pid_workflows').countDocuments(); console.log('✓ [' + dbName + '] -> documents:', docs, '| audit_logs:', logs, '| pid_workflows:', wfs); await conn.close(); process.exit(0); })();\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "mongodb": "^7.9.1",
+    "mongoose": "^9.13.0"
+  }
+}

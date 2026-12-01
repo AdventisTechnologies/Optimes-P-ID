@@ -91,7 +91,7 @@ flowchart TD
 #### Stream B: Pre-Trained P&ID YOLO Model (`yolo_detector.py`, `models/best.pt`, `models/last.pt`)
 * **Original Document Ingestion:** Directly ingests the **Master Original Document Image** (`original_img` / `gray_img`) rather than isolated branch images, preserving full structural context, spatial relationships, and equipment outlines.
 * **Multi-Tile High-Resolution Inference:** On large sheets ($>1280\text{ px}$), it slices the original image into $1024\times 1024$ patches with 128 px overlap.
-* **Ensemble Weights:** Leverages both fine-tuned weights (`last.pt` and `best.pt`) with spatial Non-Maximum Suppression (`iou_thresh=0.40`), ensuring zero duplicates while retaining the highest confidence detection.
+* **Ensemble Weights:** Uses both configured weights (`last.pt` and `best.pt`) with spatial Non-Maximum Suppression (`iou_thresh=0.40`) to reduce overlapping detections. This heuristic cannot guarantee zero duplicates or zero missed detections.
 * **Multi-Tile High-Resolution Inference:** On large sheets ($>1280\text{ px}$), it slices the image into $1024\times 1024$ patches with 128 px overlap.
 * **Supported P&ID Classes:**
   1. `tank` $\rightarrow$ `EQUIPMENT`

@@ -2,7 +2,7 @@ import urllib.request
 import urllib.parse
 import json
 
-base = "http://localhost:8008"
+base = "http://localhost:7500"
 
 tests = [
     # Core

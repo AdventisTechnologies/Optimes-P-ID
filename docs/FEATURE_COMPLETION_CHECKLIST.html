@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OptiMES P&ID — Feature Completion Checklist (For Nithya Mam)</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-600: #475569;
+      --gray-700: #334155;
+      --gray-800: #1e293b;
+      --gray-900: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f8fafc;
+      color: var(--gray-800);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      padding: 36px 48px;
+    }
+
+    header {
+      border-bottom: 2px solid var(--gray-200);
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+    }
+
+    .header-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      background: #eff6ff;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 9999px;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 10px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      background: var(--gray-50);
+      padding: 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-top: 16px;
+    }
+
+    .meta-item strong {
+      color: var(--gray-700);
+    }
+
+    .instructions-box {
+      background: #f0fdf4;
+      border: 1px solid var(--success-border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 28px;
+    }
+
+    .instructions-box h3 {
+      color: #166534;
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .instructions-box p {
+      font-size: 13.5px;
+      color: #14532d;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 24px;
+      background: var(--gray-100);
+      padding: 14px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-pill span {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .stat-approved span { background: #dcfce7; color: #15803d; }
+    .stat-rejected span { background: #fee2e2; color: #b91c1c; }
+    .stat-pending span { background: #fef3c7; color: #b45309; }
+
+    .feature-card {
+      background: #ffffff;
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 22px;
+      margin-bottom: 22px;
+      transition: all 0.2s ease;
+    }
+
+    .feature-card.state-approved {
+      border-color: var(--success-border);
+      box-shadow: 0 0 0 1px var(--success);
+      background: #fafdfb;
+    }
+
+    .feature-card.state-rejected {
+      border-color: var(--danger-border);
+      box-shadow: 0 0 0 1px var(--danger);
+      background: #fdfafa;
+    }
+
+    .feature-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .feature-title-wrap {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .feature-num {
+      display: inline-block;
+      width: 26px;
+      height: 26px;
+      background: var(--gray-200);
+      color: var(--gray-800);
+      text-align: center;
+      line-height: 26px;
+      font-weight: 700;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-right: 8px;
+    }
+
+    .feature-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gray-900);
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .feature-desc {
+      font-size: 13.5px;
+      color: var(--gray-600);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .feature-mapping {
+      margin-top: 8px;
+      font-size: 12px;
+      background: var(--gray-50);
+      padding: 6px 10px;
+      border-radius: 6px;
+      color: var(--gray-700);
+      border-left: 3px solid var(--primary);
+    }
+
+    /* Decision Toggle Buttons */
+    .decision-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-decision {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--gray-300);
+      background: #ffffff;
+      color: var(--gray-700);
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-decision:hover {
+      background: var(--gray-100);
+    }
+
+    .btn-tick.active {
+      background: var(--success);
+      color: #ffffff;
+      border-color: var(--success);
+    }
+
+    .btn-cross.active {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
+
+    .recommendation-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--gray-200);
+    }
+
+    .recommendation-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-700);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    textarea.recom-box {
+      width: 100%;
+      min-height: 60px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      border: 1px solid var(--gray-300);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--gray-900);
+      outline: none;
+      resize: vertical;
+      transition: border 0.15s ease;
+    }
+
+    textarea.recom-box:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    /* Additional Features Section */
+    .new-features-section {
+      margin-top: 40px;
+      padding: 28px;
+      background: #f8fafc;
+      border: 2px dashed var(--gray-300);
+      border-radius: 12px;
+    }
+
+    .new-features-section h2 {
+      font-size: 20px;
+      color: var(--gray-900);
+      margin-bottom: 8px;
+    }
+
+    .new-features-section p {
+      font-size: 14px;
+      color: var(--gray-600);
+      margin-bottom: 20px;
+    }
+
+    .new-feature-card {
+      background: #ffffff;
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 16px;
+      position: relative;
+    }
+
+    .new-feature-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 768px) {
+      .new-feature-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gray-600);
+      margin-bottom: 4px;
+    }
+
+    .input-group input, .input-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--gray-300);
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+
+    .btn-add-feature {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-add-feature:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-remove-feature {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Actions Bar */
+    .actions-bar {
+      margin-top: 36px;
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      border-top: 2px solid var(--gray-200);
+      padding-top: 24px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action {
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-save {
+      background: var(--success);
+      color: #ffffff;
+    }
+    .btn-save:hover { background: #15803d; }
+
+    .btn-print {
+      background: var(--gray-700);
+      color: #ffffff;
+    }
+    .btn-print:hover { background: var(--gray-800); }
+
+    .btn-export {
+      background: #4f46e5;
+      color: #ffffff;
+    }
+    .btn-export:hover { background: #4338ca; }
+
+    .save-alert {
+      display: none;
+      padding: 10px 16px;
+      background: #dcfce7;
+      color: #166534;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 12px;
+      text-align: right;
+    }
+
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .container { box-shadow: none; padding: 12px; max-width: 100%; }
+      .actions-bar, .btn-add-feature, .btn-remove-feature { display: none !important; }
+      .feature-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-badge">OptiMES P&ID Verification Suite</div>
+    <h1>Feature Completion & Verification Checklist</h1>
+    <p style="color: var(--gray-600); font-size: 14.5px;">Interactive evaluation document designed for Nithya Mam to assess feature completion, provide recommendations, and request additional features.</p>
+    
+    <div class="meta-grid">
+      <div class="meta-item"><strong>Evaluator:</strong> Nithya Mam</div>
+      <div class="meta-item"><strong>Project:</strong> OptiMES P&ID Automation</div>
+      <div class="meta-item"><strong>Date:</strong> 2026-11-20</div>
+      <div class="meta-item"><strong>Total Features:</strong> 13 Core Items</div>
+    </div>
+  </header>
+
+  <div class="instructions-box">
+    <h3>💡 How to Use This Checklist</h3>
+    <p>
+      1. Click <strong>✔ Completed</strong> to approve a feature or <strong>✖ Incomplete</strong> if adjustments are needed.<br>
+      2. Type your specific advice or feedback directly into the <strong>Mam's Recommendations</strong> text box for that feature.<br>
+      3. Scroll down to <strong>"Additional Features Requested by Nithya Mam"</strong> to suggest new features for future implementation.<br>
+      4. Click <strong>"💾 Save Review"</strong> or <strong>"📥 Download Feedback"</strong> at the bottom. Your responses are also automatically saved in your browser!
+    </p>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-pill stat-approved">Approved (✔): <span id="stat-count-approved">0</span></div>
+    <div class="stat-pill stat-rejected">Needs Rework (✖): <span id="stat-count-rejected">0</span></div>
+    <div class="stat-pill stat-pending">Pending Review: <span id="stat-count-pending">13</span></div>
+    <div style="font-size: 12.5px; color: var(--gray-600);">Auto-save: <span id="auto-save-status" style="color: var(--success); font-weight: bold;">Ready</span></div>
+  </div>
+
+  <!-- Features Container -->
+  <div id="features-list"></div>
+
+  <!-- Additional Features Wanted Section -->
+  <div class="new-features-section">
+    <h2>📝 Additional Features Requested by Nithya Mam</h2>
+    <p>Add any other features, workflows, or specialized modules you want included in this project.</p>
+    
+    <div id="additional-features-container"></div>
+    
+    <button class="btn-add-feature" onclick="addNewFeatureCard()">+ Add Another Feature</button>
+  </div>
+
+  <!-- General Remarks Section -->
+  <div style="margin-top: 28px; background: #ffffff; border: 1px solid var(--gray-200); border-radius: 8px; padding: 20px;">
+    <h3 style="font-size: 16px; margin-bottom: 8px;">🎯 Overall Evaluation & Final Sign-Off Remarks</h3>
+    <textarea id="overall-remarks" class="recom-box" style="min-height: 80px;" placeholder="Mam's overall evaluation, executive feedback, or milestone sign-off remarks..."></textarea>
+  </div>
+
+  <!-- Bottom Action Buttons -->
+  <div class="actions-bar">
+    <button class="btn-action btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    <button class="btn-action btn-export" onclick="exportFeedbackMarkdown()">📥 Export as Markdown / Report</button>
+    <button class="btn-action btn-save" onclick="saveToLocalStorage(true)">💾 Save Review</button>
+  </div>
+  <div id="save-alert" class="save-alert">✅ Review data saved successfully!</div>
+</div>
+
+<script>
+const FEATURES_DATA = [
+  {
+    id: 1,
+    name: "Login Page (Role-Based Access)",
+    scope: "Dedicated authentication portal for Originator, Reviewer, and Manager roles. Integrated with MongoDB (OptiMES40.Employee_details), supporting credential verification, password visibility toggle, role validation, and auto-redirection.",
+    mapping: "Frontend: #view-login, role-auth.js | Backend: POST /api/auth/login | DB: OptiMES40.Employee_details"
+  },
+  {
+    id: 2,
+    name: "Search Bar (P&ID PDF & Element Search)",
+    scope: "Dual search capability: (1) Document menu search bar (#doc-menu-search-input) to quickly locate P&ID PDFs; (2) Global canvas search (#global-search-input) with live visual bounding-box highlighting and match counter.",
+    mapping: "Frontend: #doc-menu-search-input, #global-search-input | Backend: POST /api/search-and-highlight"
+  },
+  {
+    id: 3,
+    name: "Bill of Material (Fused Pair)",
+    scope: "Pairs physical valve symbols detected by YOLO with nearby alphanumeric valve tags recognized by OCR into authoritative BOM lines. Strictly excludes motors, instruments, and equipment. Capped at min(YOLO Valves, OCR Valve Tags).",
+    mapping: "Core: pid_association.py, ballooning_engine.py | UI: BOM Modal #bom-modal-overlay"
+  },
+  {
+    id: 4,
+    name: "Database BOM Storage (YOLO, OCR, Tagged Together, Unmapped)",
+    scope: "Synchronous persistence to MongoDB across Optimes_p&id.Bill_of_material and OptiMES40.optimes_pid_bom. Formatted into 4 strict sections: extracted_by_yolo, extracted_by_ocr, tagged_together, and unmapped_elements with complete workflow metadata.",
+    mapping: "Engine: scripts/store_bom_mongodb.py, mongo_client.py | Endpoints: POST /api/pid/bom/store-mongo/{doc_id}"
+  },
+  {
+    id: 5,
+    name: "Import Section (Originator Full Access & Details Form)",
+    scope: "Exclusive upload portal gated to Originator role. 5-step modal requiring Originator, Reviewer, and Manager names, Document ID, Title, Plant, Revision, Sheet numbers, and supporting document uploads.",
+    mapping: "Frontend: #import-modal-overlay | Backend: POST /api/import/inspect, POST /api/upload"
+  },
+  {
+    id: 6,
+    name: "PDF Name Suggestion in Import Section (MongoDB Lookup)",
+    scope: "Real-time autocomplete dropdown querying existing P&ID drawings and revisions from MongoDB as the user types, alerting the Originator if the document ID or revision is already stored.",
+    mapping: "Endpoints: GET /api/documents/mongo-suggestions, GET /api/documents/mongo-check"
+  },
+  {
+    id: 7,
+    name: "Employee Database (MongoDB)",
+    scope: "Centralized employee database at OptiMES40.Employee_details containing employee_id, employee_name, designation, department, email_id, hashed/stored password, role, and active status, indexed for fast query lookups.",
+    mapping: "DB: OptiMES40.Employee_details | Scripts: scripts/seed_employee_details.py | Connector: mongo_client.py"
+  },
+  {
+    id: 8,
+    name: "CSV Format Modification (Customized BOM CSV Export)",
+    scope: "Standardized 10-column fused pair CSV export format: Document ID, Sheet, YOLO BALLOWN NO, OCR BALLOWN NO, YOLO EXTRATED, OCR EXTRATED, YOLO LOCATION, OCR LOCATION, Confidence YOLO, CONFIDENT OCR.",
+    mapping: "Endpoints: GET /api/export/{doc_id}/fused/csv | Verified by: scripts/test_fused_csv_format.py"
+  },
+  {
+    id: 9,
+    name: "Home Screen / Dashboard (Originator, Reviewer, Manager)",
+    scope: "Role-specific dashboard navigation and capability gating: Originator can import and edit mappings; Reviewer can inspect and review discrepancies; Manager holds final approval and export authorization.",
+    mapping: "Frontend: role-auth.js, role-auth.css | Top Nav Profile Pill & Gated Actions"
+  },
+  {
+    id: 10,
+    name: "Validation Checker",
+    scope: "Engineering rule engine comparing extracted BOM items against design standards or reference equipment lists, flagging discrepancies, missing tags, duplicates, and out-of-spec dimensions with CSV export.",
+    mapping: "Engine: scripts/bom_validator_engine.py | Endpoints: POST /api/validator/compare"
+  },
+  {
+    id: 11,
+    name: "Revision Checker",
+    scope: "Automated drawing comparison engine identifying delta changes between two P&ID revisions, categorizing components into Added (green), Removed (red), Modified (yellow), and Unchanged.",
+    mapping: "Engine: scripts/revision_checker_engine.py | Endpoints: POST /api/revision/compare"
+  },
+  {
+    id: 12,
+    name: "Submit Button (Multi-Stage Approval Workflow)",
+    scope: "Sequential workflow: Originator -> Reviewer -> Manager. Originator submit auto-saves the latest edited BOM into MongoDB and notifies Reviewer. Manager issues final sign-off and locks document.",
+    mapping: "Endpoints: POST /api/document/{doc_id}/submit_to_reviewer, /submit_to_manager, /approve"
+  },
+  {
+    id: 13,
+    name: "Export Format",
+    scope: "Comprehensive export suite supporting Fused Pairs CSV, Complete BOM CSV, Categorized BOM JSON, Instrumentation List CSV, Hierarchical DB export, and Full Project ZIP bundle.",
+    mapping: "Endpoints: /api/export/{doc_id}/fused/csv, /bom/json, /all/zip, /api/db/export/hierarchical"
+  }
+];
+
+let state = {
+  reviews: {}, // featureId: { status: 'approved'|'rejected'|null, recommendation: '' }
+  additionalFeatures: [],
+  overallRemarks: ''
+};
+
+function init() {
+  loadFromLocalStorage();
+  renderFeatures();
+  renderAdditionalFeatures();
+  updateStats();
+}
+
+function renderFeatures() {
+  const container = document.getElementById("features-list");
+  container.innerHTML = "";
+
+  FEATURES_DATA.forEach(feat => {
+    const rev = state.reviews[feat.id] || { status: null, recommendation: "" };
+    
+    const card = document.createElement("div");
+    card.className = `feature-card ${rev.status === 'approved' ? 'state-approved' : rev.status === 'rejected' ? 'state-rejected' : ''}`;
+    card.id = `feature-card-${feat.id}`;
+
+    card.innerHTML = `
+      <div class="feature-header">
+        <div class="feature-title-wrap">
+          <span class="feature-num">${feat.id}</span>
+          <div class="feature-title">${feat.name}</div>
+          <div class="feature-desc">${feat.scope}</div>
+          <div class="feature-mapping"><strong>Codebase Mapping:</strong> ${feat.mapping}</div>
+        </div>
+        <div class="decision-group">
+          <button class="btn-decision btn-tick ${rev.status === 'approved' ? 'active' : ''}" onclick="setDecision(${feat.id}, 'approved')">
+            ✔ Completed
+          </button>
+          <button class="btn-decision btn-cross ${rev.status === 'rejected' ? 'active' : ''}" onclick="setDecision(${feat.id}, 'rejected')">
+            ✖ Incomplete
+          </button>
+        </div>
+      </div>
+      <div class="recommendation-section">
+        <div class="recommendation-label">
+          <span>Mam's Recommendations & Notes:</span>
+          <span style="font-size: 11px; color: var(--gray-600);">Auto-saved</span>
+        </div>
+        <textarea class="recom-box" id="recom-${feat.id}" placeholder="Enter specific recommendations, modifications, or feedback for Feature ${feat.id}..." oninput="updateRecommendation(${feat.id}, this.value)">${rev.recommendation || ''}</textarea>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function setDecision(featureId, decision) {
+  if (!state.reviews[featureId]) {
+    state.reviews[featureId] = { status: null, recommendation: "" };
+  }
+  // Toggle if clicked again
+  if (state.reviews[featureId].status === decision) {
+    state.reviews[featureId].status = null;
+  } else {
+    state.reviews[featureId].status = decision;
+  }
+  
+  saveToLocalStorage(false);
+  renderFeatures();
+  updateStats();
+}
+
+function updateRecommendation(featureId, text) {
+  if (!state.reviews[featureId]) {
+    state.reviews[featureId] = { status: null, recommendation: "" };
+  }
+  state.reviews[featureId].recommendation = text;
+  saveToLocalStorage(false);
+}
+
+function updateStats() {
+  let approved = 0;
+  let rejected = 0;
+  let pending = 0;
+
+  FEATURES_DATA.forEach(f => {
+    const rev = state.reviews[f.id];
+    if (rev && rev.status === 'approved') approved++;
+    else if (rev && rev.status === 'rejected') rejected++;
+    else pending++;
+  });
+
+  document.getElementById("stat-count-approved").innerText = approved;
+  document.getElementById("stat-count-rejected").innerText = rejected;
+  document.getElementById("stat-count-pending").innerText = pending;
+}
+
+// Additional Features Management
+function renderAdditionalFeatures() {
+  const container = document.getElementById("additional-features-container");
+  container.innerHTML = "";
+
+  if (state.additionalFeatures.length === 0) {
+    container.innerHTML = `<p style="font-size: 13.5px; color: var(--gray-600); font-style: italic; margin-bottom: 14px;">No additional features requested yet. Click "+ Add Another Feature" below to request a new feature.</p>`;
+    return;
+  }
+
+  state.additionalFeatures.forEach((feat, index) => {
+    const card = document.createElement("div");
+    card.className = "new-feature-card";
+    card.innerHTML = `
+      <button class="btn-remove-feature" title="Remove Feature" onclick="removeAdditionalFeature(${index})">&times;</button>
+      <div class="new-feature-grid">
+        <div class="input-group">
+          <label>Feature Title</label>
+          <input type="text" value="${feat.title || ''}" placeholder="e.g. Automated PDF OCR Tag Batch Re-index" oninput="updateAdditionalFeature(${index}, 'title', this.value)" />
+        </div>
+        <div class="input-group">
+          <label>Target Role</label>
+          <select onchange="updateAdditionalFeature(${index}, 'role', this.value)">
+            <option value="All Roles" ${feat.role === 'All Roles' ? 'selected' : ''}>All Roles</option>
+            <option value="Originator" ${feat.role === 'Originator' ? 'selected' : ''}>Originator</option>
+            <option value="Reviewer" ${feat.role === 'Reviewer' ? 'selected' : ''}>Reviewer</option>
+            <option value="Manager" ${feat.role === 'Manager' ? 'selected' : ''}>Manager</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Priority</label>
+          <select onchange="updateAdditionalFeature(${index}, 'priority', this.value)">
+            <option value="High (Immediate)" ${feat.priority === 'High (Immediate)' ? 'selected' : ''}>High (Immediate)</option>
+            <option value="Medium (Next Sprint)" ${feat.priority === 'Medium (Next Sprint)' ? 'selected' : ''}>Medium (Next Sprint)</option>
+            <option value="Low (Nice to Have)" ${feat.priority === 'Low (Nice to Have)' ? 'selected' : ''}>Low (Nice to Have)</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Description & Expected Functionality</label>
+        <textarea class="recom-box" style="min-height: 50px;" placeholder="Describe what this feature should do and how engineers will use it..." oninput="updateAdditionalFeature(${index}, 'desc', this.value)">${feat.desc || ''}</textarea>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function addNewFeatureCard() {
+  state.additionalFeatures.push({
+    title: "",
+    role: "All Roles",
+    priority: "High (Immediate)",
+    desc: ""
+  });
+  saveToLocalStorage(false);
+  renderAdditionalFeatures();
+}
+
+function removeAdditionalFeature(index) {
+  state.additionalFeatures.splice(index, 1);
+  saveToLocalStorage(false);
+  renderAdditionalFeatures();
+}
+
+function updateAdditionalFeature(index, field, value) {
+  if (state.additionalFeatures[index]) {
+    state.additionalFeatures[index][field] = value;
+    saveToLocalStorage(false);
+  }
+}
+
+// Local Storage Persistence
+function saveToLocalStorage(showAlert = false) {
+  const remarksElem = document.getElementById("overall-remarks");
+  if (remarksElem) {
+    state.overallRemarks = remarksElem.value;
+  }
+  localStorage.setItem("optimes_mam_checklist", JSON.stringify(state));
+  
+  const statusElem = document.getElementById("auto-save-status");
+  if (statusElem) {
+    statusElem.innerText = "Saved (" + new Date().toLocaleTimeString() + ")";
+  }
+
+  if (showAlert) {
+    const alertBox = document.getElementById("save-alert");
+    alertBox.style.display = "block";
+    setTimeout(() => { alertBox.style.display = "none"; }, 3000);
+  }
+}
+
+function loadFromLocalStorage() {
+  const data = localStorage.getItem("optimes_mam_checklist");
+  if (data) {
+    try {
+      state = JSON.parse(data);
+      if (!state.reviews) state.reviews = {};
+      if (!state.additionalFeatures) state.additionalFeatures = [];
+      const remarksElem = document.getElementById("overall-remarks");
+      if (remarksElem && state.overallRemarks) {
+        remarksElem.value = state.overallRemarks;
+      }
+    } catch(e) {
+      console.error("Could not parse saved checklist data", e);
+    }
+  }
+}
+
+// Export Summary as Markdown
+function exportFeedbackMarkdown() {
+  saveToLocalStorage(false);
+  let md = `# OptiMES P&ID — Feature Evaluation Report by Nithya Mam\n\n`;
+  md += `**Date:** ${new Date().toISOString().split('T')[0]}\n`;
+  md += `**Evaluator:** Nithya Mam\n\n`;
+  md += `## 1. Feature Verification Summary\n\n`;
+  md += `| # | Feature Name | Status | Mam's Recommendations |\n`;
+  md += `|---|--------------|:------:|-----------------------|\n`;
+
+  FEATURES_DATA.forEach(f => {
+    const rev = state.reviews[f.id] || {};
+    const statusText = rev.status === 'approved' ? '✔ Approved' : rev.status === 'rejected' ? '✖ Incomplete' : 'Pending';
+    const cleanRecom = (rev.recommendation || '').replace(/[\r\n]+/g, ' ');
+    md += `| ${f.id} | ${f.name} | ${statusText} | ${cleanRecom || 'None'} |\n`;
+  });
+
+  md += `\n## 2. Additional Features Requested by Mam\n\n`;
+  if (state.additionalFeatures.length === 0) {
+    md += `*No additional features requested.*\n\n`;
+  } else {
+    state.additionalFeatures.forEach((af, idx) => {
+      md += `### ${idx + 1}. ${af.title || 'Untitled Feature'}\n`;
+      md += `- **Role:** ${af.role}\n`;
+      md += `- **Priority:** ${af.priority}\n`;
+      md += `- **Description:** ${af.desc || 'None'}\n\n`;
+    });
+  }
+
+  md += `## 3. Executive Remarks\n\n`;
+  md += `${state.overallRemarks || 'None'}\n`;
+
+  const blob = new Blob([md], { type: 'text/markdown' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Nithya_Mam_OptiMES_Feature_Review_${new Date().toISOString().split('T')[0]}.md`;
+  a.click();
+}
+
+window.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import urllib.request, json
 
-url = "http://localhost:8008/api/pid/association/Mam%27s_PID?page=1&max_distance=350&filter_mode=standard"
+url = "http://localhost:7500/api/pid/association/Mam%27s_PID?page=1&max_distance=350&filter_mode=standard"
 with urllib.request.urlopen(url) as response:
     data = json.loads(response.read().decode())
 

@@ -123,7 +123,7 @@ class EngineeringParser:
         return s.strip()
 
     @classmethod
-    def parse_characteristic(cls, raw_text: str) -> Dict[str, Any]:
+    def _parse_characteristic_core(cls, raw_text: str) -> Dict[str, Any]:
         """
         Parses a normalized text string into an engineering inspection characteristic.
         Extracts dimension type, nominal value, tolerances, limits, fit classes, threads, and GD&T.
@@ -173,115 +173,129 @@ class EngineeringParser:
             cleaned_inner = cleaned_inner[qty_match.end():].strip()
 
         # -------------------------------------------------------------
-        # 3. P&ID Tag and ISA 5.1 Classification (Valves, Instruments, Motors/Equipment, Lines)
+        # 3. P&ID tag classification using the configured project taxonomy.
         # -------------------------------------------------------------
         try:
-            from pid_association import parse_functional_tag
+            from pid_association import parse_functional_tag, is_drawing_note_text
+
+            # If it's a multi-word sentence or drawing instruction, immediately treat as drawing note
+            if is_drawing_note_text(cleaned_inner):
+                result["type"] = "NOTE"
+                result["sub_type"] = "DRAWING_NOTE"
+                result["notes"] = cleaned_inner
+                return result
+
             tag_data = parse_functional_tag(cleaned_inner)
             if tag_data:
-                result["type"] = tag_data["category"]
+                category = tag_data["category"]
+                if category == "VALVE":
+                    result["type"] = "VALVE_TAG"
+                elif category == "INSTRUMENT":
+                    result["type"] = "INSTRUMENT_TAG"
+                elif category in ["EQUIPMENT", "MOTOR"]:
+                    result["type"] = "EQUIPMENT_TAG"
+                elif category == "LINE":
+                    result["type"] = "LINE"
+                else:
+                    result["type"] = category
                 result["sub_type"] = tag_data.get("sub_type", tag_data["category"])
                 result["notes"] = f"{tag_data['canonical_name']} ({tag_data.get('isa_code', '')})"
+                result["isa_code"] = tag_data.get("isa_code")
+                result["canonical_name"] = tag_data.get("canonical_name")
                 return result
         except Exception:
             pass
 
         # -------------------------------------------------------------
-        # 4. Keyword-based P&ID Classification
+        # 4. Strict Standalone Component Titles (Only when exact isolated phrase)
         # -------------------------------------------------------------
-        upper_text = cleaned_inner.upper()
+        upper_text = cleaned_inner.upper().strip()
 
-        # Valve Types:
-        if re.search(r'\b(BALL\s*VALVE|BAV|BV)\b', upper_text):
-            result["type"] = "VALVE"
-            result["sub_type"] = "BALL_VALVE"
-            result["notes"] = "Ball Valve"
-            return result
-        if re.search(r'\b(CHECK\s*VALVE|NON-RETURN|NRV|CKV)\b', upper_text):
-            result["type"] = "VALVE"
-            result["sub_type"] = "CHECK_VALVE"
-            result["notes"] = "Check Valve"
-            return result
-        if re.search(r'\b(CONTROL\s*VALVE|FCV|PCV|TCV|LCV|CV)\b', upper_text):
-            result["type"] = "VALVE"
-            result["sub_type"] = "CONTROL_VALVE"
-            result["notes"] = "Control Valve"
-            return result
-        if re.search(r'\b(SAFETY\s*VALVE|RELIEF\s*VALVE|PSV|PRV)\b', upper_text):
-            result["type"] = "VALVE"
-            result["sub_type"] = "RELIEF_VALVE"
-            result["notes"] = "Pressure Relief / Safety Valve"
-            return result
-        if re.search(r'\b(GATE\s*VALVE|GAV)\b', upper_text):
-            result["type"] = "VALVE"
-            result["sub_type"] = "GATE_VALVE"
-            result["notes"] = "Gate Valve"
-            return result
-        if re.search(r'\b(GLOBE\s*VALVE|GLV)\b', upper_text):
-            result["type"] = "VALVE"
-            result["sub_type"] = "GLOBE_VALVE"
-            result["notes"] = "Globe Valve"
-            return result
-        if re.search(r'\b(BUTTERFLY\s*VALVE|BFV)\b', upper_text):
-            result["type"] = "VALVE"
-            result["sub_type"] = "BUTTERFLY_VALVE"
-            result["notes"] = "Butterfly Valve"
-            return result
-        if re.search(r'\b(MOTOR\s*VALVE|SOLENOID|MOV|SOV)\b', upper_text):
-            result["type"] = "VALVE"
-            result["sub_type"] = "MOTOR_VALVE"
-            result["notes"] = "Motor / Solenoid Valve"
-            return result
-        if "VALVE" in upper_text:
-            result["type"] = "VALVE"
-            result["sub_type"] = "VALVE"
-            result["notes"] = "Process Valve"
+        exact_headers = {
+            "BALL VALVE": ("VALVE", "BALL_VALVE"),
+            "GATE VALVE": ("VALVE", "GATE_VALVE"),
+            "GLOBE VALVE": ("VALVE", "GLOBE_VALVE"),
+            "CHECK VALVE": ("VALVE", "CHECK_VALVE"),
+            "NON-RETURN VALVE": ("VALVE", "CHECK_VALVE"),
+            "BUTTERFLY VALVE": ("VALVE", "BUTTERFLY_VALVE"),
+            "CONTROL VALVE": ("VALVE", "CONTROL_VALVE"),
+            "RELIEF VALVE": ("VALVE", "RELIEF_VALVE"),
+            "SAFETY VALVE": ("VALVE", "RELIEF_VALVE"),
+            "PRESSURE SAFETY VALVE": ("VALVE", "RELIEF_VALVE"),
+            "PRESSURE RELIEF VALVE": ("VALVE", "RELIEF_VALVE"),
+            "NEEDLE VALVE": ("VALVE", "NEEDLE_VALVE"),
+            "DIAPHRAGM VALVE": ("VALVE", "DIAPHRAGM_VALVE"),
+            "KNIFE GATE VALVE": ("VALVE", "KNIFE_GATE_VALVE"),
+            "PINCH VALVE": ("VALVE", "PINCH_VALVE"),
+            "THREE-WAY VALVE": ("VALVE", "MULTIWAY_VALVE"),
+            "FOUR-WAY VALVE": ("VALVE", "MULTIWAY_VALVE"),
+            "SOLENOID VALVE": ("VALVE", "MOTOR_VALVE"),
+            "MOTOR OPERATED VALVE": ("VALVE", "MOTOR_VALVE"),
+            "SHUTDOWN VALVE": ("VALVE", "CONTROL_VALVE"),
+            "CENTRIFUGAL PUMP": ("EQUIPMENT", "PUMP"),
+            "STORAGE TANK": ("EQUIPMENT", "TANK"),
+            "HEAT EXCHANGER": ("EQUIPMENT", "HEAT_EXCHANGER"),
+            "PRESSURE VESSEL": ("EQUIPMENT", "VESSEL"),
+            "AIR COMPRESSOR": ("EQUIPMENT", "COMPRESSOR"),
+        }
+        if upper_text in exact_headers:
+            cat, sub = exact_headers[upper_text]
+            result["type"] = cat
+            result["sub_type"] = sub
+            result["notes"] = upper_text.title()
             return result
 
-        # Instruments:
-        if re.search(r'\b(TRANSMITTER|INDICATOR|GAUGE|SWITCH|SENSOR|ORIFICE|ROTAMETER|PIT|TIT|FIT|LIT|AIT|PT|TT|FT|LT|PI|TI|FI|LI|PG|TG|PSH|PSL|TSH|LSH|LSL|RO)\b', upper_text):
-            result["type"] = "INSTRUMENT"
-            result["sub_type"] = "INSTRUMENT"
-            result["notes"] = "P&ID Instrument / Transmitter"
-            return result
-
-        # Motors & Equipment:
-        if re.search(r'\b(MOTOR|DRIVE|AGITATOR)\b', upper_text):
-            result["type"] = "MOTOR"
-            result["sub_type"] = "MOTOR"
-            result["notes"] = "Electric Motor / Drive"
-            return result
-        if re.search(r'\b(PUMP|PMP|CENTRIFUGAL)\b', upper_text):
-            result["type"] = "EQUIPMENT"
-            result["sub_type"] = "PUMP"
-            result["notes"] = "Process Pump"
-            return result
-        if re.search(r'\b(TANK|VESSEL|TK)\b', upper_text):
-            result["type"] = "EQUIPMENT"
-            result["sub_type"] = "TANK"
-            result["notes"] = "Process Vessel / Tank"
-            return result
-        if re.search(r'\b(COMPRESSOR|BLOWER|CMP|BLW)\b', upper_text):
-            result["type"] = "EQUIPMENT"
-            result["sub_type"] = "COMPRESSOR"
-            result["notes"] = "Compressor / Blower"
-            return result
-        if re.search(r'\b(HEAT\s*EXCHANGER|HEX)\b', upper_text):
-            result["type"] = "EQUIPMENT"
-            result["sub_type"] = "HEAT_EXCHANGER"
-            result["notes"] = "Heat Exchanger"
-            return result
-
-        # Lines / Piping Specifications:
-        if re.search(r'\b(?:\d+(?:/\d+)?[\"\']\s*(?:-[A-Z0-9]+|SCH|CS|SS|UPVC|PVC|HDPE)?|DN\d+)\b', upper_text):
+        # Lines / Piping Specifications (e.g. 3"-PG-A01-1002-H2", 50NB CS, 80DN)
+        if re.search(r'\b(?:\d+(?:/\d+)?[\"\']\s*-[A-Z0-9]+-[A-Z0-9]+|DN\d+|NB\d+|\d+NB|\d+DN)\b', upper_text):
             result["type"] = "LINE"
             result["sub_type"] = "PIPE_LINE"
             result["notes"] = cleaned_inner
             return result
 
+        # Standard P&ID Valve & Instrument Tag Fallback Patterns (never misclassify as NOTE)
+        valve_codes = (
+            r"3WV|4WV|AGV|BAV|BDV|BFV|BV|CKV|CV|DBV|DV|ESV|FCV|FV|GAV|GLV|GOV|GV|HCV|HV|"
+            r"KGV|LCV|LV|MOV|NRV|NV|PCV|PDCV|PDV|PIN|PLV|PRV|PSE|PSV|PV|PVRV|RD|ROV|SCV|"
+            r"SDV|SOV|TCV|TSV|TV|VC|VRV|XV"
+        )
+        inst_codes = (
+            r"AC|AI|AIC|AIT|AT|FA|FAH|FAL|FC|FDT|FE|FI|FIC|FIT|FQ|FQI|FQIT|FR|FRC|FSH|FSL|FT|"
+            r"I/P|LA|LAH|LAL|LC|LDT|LG|LI|LIC|LIT|LR|LRC|LSH|LSHH|LSL|LSLL|LT|"
+            r"P/I|PAH|PAL|PC|PDI|PDIC|PDIT|PDT|PG|PI|PIC|PIT|PR|PRC|PSH|PSHH|PSL|PSLL|PT|"
+            r"SDY|SIT|ST|TA|TAH|TAL|TC|TDT|TE|TG|TI|TIC|TIT|TR|TRC|TSH|TSHH|TSL|TT|TY|USD|"
+            r"VIT|VSHH|VT|WIT|WT|ZI|ZIC|ZIO|ZIT|ZSC|ZSO|ZT"
+        )
+        if re.match(rf"^(?:[A-Z0-9]+-)?(?:{inst_codes})[\s\-_]*\d+[A-Z0-9\-_/]*$", upper_text):
+            result["type"] = "INSTRUMENT_TAG"
+            result["sub_type"] = "INSTRUMENT_TAG"
+            result["notes"] = f"Instrument Tag: {cleaned_inner}"
+            return result
+        if re.match(rf"^(?:[A-Z0-9]+-)?(?:{valve_codes})[\s\-_]*\d+[A-Z0-9\-_/]*$", upper_text):
+            result["type"] = "VALVE_TAG"
+            result["sub_type"] = "VALVE_TAG"
+            result["notes"] = f"Valve Tag: {cleaned_inner}"
+            return result
+        if re.match(r"^(?:BV|CV|VC)\d+[\-_]?\d*$", upper_text) or re.match(r"^(?:DV|NV|NRV|SOV|BFV|BAV|PSV)\d+[\-_]?[A-Z0-9]*$", upper_text):
+            result["type"] = "VALVE_TAG"
+            result["sub_type"] = "VALVE_TAG"
+            result["notes"] = f"Valve Tag: {cleaned_inner}"
+            return result
+
         # General Text / Notes / Specs:
         result["type"] = "NOTE"
         result["notes"] = cleaned_inner
+        return result
+
+    @classmethod
+    def parse_characteristic(cls, raw_text: str) -> Dict[str, Any]:
+        """Parse as before, then attach non-destructive standards-profile evidence."""
+        result = cls._parse_characteristic_core(raw_text)
+        try:
+            from pid_standards_validation import validate_pid_classification
+            result["standards_validation"] = validate_pid_classification(raw_text, result)
+        except Exception:
+            # Validation metadata must never prevent the existing parser result.
+            pass
         return result
 
     @classmethod

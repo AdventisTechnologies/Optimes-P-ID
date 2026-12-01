@@ -322,12 +322,54 @@ class DeduplicationEngine:
 
         return result
 
-    PID_TAG_PREFIXES = {
-        "BV", "PDV", "DV", "NRV", "CV", "MOV", "PSV", "PRV", "SOV", "GLV", "GAV", "BFV", "BAV",
-        "DBV", "NV", "SV", "TV", "PV", "LV", "FV", "AV", "HV", "XV", "IV", "ESV", "SDV", "BDV",
-        "PCV", "TCV", "LCV", "FCV", "PIT", "TIT", "FIT", "LIT", "PT", "TT", "FT", "LT", "PI",
-        "TI", "FI", "LI", "PG", "TG", "FE", "TE", "LE", "PE", "AT", "AI", "ZT", "ZI"
+    PID_VALVE_PREFIXES = {
+        # Valves (Control, Manual, Actuated, Safety per PID Standards Legend)
+        "3WV", "4WV", "AGV", "BAV", "BDV", "BFV", "BV", "CKV", "CV", "DBV", "DV", "ESV",
+        "FCV", "FV", "GAV", "GLV", "GOV", "GV", "GTV", "HCV", "HV", "KGV", "LCV", "LV", "MOV",
+        "NRV", "NV", "PCV", "PDCV", "PDV", "PIN", "PLV", "PRV", "PSE", "PSV", "PV", "RD",
+        "ROV", "SCV", "SDV", "SOV", "TCV", "TSV", "TV", "VRV", "XV"
     }
+
+    PID_INSTRUMENT_PREFIXES = {
+        # Instruments (ISA-5.1: Pressure, Level, Flow, Temp, Analytical, Position, Vibration)
+        "AC", "AI", "AIC", "AIT", "AT", "FA", "FAH", "FAL", "FC", "FDT", "FE", "FI",
+        "FIC", "FIT", "FQ", "FQI", "FQIT", "FR", "FRC", "FSH", "FSL", "FT", "I/P", "LA",
+        "LAH", "LAL", "LC", "LDT", "LG", "LI", "LIC", "LIT", "LR", "LRC", "LSH", "LSHH",
+        "LSL", "LSLL", "LT", "P/I", "PAH", "PAL", "PC", "PDI", "PDIC", "PDIT", "PDT",
+        "PG", "PI", "PIC", "PIT", "PR", "PRC", "PSH", "PSHH", "PSL", "PSLL", "PT", "SDY",
+        "SIT", "ST", "TA", "TAH", "TAL", "TC", "TDT", "TE", "TG", "TI", "TIC", "TIT",
+        "TR", "TRC", "TSH", "TSHH", "TSL", "TT", "TY", "USD", "VIT", "VSHH", "VT",
+        "WIT", "WT", "ZI", "ZIC", "ZIO", "ZIT", "ZSC", "ZSO", "ZT"
+    }
+
+    PID_EQUIPMENT_PREFIXES = {
+        # Equipment & Machinery Drivers (Pumps, Tanks, Vessels, Exchangers, Motors)
+        "AG", "B", "BLR", "BLW", "C", "CMP", "COL", "D", "DRV", "E", "F", "FD",
+        "FLT", "FN", "H", "HEX", "HPR", "K", "M", "MT", "MX", "P", "PMP", "R",
+        "RBL", "RCT", "SG", "STR", "T", "TK", "V"
+    }
+
+    PID_PIPING_PREFIXES = {
+        # Piping Specialties
+        "EJ", "FH", "FO", "RO", "SB", "SC", "SP", "ST", "TP", "TS"
+    }
+
+    PID_TAG_PREFIXES = PID_VALVE_PREFIXES | PID_INSTRUMENT_PREFIXES | PID_EQUIPMENT_PREFIXES | PID_PIPING_PREFIXES
+
+    @classmethod
+    def resolve_tag_type(cls, tag_text: str, parsed_cat: str = "") -> str:
+        """Determines whether a P&ID tag is a VALVE_TAG, INSTRUMENT_TAG, EQUIPMENT_TAG, or PROCESS_LINE."""
+        tokens = tag_text.strip().upper().split()
+        prefix = tokens[0] if tokens else ""
+        if prefix in cls.PID_INSTRUMENT_PREFIXES or parsed_cat in ["INSTRUMENT", "INSTRUMENT_TAG"]:
+            return "INSTRUMENT_TAG"
+        if prefix in cls.PID_VALVE_PREFIXES or parsed_cat in ["VALVE", "VALVE_TAG"]:
+            return "VALVE_TAG"
+        if prefix in cls.PID_EQUIPMENT_PREFIXES or parsed_cat in ["EQUIPMENT", "MOTOR", "EQUIPMENT_TAG"]:
+            return "EQUIPMENT_TAG"
+        if prefix in cls.PID_PIPING_PREFIXES or parsed_cat in ["LINE", "PROCESS_LINE"]:
+            return "PROCESS_LINE"
+        return "VALVE_TAG" if parsed_cat == "VALVE" else ("INSTRUMENT_TAG" if parsed_cat == "INSTRUMENT" else "TAG")
 
     PID_LINE_TAG_RE = re.compile(r'\b\d{1,4}-[A-Z0-9]{2,10}-\d+.*', re.IGNORECASE)
     PID_VALVE_TAG_RE = re.compile(r'^(?:[A-Z]{2,5}[-\s]?[0-9]{2,6}[A-Z]?|\d{1,4}-[A-Z]{2,4}-\d+.*)$', re.IGNORECASE)
@@ -387,7 +429,7 @@ class DeduplicationEngine:
                 det_copy["is_pid_tag"] = True
                 det_copy["is_fused"] = True
                 parsed = EngineeringParser.parse_characteristic(txt)
-                parsed["type"] = "VALVE_TAG"
+                parsed["type"] = cls.resolve_tag_type(txt, parsed.get("type", ""))
                 parsed["notes"] = f"P&ID Tag: {txt}"
                 det_copy["parsed"] = parsed
                 result.append(det_copy)
@@ -456,7 +498,7 @@ class DeduplicationEngine:
                     h = max_y - min_y
 
                     parsed_tag = EngineeringParser.parse_characteristic(fused_text)
-                    parsed_tag["type"] = "VALVE_TAG"
+                    parsed_tag["type"] = cls.resolve_tag_type(fused_text, parsed_tag.get("type", ""))
                     parsed_tag["notes"] = f"P&ID Tag: {fused_text}"
 
                     fused_item = {
@@ -777,7 +819,15 @@ class DeduplicationEngine:
                         "notes": f"P&ID Object: {cat}"
                     }
                 else:
-                    d["parsed"] = EngineeringParser.parse_characteristic(txt)
+                    parsed_res = EngineeringParser.parse_characteristic(txt)
+                    p_type = parsed_res.get("type", "")
+                    if p_type == "VALVE":
+                        parsed_res["type"] = "VALVE_TAG"
+                    elif p_type == "INSTRUMENT":
+                        parsed_res["type"] = "INSTRUMENT_TAG"
+                    elif p_type in ["EQUIPMENT", "MOTOR"]:
+                        parsed_res["type"] = "EQUIPMENT_TAG"
+                    d["parsed"] = parsed_res
 
             enriched.append(d)
 

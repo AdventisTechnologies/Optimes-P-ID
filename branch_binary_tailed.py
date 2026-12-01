@@ -31,6 +31,31 @@ render_pdf_page_tiled = _mod.render_pdf_page_tiled
 process_pdf = _mod.process_pdf
 export_branch_outputs = _mod.export_branch_outputs
 
+
+def get_tiff_page_count(filepath: str) -> int:
+    """Return total number of pages/frames in a TIFF file."""
+    try:
+        from PIL import Image
+        with Image.open(filepath) as img:
+            return getattr(img, "n_frames", 1)
+    except Exception:
+        return 1
+
+
+def read_tiff_frame(filepath: str, frame_idx: int = 0):
+    """Read a specific frame from a multi-frame TIFF file as BGR numpy array."""
+    try:
+        import cv2
+        import numpy as np
+        from PIL import Image
+        with Image.open(filepath) as img:
+            img.seek(frame_idx)
+            rgb = img.convert("RGB")
+            return cv2.cvtColor(np.array(rgb), cv2.COLOR_RGB2BGR)
+    except Exception:
+        return None
+
+
 __all__ = [
     "clean_scanner_margins",
     "clean_boundary_artifacts",
@@ -38,6 +63,8 @@ __all__ = [
     "clean_binary_drawing",
     "enhance_raster_drawing",
     "render_pdf_page_tiled",
+    "get_tiff_page_count",
+    "read_tiff_frame",
     "process_pdf",
     "export_branch_outputs",
 ]

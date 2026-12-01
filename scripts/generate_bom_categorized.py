@@ -17,7 +17,7 @@ CATEGORY_CONFIG = [
     {
         "key": "motor",
         "category_code": "MOTOR",
-        "title": "Motor ( \u24c2 )",
+        "title": "Equipment / Motor ( \u24c2 )",
         "symbol": "\u24c2",
         "icon": "assets/module_window/Motor Instrument Diagram.svg"
     },
@@ -27,20 +27,6 @@ CATEGORY_CONFIG = [
         "title": "Instrument ( \u2b21 )",
         "symbol": "\u2b21",
         "icon": "assets/module_window/Instrument Diagram.svg"
-    },
-    {
-        "key": "piping",
-        "category_code": "PIPING",
-        "title": "Piping ( \u2192 )",
-        "symbol": "\u2192",
-        "icon": "assets/module_window/Piping Instrument Diagram.svg"
-    },
-    {
-        "key": "control_valve",
-        "category_code": "CONTROL_VALVE",
-        "title": "Control Valve ( \u22c8 )",
-        "symbol": "\u22c8",
-        "icon": "assets/module_window/Valve Instrument Diagram.svg"
     },
     {
         "key": "notes",
@@ -57,16 +43,40 @@ def classify_item(c):
     assigned = str(c.get("assigned_tag") or "").upper()
     combined = f"{ctype} {raw} {assigned}"
 
-    if "CONTROL_VALVE" in combined or "CONTROL VALVE" in combined or (ctype == "VALVE" and ("CV" in raw or "FCV" in raw or "PCV" in raw or "TCV" in raw)):
-        return "control_valve", "Control Valve ( \u22c8 )"
-    elif "VALVE" in combined:
+    try:
+        from pid_standards_validation import validate_pid_classification
+        # DB records can store OCR, cleaned text, and linked tags separately.
+        validations = [c.get("standards_validation")] if c.get("standards_validation") else []
+        for candidate in (c.get("raw_ocr_text"), c.get("cleaned_text"), c.get("assigned_tag")):
+            if candidate:
+                validations.append(validate_pid_classification(candidate, {"type": ctype}))
+        suggested_categories = [
+            str((validation or {}).get("suggested_category") or "").upper()
+            for validation in validations
+        ]
+        if "VALVE_TAG" in suggested_categories:
+            return "valve", "Valve ( \\u22c8 )"
+        if any(category in {"NOTE", "DRAWING_REFERENCE"} for category in suggested_categories):
+            return "notes", "Notes ( ABC )"
+    except Exception:
+        pass
+
+    # All valves (control valves, manual, check, safety) belong to Valve category per P&ID Standards Section 2
+    if "VALVE" in combined or any(k in raw or k in assigned for k in [
+        "BAV", "BV", "BFV", "NRV", "CKV", "PSV", "PRV", "GLV", "GAV", "MOV", "SOV", 
+        "CV", "FCV", "PCV", "TCV", "LCV", "XV", "SDV", "BDV", "DBV", "PDV", "DV", "HCV", "HV"
+    ]):
         return "valve", "Valve ( \u22c8 )"
-    elif any(k in combined for k in ["MOTOR", "PUMP", "EQUIPMENT", "TANK", "VESSEL", "REACTOR", "HEAT_EXCHANGER"]):
-        return "motor", "Motor ( \u24c2 )"
-    elif "INSTRUMENT" in combined:
+    elif any(k in combined for k in [
+        "MOTOR", "PUMP", "EQUIPMENT", "TANK", "VESSEL", "REACTOR", "HEAT_EXCHANGER",
+        "PMP", "TK", "CMP", "BLW", "HEX", "COL", "AG", "MX"
+    ]):
+        return "motor", "Equipment / Motor ( \u24c2 )"
+    elif "INSTRUMENT" in combined or any(k in raw or k in assigned for k in [
+        "PIT", "TIT", "FIT", "LIT", "AIT", "PT", "TT", "FT", "LT", "AT", 
+        "PI", "TI", "FI", "LI", "PG", "TG", "PSH", "PSL", "TSH", "LSH", "LSL", "RO", "FE"
+    ]):
         return "instrument", "Instrument ( \u2b21 )"
-    elif any(k in combined for k in ["LINE", "PIPING"]):
-        return "piping", "Piping ( \u2192 )"
     else:
         return "notes", "Notes ( ABC )"
 
@@ -221,6 +231,31 @@ def build_categorized_bom(doc_id=None, page=None, output_json=None, output_csv=N
                     "document_id": cur_doc_id,
                     "sheet_number": s_num
                 }
+                # Preserve standards evidence and source lineage on the BOM row
+                # without changing its established category or display fields.
+                item_record["standards_validation"] = c.get("standards_validation")
+                item_record["classification_lineage"] = c.get("classification_lineage")
+                if not item_record["standards_validation"]:
+                    try:
+                        from pid_standards_validation import validate_pid_classification
+                        item_record["standards_validation"] = validate_pid_classification(
+                            diam_or_tag, {"type": c.get("characteristic_type") or cat_key}
+                        )
+                    except Exception:
+                        item_record["standards_validation"] = None
+                if not item_record["classification_lineage"]:
+                    item_record["classification_lineage"] = {
+                        "drawing_file": c.get("drawing_file") or f"{cur_doc_id}.pdf",
+                        "pid_number": c.get("pid_number") or cur_doc_id,
+                        "page_number": s_num,
+                        "balloon_number": b_num,
+                        "detection_source": c.get("detection_source") or c.get("source") or "OCR",
+                        "raw_text": c.get("raw_ocr_text") or c.get("cleaned_text") or diam_or_tag,
+                        "bbox": item_record["bbox"],
+                        "matched_rule": (item_record["standards_validation"] or {}).get("rule_id"),
+                        "line_number": c.get("line_number"),
+                        "line_link_status": "LINKED" if c.get("line_number") else "NOT_LINKED"
+                    }
 
                 # Sheet level
                 sheet_map[s_num]["categories"][cat_title]["items"].append(item_record)
@@ -321,6 +356,28 @@ def build_categorized_bom(doc_id=None, page=None, output_json=None, output_csv=N
                     "confidence_val": conf_pct,
                     "document_id": cur_doc_id,
                     "sheet_number": s_num
+                }
+                # Keep the database and filesystem BOM paths equally traceable.
+                item_record["standards_validation"] = c.get("standards_validation")
+                if not item_record["standards_validation"]:
+                    try:
+                        from pid_standards_validation import validate_pid_classification
+                        item_record["standards_validation"] = validate_pid_classification(
+                            diam_or_tag, {"type": c.get("characteristic_type") or cat_key}
+                        )
+                    except Exception:
+                        item_record["standards_validation"] = None
+                item_record["classification_lineage"] = {
+                    "drawing_file": c.get("drawing_file") or f"{cur_doc_id}.pdf",
+                    "pid_number": c.get("pid_number") or cur_doc_id,
+                    "page_number": s_num,
+                    "balloon_number": b_num,
+                    "detection_source": c.get("detection_source") or c.get("source") or "OCR",
+                    "raw_text": c.get("raw_ocr_text") or c.get("cleaned_text") or diam_or_tag,
+                    "bbox": item_record["bbox"],
+                    "matched_rule": (item_record["standards_validation"] or {}).get("rule_id"),
+                    "line_number": c.get("line_number"),
+                    "line_link_status": "LINKED" if c.get("line_number") else "NOT_LINKED"
                 }
 
                 # Sheet level

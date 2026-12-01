@@ -2,7 +2,7 @@ import urllib.request
 import json
 
 def test():
-    base_url = "http://127.0.0.1:8008"
+    base_url = "http://127.0.0.1:7500"
     
     # 1. Health
     with urllib.request.urlopen(f"{base_url}/api/health") as resp:

@@ -1,0 +1,19 @@
+Tag,Category,Description,Size/Spec,Sheet
+BAV-01-1001,VALVE,Ball Valve #01-1001,50 NB,2
+BAV-01-1002,VALVE,Ball Valve #01-1002,50 NB,2
+BAV-01-1003,VALVE,Ball Valve #01-1003,50 NB,2
+BAV-01-1004,VALVE,Ball Valve #01-1004,50 NB,2
+BAV-01-1005,VALVE,Ball Valve #01-1005,50 NB,2
+BFV-01-1001,VALVE,Butterfly Valve #01-1001,80 NB,2
+BFV-01-1002,VALVE,Butterfly Valve #01-1002,80 NB,2
+CV-01-1001,VALVE,Control Valve #01-1001,25 NB,2
+CV-01-1002,VALVE,Control Valve #01-1002,25 NB,2
+FIT 1001,INSTRUMENT,Flow Indicating Transmitter,Flanged,2
+FIT 1002,INSTRUMENT,Flow Indicating Transmitter,Flanged,2
+PI 1038,INSTRUMENT,Pressure Indicator Gauge,1/2" NPT,2
+TI 1024,INSTRUMENT,Temperature Indicator,Thermowell,2
+P-101A,EQUIPMENT,Boiler Feed Water Pump,15 kW,2
+M-01,MOTOR,Main Drive Motor,415V 50Hz,2
+800-LW-01-1017-B87,PIPING,Process Water Line,800 NB,2
+EXTRA-VALVE-01,VALVE,Unscheduled Field Drain Valve,25 NB,2
+EXTRA-INST-02,INSTRUMENT,Auxiliary Local Temperature Gauge,Dial Type,2

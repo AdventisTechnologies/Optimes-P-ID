@@ -1,0 +1,26 @@
+{
+  "document_type": "BILL_OF_MATERIALS",
+  "project": "OptiMES P&ID Engineering Verification",
+  "document_id": "BOM-061-DS",
+  "revision": "REV-01",
+  "items": [
+    { "tag": "BAV-01-1001", "category": "VALVE", "description": "Ball Valve #01-1001", "spec": "50 NB" },
+    { "tag": "BAV-01-1002", "category": "VALVE", "description": "Ball Valve #01-1002", "spec": "50 NB" },
+    { "tag": "BAV-01-1003", "category": "VALVE", "description": "Ball Valve #01-1003", "spec": "50 NB" },
+    { "tag": "BAV-01-1004", "category": "VALVE", "description": "Ball Valve #01-1004", "spec": "50 NB" },
+    { "tag": "BAV-01-1005", "category": "VALVE", "description": "Ball Valve #01-1005", "spec": "50 NB" },
+    { "tag": "BFV-01-1001", "category": "VALVE", "description": "Butterfly Valve #01-1001", "spec": "80 NB" },
+    { "tag": "BFV-01-1002", "category": "VALVE", "description": "Butterfly Valve #01-1002", "spec": "80 NB" },
+    { "tag": "CV-01-1001", "category": "VALVE", "description": "Control Valve #01-1001", "spec": "25 NB" },
+    { "tag": "CV-01-1002", "category": "VALVE", "description": "Control Valve #01-1002", "spec": "25 NB" },
+    { "tag": "FIT 1001", "category": "INSTRUMENT", "description": "Flow Indicating Transmitter", "spec": "Flanged" },
+    { "tag": "FIT 1002", "category": "INSTRUMENT", "description": "Flow Indicating Transmitter", "spec": "Flanged" },
+    { "tag": "PI 1038", "category": "INSTRUMENT", "description": "Pressure Indicator Gauge", "spec": "1/2\" NPT" },
+    { "tag": "TI 1024", "category": "INSTRUMENT", "description": "Temperature Indicator", "spec": "Thermowell" },
+    { "tag": "P-101A", "category": "EQUIPMENT", "description": "Boiler Feed Water Pump", "spec": "15 kW" },
+    { "tag": "M-01", "category": "MOTOR", "description": "Main Drive Motor", "spec": "415V 50Hz" },
+    { "tag": "800-LW-01-1017-B87", "category": "PIPING", "description": "Process Water Line", "spec": "800 NB" },
+    { "tag": "EXTRA-VALVE-01", "category": "VALVE", "description": "Unscheduled Field Drain Valve", "spec": "25 NB" },
+    { "tag": "EXTRA-INST-02", "category": "INSTRUMENT", "description": "Auxiliary Local Temperature Gauge", "spec": "Dial Type" }
+  ]
+}

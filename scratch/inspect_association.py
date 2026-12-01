@@ -1,7 +1,7 @@
 import requests
 import json
 
-r = requests.get('http://127.0.0.1:8008/api/pid/association/P25008CTDPEPI1241501A01-09_P%26ID_FOR_ADDITIONAL_2KTA_R32_PROJECT_-_REV_D?page=1&max_distance=350&filter_mode=standard')
+r = requests.get('http://127.0.0.1:7500/api/pid/association/P25008CTDPEPI1241501A01-09_P%26ID_FOR_ADDITIONAL_2KTA_R32_PROJECT_-_REV_D?page=1&max_distance=350&filter_mode=standard')
 data = r.json()
 print("Association keys:", list(data.keys()))
 bom = data.get("bom_inventory", {})

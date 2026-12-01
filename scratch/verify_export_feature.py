@@ -2,7 +2,7 @@ import urllib.request
 import urllib.parse
 import json
 
-base_url = 'http://127.0.0.1:8008'
+base_url = 'http://127.0.0.1:7500'
 doc_id = "Mam's_PID"
 enc = urllib.parse.quote(doc_id)
 

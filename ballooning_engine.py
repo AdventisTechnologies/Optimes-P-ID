@@ -36,6 +36,10 @@ class BallooningEngine:
         "PUMP": (40, 120, 240),            # Amber
         "TANK": (40, 120, 240),            # Amber
         "LINE": (166, 184, 20),            # Teal
+        "PROCESS_LINE": (166, 184, 20),    # Teal
+        "VALVE_TAG": (0, 165, 255),        # Bright Orange
+        "INSTRUMENT_TAG": (0, 215, 255),   # Amber Yellow
+        "EQUIPMENT_TAG": (40, 120, 240),   # Amber / Orange
         "NOTE": (130, 130, 130),           # Slate Gray
         "UNKNOWN": (100, 100, 100)         # Dark Gray
     }
@@ -113,9 +117,9 @@ class BallooningEngine:
 
         # 5. P&ID Valves, Instruments, Motors, Equipment, Lines -> ALWAYS BALLOONABLE
         pid_types = [
-            "VALVE", "BALL_VALVE", "CHECK_VALVE", "CONTROL_VALVE", "RELIEF_VALVE",
+            "VALVE", "VALVE_TAG", "BALL_VALVE", "CHECK_VALVE", "CONTROL_VALVE", "RELIEF_VALVE",
             "GATE_VALVE", "GLOBE_VALVE", "BUTTERFLY_VALVE", "MOTOR_VALVE",
-            "INSTRUMENT", "MOTOR", "EQUIPMENT", "PUMP", "TANK", "LINE", "COMPONENT", "OBJECT"
+            "INSTRUMENT", "INSTRUMENT_TAG", "MOTOR", "EQUIPMENT", "EQUIPMENT_TAG", "PUMP", "TANK", "LINE", "PROCESS_LINE", "COMPONENT", "OBJECT"
         ]
         if dim_type in pid_types or item.get("category") in pid_types or item.get("sub_type") in pid_types:
             return True
@@ -347,6 +351,12 @@ class BallooningEngine:
         # 1. JSON Export
         report_data = {
             "drawing_file": os.path.basename(drawing_name),
+            "standards_profile": {
+                "profile_id": "PID-STD-VAL-001",
+                "revision": "00",
+                "status": "DRAFT_FOR_ENGINEERING_REVIEW",
+                "validation_scope": "OCR identifier-format evidence only; not standards compliance certification"
+            },
             "total_pages": total_pages,
             "processed_pages": processed_pages,
             "image_dimensions": {"width": image_dims[1], "height": image_dims[0]},
@@ -358,11 +368,32 @@ class BallooningEngine:
         for item in characteristics:
             parsed = item.get("parsed", {})
             pg = item.get("page_number", item.get("sheet", 1))
+            validation = parsed.get("standards_validation")
+            if not validation:
+                try:
+                    from pid_standards_validation import validate_pid_classification
+                    validation = validate_pid_classification(item.get("text", ""), parsed)
+                except Exception:
+                    validation = None
+            source_lineage = {
+                "drawing_file": os.path.basename(drawing_name),
+                "pid_number": os.path.splitext(os.path.basename(drawing_name))[0],
+                "page_number": pg,
+                "balloon_number": item.get("balloon_number"),
+                "detection_source": item.get("detection_source") or item.get("source") or ("YOLO" if item.get("is_object") else "OCR"),
+                "raw_ocr_text": item.get("text", ""),
+                "bounding_box": item.get("bbox"),
+                "classification_rule": validation.get("rule_id") if validation else None,
+                "line_number": item.get("line_number"),
+                "line_link_status": "LINKED" if item.get("line_number") else "NOT_LINKED",
+            }
             record = {
                 "balloon_number": item.get("balloon_number"),
                 "sheet": pg,
                 "page_number": pg,
                 "characteristic_type": parsed.get("type", "UNKNOWN"),
+                "detection_source": item.get("detection_source") or item.get("source") or ("YOLO" if item.get("is_object") else "OCR"),
+                "is_object": bool(item.get("is_object") or item.get("type") == "OBJECT"),
                 "raw_ocr_text": item.get("text", ""),
                 "cleaned_text": parsed.get("cleaned_text", ""),
                 "nominal_value": parsed.get("nominal"),
@@ -378,6 +409,8 @@ class BallooningEngine:
                 "thread_spec": parsed.get("thread_spec"),
                 "gdt_info": parsed.get("gdt_info"),
                 "notes": parsed.get("notes"),
+                "standards_validation": validation,
+                "classification_lineage": source_lineage,
                 "bounding_box": item.get("bbox"),
                 "balloon_center": item.get("balloon_center"),
                 "confidence": round(float(item.get("confidence", 0.0)), 3)
@@ -391,7 +424,8 @@ class BallooningEngine:
         csv_headers = [
             "Balloon #", "Sheet / Page #", "Type", "Requirement / Callout", "Nominal",
             "Upper Tol", "Lower Tol", "Min Limit", "Max Limit",
-            "Qty", "Units", "Fit Class", "Thread / GD&T Spec", "Confidence", "Box (X, Y, W, H)"
+            "Qty", "Units", "Fit Class", "Thread / GD&T Spec", "Confidence", "Box (X, Y, W, H)",
+            "Standards Profile", "Validation Status", "Validation Rule", "Classification Lineage"
         ]
 
         with open(csv_path, 'w', newline='', encoding='utf-8-sig') as cf:
@@ -401,6 +435,13 @@ class BallooningEngine:
             for item in characteristics:
                 parsed = item.get("parsed", {})
                 pg = item.get("page_number", item.get("sheet", 1))
+                validation = parsed.get("standards_validation")
+                if not validation:
+                    try:
+                        from pid_standards_validation import validate_pid_classification
+                        validation = validate_pid_classification(item.get("text", ""), parsed)
+                    except Exception:
+                        validation = {}
                 gdt_str = ""
                 if parsed.get("gdt_info"):
                     gi = parsed["gdt_info"]
@@ -425,7 +466,21 @@ class BallooningEngine:
                     parsed.get("fit_class", ""),
                     gdt_str,
                     f"{round(float(item.get('confidence', 0.0)) * 100, 1)}%",
-                    bbox_str
+                    bbox_str,
+                    validation.get("profile_id", ""),
+                    validation.get("validation_status", ""),
+                    validation.get("rule_id", ""),
+                    json.dumps({
+                        "drawing_file": os.path.basename(drawing_name),
+                        "pid_number": os.path.splitext(os.path.basename(drawing_name))[0],
+                        "page_number": pg,
+                        "balloon_number": item.get("balloon_number"),
+                        "detection_source": item.get("detection_source") or item.get("source") or ("YOLO" if item.get("is_object") else "OCR"),
+                        "raw_ocr_text": item.get("text", ""),
+                        "bounding_box": item.get("bbox"),
+                        "line_number": item.get("line_number"),
+                        "line_link_status": "LINKED" if item.get("line_number") else "NOT_LINKED",
+                    }, ensure_ascii=False)
                 ])
 
         return json_path, csv_path

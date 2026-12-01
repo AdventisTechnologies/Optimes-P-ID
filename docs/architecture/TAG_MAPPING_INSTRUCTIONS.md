@@ -8,7 +8,7 @@ This guide explains how to connect P&ID symbols (Valves, Instruments, Pumps, Tan
 
 1. Open your browser and navigate to the P&ID site:
    - **Primary URL**: [http://127.0.0.1:5500/](http://127.0.0.1:5500/)
-   - **Alternative Port**: [http://127.0.0.1:8008/](http://127.0.0.1:8008/)
+   - **Alternative Port**: [http://127.0.0.1:7500/](http://127.0.0.1:7500/)
 2. Ensure your document is selected in the top navigation bar (e.g., `Mam's_PID`).
 3. In the right panel, click the **Tag Mapping** tab (indicated by the 🔗 link icon and count badge).
 

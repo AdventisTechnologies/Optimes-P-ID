@@ -33,29 +33,43 @@ class YOLOAnnotationDetector:
         "motor": ("MOTOR", "EQUIPMENT"),
     }
 
-    def __init__(self, model_path: Optional[str] = None, conf_thresh: float = 0.20, device: Optional[str] = None):
+    def __init__(self, model_path: Optional[str] = None, conf_thresh: float = 0.70, device: Optional[str] = None):
         self.conf_thresh = conf_thresh
         self.models = []
 
-        # Configure High-Performance Threading and Memory for AMD Ryzen 7 7435HS & NVIDIA RTX 3050
+        # Configure High-Performance Threading and Memory for Intel Core i9-14900K & NVIDIA GeForce RTX 5080 (Blackwell)
         if torch is not None:
             try:
-                # AMD Ryzen 7 7435HS (8 Cores / 16 Threads): 8 threads optimal for CPU math without contention
-                optimal_threads = min(8, max(4, os.cpu_count() or 8))
+                # Intel Core i9-14900K (24 Cores / 32 Threads): scale up to 24-32 threads dynamically
+                optimal_threads = min(32, max(8, os.cpu_count() or 16))
                 torch.set_num_threads(optimal_threads)
                 cv2.setNumThreads(optimal_threads)
             except Exception:
                 pass
 
-            # Enable Tensor Core TF32 and cuDNN benchmark for NVIDIA GeForce RTX 3050 (Ampere)
+            # Enable Tensor Core TF32 and cuDNN benchmark for NVIDIA GeForce RTX 5080 (Blackwell CC 12.0)
             if torch.cuda.is_available():
                 torch.backends.cudnn.benchmark = True
+                torch.backends.cudnn.deterministic = False
                 if hasattr(torch.backends.cuda.matmul, "allow_tf32"):
                     torch.backends.cuda.matmul.allow_tf32 = True
                 if hasattr(torch.backends.cudnn, "allow_tf32"):
                     torch.backends.cudnn.allow_tf32 = True
-                # Memory allocator optimization for 4GB VRAM
-                os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+                if hasattr(torch.backends.cuda.matmul, "allow_fp16_reduced_precision_reduction"):
+                    torch.backends.cuda.matmul.allow_fp16_reduced_precision_reduction = True
+                if hasattr(torch.backends.cuda.matmul, "allow_bf16_reduced_precision_reduction"):
+                    torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = True
+
+                # Target CUDA Blackwell architecture and memory allocator for 16GB VRAM
+                os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "8.9;9.0;12.0;12.0+PTX")
+                os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
+                # On Windows, expandable_segments is not supported by PyTorch CUDA allocator
+                if os.name == "nt":
+                    alloc_conf = os.environ.get("PYTORCH_CUDA_ALLOC_CONF", "")
+                    clean_conf = ",".join([part for part in alloc_conf.split(",") if "expandable_segments" not in part and part.strip()])
+                    os.environ["PYTORCH_CUDA_ALLOC_CONF"] = clean_conf if clean_conf else "max_split_size_mb:512"
+                else:
+                    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True,max_split_size_mb:512")
 
         # Resolve compute device: GPU (cuda:0) if available, otherwise CPU
         if device:
@@ -65,7 +79,16 @@ class YOLOAnnotationDetector:
         else:
             self.device = "cpu"
 
-        gpu_name = f" ({torch.cuda.get_device_name(0)})" if self.device != "cpu" and torch is not None and torch.cuda.is_available() else ""
+        gpu_name = ""
+        if self.device != "cpu" and torch is not None and torch.cuda.is_available():
+            try:
+                d_idx = 0
+                d_name = torch.cuda.get_device_name(d_idx)
+                cap = torch.cuda.get_device_capability(d_idx)
+                vram_gb = torch.cuda.get_device_properties(d_idx).total_memory / (1024 ** 3)
+                gpu_name = f" ({d_name} | CUDA {cap[0]}.{cap[1]} | {vram_gb:.1f} GB VRAM)"
+            except Exception:
+                gpu_name = f" ({torch.cuda.get_device_name(0)})"
 
         if model_path and os.path.exists(model_path) and YOLO is not None:
             try:
@@ -116,8 +139,6 @@ class YOLOAnnotationDetector:
                 if sig not in seen_sigs:
                     seen_sigs.add(sig)
                     chosen.append(p)
-                    # Prioritize the single best/latest trained model
-                    break
         return chosen
 
     def _run_yolo_inference(self, target_img: np.ndarray, source_name: str = "yolo_model") -> List[Dict[str, Any]]:
@@ -128,7 +149,12 @@ class YOLOAnnotationDetector:
             return []
 
         h, w = target_img.shape[:2]
-        img_bgr = cv2.cvtColor(target_img, cv2.COLOR_GRAY2BGR) if len(target_img.shape) == 2 else target_img.copy()
+        if len(target_img.shape) == 2 or (len(target_img.shape) == 3 and target_img.shape[2] == 1):
+            img_bgr = cv2.cvtColor(target_img, cv2.COLOR_GRAY2BGR)
+        elif len(target_img.shape) == 3 and target_img.shape[2] == 4:
+            img_bgr = cv2.cvtColor(target_img, cv2.COLOR_BGRA2BGR)
+        else:
+            img_bgr = target_img.copy()
 
         raw_detections: List[Dict[str, Any]] = []
 
@@ -147,16 +173,23 @@ class YOLOAnnotationDetector:
 
                     is_cuda = self.device.startswith("cuda")
                     use_half = is_cuda
-                    # Safe batch size tuned for NVIDIA GeForce RTX 3050 (4GB VRAM)
-                    # Uses batch_size=4 to avoid CUDA Out-Of-Memory (OOM) while keeping high throughput
+                    # High-throughput batch size tuned for NVIDIA GeForce RTX 5080 (16GB VRAM, Blackwell CC 12.0)
                     if is_cuda:
                         try:
                             vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
-                            batch_size = 4 if vram_gb <= 5.0 else 8
+                            if vram_gb >= 14.0:
+                                batch_size = 32  # RTX 5080 (16GB) / RTX 4090 (24GB) / RTX 5090
+                            elif vram_gb >= 10.0:
+                                batch_size = 16  # RTX 4080 / 3080
+                            elif vram_gb >= 6.0:
+                                batch_size = 8   # RTX 4060 / 3060
+                            else:
+                                batch_size = 4   # 4GB VRAM fallback
                         except Exception:
-                            batch_size = 4
+                            batch_size = 16
                     else:
-                        batch_size = 2
+                        # High-performance CPU multithreading on Intel Core i9-14900K (24 cores)
+                        batch_size = 4
 
                     # Pre-collect all blueprint patches for fast GPU batching
                     patch_list = []
@@ -169,12 +202,14 @@ class YOLOAnnotationDetector:
                             ph, pw = patch.shape[:2]
                             if ph < tile_size or pw < tile_size:
                                 padded = np.zeros((tile_size, tile_size, 3), dtype=patch.dtype)
-                                padded[:ph, :pw] = patch
+                                padded[:ph, :pw, :] = patch[:, :, :3]
                                 patch = padded
+                            elif patch.shape[2] != 3:
+                                patch = cv2.cvtColor(patch, cv2.COLOR_GRAY2BGR)
                             patch_list.append(patch)
                             coord_list.append((x0, y0))
 
-                    # Execute Batched GPU Inference (utilizes NVIDIA GeForce RTX 3050 Tensor Cores & FP16)
+                    # Execute Batched GPU Inference (utilizes NVIDIA GeForce RTX 5080 Blackwell Tensor Cores & FP16)
                     for b_start in range(0, len(patch_list), batch_size):
                         b_patches = patch_list[b_start:b_start + batch_size]
                         b_coords = coord_list[b_start:b_start + batch_size]
@@ -195,6 +230,8 @@ class YOLOAnnotationDetector:
                                 cls_id = int(box.cls[0])
                                 cls_name = cur_model.names.get(cls_id, f"cls_{cls_id}")
                                 conf = float(box.conf[0])
+                                if conf < self.conf_thresh:
+                                    continue
                                 bx1, by1, bx2, by2 = box.xyxy[0].tolist()
 
                                 gx1 = max(0, min(w - 1, int(bx1 + x0)))
@@ -206,7 +243,7 @@ class YOLOAnnotationDetector:
 
                                 sym_char, cat = self.CLASS_SYMBOL_MAP.get(
                                     cls_name,
-                                    (cls_name.upper(), "EQUIPMENT" if cls_name in ["tank", "pump", "reactor", "motor", "heat_exchanger"] else "NOTE")
+                                    (cls_name.upper(), "EQUIPMENT" if cls_name in ["tank", "pump", "reactor", "motor", "heat_exchanger"] else "GDT")
                                 )
 
                                 raw_detections.append({
@@ -238,6 +275,8 @@ class YOLOAnnotationDetector:
                             cls_id = int(box.cls[0])
                             cls_name = cur_model.names.get(cls_id, f"cls_{cls_id}")
                             conf = float(box.conf[0])
+                            if conf < self.conf_thresh:
+                                continue
                             bx1, by1, bx2, by2 = box.xyxy[0].tolist()
 
                             gx1 = max(0, min(w - 1, int(bx1)))
@@ -249,7 +288,7 @@ class YOLOAnnotationDetector:
 
                             sym_char, cat = self.CLASS_SYMBOL_MAP.get(
                                 cls_name,
-                                (cls_name.upper(), "EQUIPMENT" if cls_name in ["tank", "pump", "reactor", "motor", "heat_exchanger"] else "NOTE")
+                                (cls_name.upper(), "EQUIPMENT" if cls_name in ["tank", "pump", "reactor", "motor", "heat_exchanger"] else "GDT")
                             )
 
                             raw_detections.append({
@@ -324,6 +363,8 @@ class YOLOAnnotationDetector:
             if enriched:
                 formatted_results.append(enriched)
 
+        # Enforce strict confidence threshold (>= 70%)
+        formatted_results = [r for r in formatted_results if r and float(r.get("confidence", 0.0)) >= self.conf_thresh]
         return formatted_results
 
     def detect_annotations(
@@ -350,6 +391,8 @@ class YOLOAnnotationDetector:
                 enriched = self._enrich_annotation_record(det)
                 if enriched:
                     formatted_results.append(enriched)
+            # Enforce strict confidence threshold (>= 70%)
+            formatted_results = [r for r in formatted_results if r and float(r.get("confidence", 0.0)) >= self.conf_thresh]
             return formatted_results
 
         b1 = branch1 if branch1 is not None else text_layer
@@ -402,6 +445,8 @@ class YOLOAnnotationDetector:
         bx, by, bw, bh = item["bbox"]
         cls_name = str(item["class_name"]).lower().strip()
         conf = float(item["confidence"])
+        if conf < self.conf_thresh:
+            return None
         
         # Determine explicit P&ID object category and label
         obj_label = cls_name.upper()
@@ -463,8 +508,10 @@ class YOLOAnnotationDetector:
         if base_image is None or base_image.size == 0:
             return np.zeros((800, 800, 3), dtype=np.uint8)
 
-        if len(base_image.shape) == 2:
+        if len(base_image.shape) == 2 or (len(base_image.shape) == 3 and base_image.shape[2] == 1):
             canvas = cv2.cvtColor(base_image, cv2.COLOR_GRAY2BGR)
+        elif len(base_image.shape) == 3 and base_image.shape[2] == 4:
+            canvas = cv2.cvtColor(base_image, cv2.COLOR_BGRA2BGR)
         else:
             canvas = base_image.copy()
 
@@ -482,6 +529,9 @@ class YOLOAnnotationDetector:
         for det in detections:
             bbox = det.get("bbox")
             if not bbox:
+                continue
+            conf = float(det.get("confidence", 0.0))
+            if conf < self.conf_thresh:
                 continue
             x, y, w, h = [int(v) for v in bbox]
             cls_name = det.get("raw_text") or det.get("class_name") or ""

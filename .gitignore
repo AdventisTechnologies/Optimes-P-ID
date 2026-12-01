@@ -3,10 +3,17 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+# Node dependencies
+node_modules/
+**/node_modules/
+
 # C extensions
 *.so
 
-# Environment variables & virtual environments
+# Environment variables & secrets (keep template only)
+.env
+.env.*
+!.env.example
 .venv/
 **/venv/
 **/.venv/

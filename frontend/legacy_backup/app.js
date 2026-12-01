@@ -4,8 +4,8 @@
  * AS9102 FAI Table, BOM Inventory, QA & Metrology Sync.
  */
 
-// Backend API Base URL (auto-switches between relative for port 8008 and absolute for live-server)
-const API_BASE = (window.location.port === "8008") ? "" : "http://127.0.0.1:8008";
+// Backend API Base URL (auto-switches between relative for port 7500 and absolute for live-server)
+const API_BASE = (window.location.port === "7500") ? "" : "http://127.0.0.1:7500";
 
 // Global State
 const state = {

@@ -1,12 +1,39 @@
 import os
 import sys
+
+# Register PyTorch CUDA & cuDNN DLL directory early so ONNXRuntime can load CUDAExecutionProvider on RTX 5080
+try:
+    import torch
+    torch_lib = os.path.join(os.path.dirname(torch.__file__), "lib")
+    if os.path.exists(torch_lib):
+        if hasattr(os, "add_dll_directory"):
+            try:
+                os.add_dll_directory(torch_lib)
+            except Exception:
+                pass
+        os.environ["PATH"] = torch_lib + os.pathsep + os.environ.get("PATH", "")
+except Exception:
+    pass
+
 import json
-import torch
 import glob
 import cv2
 import numpy as np
 import pymupdf
 from typing import List, Dict, Any, Optional, Tuple
+from concurrent.futures import ThreadPoolExecutor
+
+# High-Performance Thread Pools for Stage 1 Pre-rendering and Stage 4 Zero-Stall Disk I/O
+IO_WORKER_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="OptimesAsyncIO")
+PRE_RENDER_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="OptimesPreRender")
+
+
+def async_save_image(filepath: str, img: np.ndarray):
+    """Offloads PNG disk writing to background thread pool without stalling the main pipeline thread."""
+    if img is not None and filepath:
+        img_copy = img.copy() if hasattr(img, "copy") else img
+        return IO_WORKER_POOL.submit(cv2.imwrite, filepath, img_copy)
+    return None
 
 
 # ==============================================================================
@@ -20,6 +47,8 @@ from branch_binary_tailed import (
     clean_binary_drawing,
     enhance_raster_drawing,
     render_pdf_page_tiled,
+    get_tiff_page_count,
+    read_tiff_frame,
     process_pdf,
     export_branch_outputs,
 )
@@ -36,12 +65,12 @@ class PipelineResult(tuple):
     """
     Tuple subclass ensuring backward-compatible 7-item tuple unpacking:
     (ocr_annotated_img, ballooned_img, enriched_characteristics, ocr_path, balloon_path, json_path, csv_path)
-    while exposing .yolo_annotated_img and .yolo_path attributes.
+    while exposing .yolo_annotated_img, .yolo_path, .vlm_annotated_img, and .vlm_path attributes.
     """
-    def __new__(cls, ocr_annotated_img, ballooned_img, enriched_characteristics, ocr_path, balloon_path, json_path, csv_path, yolo_annotated_img=None, yolo_path=None):
+    def __new__(cls, ocr_annotated_img, ballooned_img, enriched_characteristics, ocr_path, balloon_path, json_path, csv_path, yolo_annotated_img=None, yolo_path=None, vlm_annotated_img=None, vlm_path=None):
         return super().__new__(cls, (ocr_annotated_img, ballooned_img, enriched_characteristics, ocr_path, balloon_path, json_path, csv_path))
 
-    def __init__(self, ocr_annotated_img, ballooned_img, enriched_characteristics, ocr_path, balloon_path, json_path, csv_path, yolo_annotated_img=None, yolo_path=None):
+    def __init__(self, ocr_annotated_img, ballooned_img, enriched_characteristics, ocr_path, balloon_path, json_path, csv_path, yolo_annotated_img=None, yolo_path=None, vlm_annotated_img=None, vlm_path=None):
         self.ocr_annotated_img = ocr_annotated_img
         self.ballooned_img = ballooned_img
         self.characteristics = enriched_characteristics
@@ -52,6 +81,8 @@ class PipelineResult(tuple):
         self.csv_path = csv_path
         self.yolo_annotated_img = yolo_annotated_img
         self.yolo_path = yolo_path
+        self.vlm_annotated_img = vlm_annotated_img
+        self.vlm_path = vlm_path
 
 
 def parse_page_selection(page_spec: Optional[str], total_pages: int) -> List[int]:
@@ -105,6 +136,7 @@ def parse_page_selection(page_spec: Optional[str], total_pages: int) -> List[int
 
 _GLOBAL_OCR_ENGINE = None
 _GLOBAL_YOLO_DETECTOR = None
+_GLOBAL_VLM_ENGINE = None
 
 
 def get_ocr_engine() -> "OCREngine":
@@ -117,16 +149,30 @@ def get_ocr_engine() -> "OCREngine":
 def get_yolo_detector() -> "YOLOAnnotationDetector":
     global _GLOBAL_YOLO_DETECTOR
     if _GLOBAL_YOLO_DETECTOR is None:
-        _GLOBAL_YOLO_DETECTOR = YOLOAnnotationDetector()
+        _GLOBAL_YOLO_DETECTOR = YOLOAnnotationDetector(conf_thresh=0.70)
     return _GLOBAL_YOLO_DETECTOR
+
+
+def get_vlm_engine() -> Optional[Any]:
+    global _GLOBAL_VLM_ENGINE
+    if _GLOBAL_VLM_ENGINE is None:
+        try:
+            from vlm_engine import VLMEngine
+            _GLOBAL_VLM_ENGINE = VLMEngine()
+        except Exception as e:
+            print(f"[Pipeline] Notice: VLMEngine initialization deferred: {e}")
+            _GLOBAL_VLM_ENGINE = None
+    return _GLOBAL_VLM_ENGINE
 
 
 def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_file: str = "drawing.pdf",
                                     output_dir: str = "downloads", use_yolo: bool = True,
+                                    use_vlm: bool = False,
                                     page_num: int = 0, start_balloon_num: int = 1,
                                     save_root_outputs: bool = True,
                                     ocr_engine: Optional["OCREngine"] = None,
                                     yolo_detector: Optional["YOLOAnnotationDetector"] = None,
+                                    vlm_engine: Optional[Any] = None,
                                     is_cancelled_func: Optional[Any] = None):
     """
     Sequential Downstream Pipeline (executed strictly AFTER Branches 1 to 4):
@@ -134,8 +180,10 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
     2. Executes:
        - Multi-Pass PaddleOCR (0° Upright + 90° CCW for vertical callouts) on Branch 1.
        - P&ID YOLO Model for Equipment & Component Symbols (Tanks, Pumps, Valves, Instruments, etc.).
+       - Qwen2.5-VL Vision-Language Model cognitive inspection layer (optional).
     3. Combines detection streams and applies Strict Spatial Deduplication, Parent-Child Fusion, and NMS.
     4. Parses Engineering Semantics, GD&T, Tolerances, Fits, and Symbols.
+    5. Renders OCR Annotated Image, Auto-Ballooned Drawing, YOLO Detection Visuals, and VLM Grounding Visuals.
     5. Renders OCR Annotated Image, Auto-Ballooned Drawing, and YOLO Detection Visuals.
     6. Exports AS9102-compliant Inspection Characteristic Reports (JSON & CSV).
     """
@@ -158,10 +206,12 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
             yolo_detector = get_yolo_detector()
         print(f" -> Running P&ID YOLO Equipment & Object Detector on Page {p_display} (Input: Original Document Image)...", flush=True)
         yolo_detections = yolo_detector.detect_annotations(original_img=gray_img)
+        # Enforce strict 70% confidence threshold on all YOLO detections
+        yolo_detections = [yd for yd in yolo_detections if float(yd.get("confidence", 0.0)) >= 0.70]
         for yd in yolo_detections:
             yd["page_number"] = p_display
             yd["sheet"] = p_display
-        print(f"    Raw YOLO P&ID Object Detections (Tanks, Valves, Pumps, Instruments from Original Document Image): {len(yolo_detections)}", flush=True)
+        print(f"    Raw YOLO P&ID Object Detections (Tanks, Valves, Pumps, Instruments >= 70%): {len(yolo_detections)}", flush=True)
     else:
         print(" -> [INFO] P&ID YOLO Detector BYPASSED (use_yolo=False)", flush=True)
         yolo_detections = []
@@ -234,15 +284,30 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
     print(" -> Generating P&ID YOLO Detection Visual Output...")
     yolo_annotated_img = yolo_detector.render_annotated_image(gray_img, yolo_detections) if yolo_detector is not None else gray_img.copy()
 
+    # Render dedicated P&ID VLM Cognitive Inspection Annotated Image
+    vlm_annotated_img = None
+    vlm_path = None
+    if use_vlm:
+        if vlm_engine is None:
+            vlm_engine = get_vlm_engine()
+        if vlm_engine is not None and vlm_engine.is_available():
+            print(f" -> Running Qwen2.5-VL:7B Cognitive Inspection on Page {p_display}...", flush=True)
+            vlm_annotated_img, _ = vlm_engine.process_page(gray_img, page_num=p_display)
+        else:
+            print(f" -> [INFO] VLM Engine requested but unavailable or Ollama offline.", flush=True)
+
     # Save local root outputs (only if explicitly requested)
     if save_root_outputs:
         out_root = "outputs" if os.path.isdir("outputs") else "."
-        cv2.imwrite(os.path.join(out_root, "output_ocr_annotated.png"), ocr_annotated_img)
-        cv2.imwrite(os.path.join(out_root, "output_auto_ballooned.png"), ballooned_img)
+        async_save_image(os.path.join(out_root, "output_ocr_annotated.png"), ocr_annotated_img)
+        async_save_image(os.path.join(out_root, "output_auto_ballooned.png"), ballooned_img)
         if yolo_annotated_img is not None:
-            cv2.imwrite(os.path.join(out_root, "output_yolo_annotated.png"), yolo_annotated_img)
+            async_save_image(os.path.join(out_root, "output_yolo_annotated.png"), yolo_annotated_img)
+        if vlm_annotated_img is not None:
+            async_save_image(os.path.join(out_root, "output_vlm_annotated.png"), vlm_annotated_img)
 
     # Save downloads outputs - Industrial Storage Policy:
+    # Retain strictly the essential enterprise inspection image assets to prevent disk bloat
     # Retain strictly the 4 enterprise-required image assets to prevent disk bloat:
     # 1. Branch 1 Text Layer, 2. Master Grayscale Image, 3. OCR Annotated Image, 4. YOLO Detection Image
     os.makedirs(output_dir, exist_ok=True)
@@ -252,24 +317,31 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
     gray_path = os.path.join(output_dir, f"{base_name}_page_{p_display}_grayscale.png")
     ocr_path = os.path.join(output_dir, f"{base_name}_page_{p_display}_ocr_annotated.png")
     yolo_path = os.path.join(output_dir, f"{base_name}_page_{p_display}_yolo_annotated.png")
+    vlm_path = os.path.join(output_dir, f"{base_name}_page_{p_display}_vlm_annotated.png") if vlm_annotated_img is not None else None
     balloon_path = os.path.join(output_dir, f"{base_name}_page_{p_display}_auto_ballooned.png")
 
-    cv2.imwrite(b1_path, branches["text"])
-    cv2.imwrite(gray_path, gray_img)
-    cv2.imwrite(ocr_path, ocr_annotated_img)
-    cv2.imwrite(balloon_path, ballooned_img)
+    async_save_image(b1_path, branches["text"])
+    async_save_image(gray_path, gray_img)
+    async_save_image(ocr_path, ocr_annotated_img)
+    async_save_image(balloon_path, ballooned_img)
     if yolo_annotated_img is not None:
-        cv2.imwrite(yolo_path, yolo_annotated_img)
+        async_save_image(yolo_path, yolo_annotated_img)
+    if vlm_annotated_img is not None:
+        async_save_image(vlm_path, vlm_annotated_img)
 
-    # Compute actual total pages if PDF file
+    # Compute actual total pages if PDF or multi-page TIFF file
     total_doc_pages = 1
-    if pdf_file and os.path.exists(pdf_file) and pdf_file.lower().endswith(".pdf"):
-        try:
-            _doc_info = pymupdf.open(pdf_file)
-            total_doc_pages = len(_doc_info)
-            _doc_info.close()
-        except Exception:
-            total_doc_pages = 1
+    if pdf_file and os.path.exists(pdf_file):
+        ext_doc = os.path.splitext(pdf_file)[1].lower()
+        if ext_doc == ".pdf":
+            try:
+                _doc_info = pymupdf.open(pdf_file)
+                total_doc_pages = len(_doc_info)
+                _doc_info.close()
+            except Exception:
+                total_doc_pages = 1
+        elif ext_doc in [".tif", ".tiff"]:
+            total_doc_pages = get_tiff_page_count(pdf_file)
 
     json_path, csv_path = None, None
     if save_root_outputs:
@@ -282,29 +354,35 @@ def run_ocr_and_ballooning_pipeline(gray_img: np.ndarray, branches: dict, pdf_fi
     print(f" [OK] Page {p_display} Grayscale Image      : {os.path.abspath(gray_path)}")
     print(f" [OK] Page {p_display} OCR Annotated Image   : {os.path.abspath(ocr_path)}")
     print(f" [OK] Page {p_display} YOLO Annotated Image  : {os.path.abspath(yolo_path)}")
+    if vlm_path:
+        print(f" [OK] Page {p_display} VLM Annotated Image   : {os.path.abspath(vlm_path)}")
     print(f" [OK] Page {p_display} Auto-Ballooned Drawing: {os.path.abspath(balloon_path)}")
     print("=" * 70 + "\n")
 
     return PipelineResult(
         ocr_annotated_img, ballooned_img, enriched_characteristics,
         ocr_path, balloon_path, json_path, csv_path,
-        yolo_annotated_img=yolo_annotated_img, yolo_path=yolo_path
+        yolo_annotated_img=yolo_annotated_img, yolo_path=yolo_path,
+        vlm_annotated_img=vlm_annotated_img, vlm_path=vlm_path
     )
 
 
 def download_outputs(pdf_file: str, gray_img: np.ndarray, bw_img: np.ndarray, branches: dict,
                      ocr_annotated_img: np.ndarray = None, ballooned_img: np.ndarray = None,
                      yolo_annotated_img: np.ndarray = None,
+                     vlm_annotated_img: np.ndarray = None,
                      output_dir: str = "downloads",
                      page_num: int = 0,
                      export_full_layers_pdf: bool = False):
     """
     Industrial Storage Policy:
+    Saves ONLY essential enterprise inspection assets in downloads/:
     Saves ONLY the essential enterprise inspection assets in downloads/:
       1. Branch 1 Text Layer (branches['text'])
       2. Master Grayscale Image (gray_img)
       3. OCR Annotated Image (ocr_annotated_img)
       4. YOLO Annotated Detection Image (yolo_annotated_img)
+      5. VLM Cognitive Inspection Annotated Image (vlm_annotated_img, when enabled)
     
     Eliminates redundant intermediate layers (branch 2 lines, branch 3 arrows,
     branch 4 contours, black-and-white) and prevents generating the massive ~280MB
@@ -318,16 +396,22 @@ def download_outputs(pdf_file: str, gray_img: np.ndarray, bw_img: np.ndarray, br
     gray_path = os.path.join(output_dir, f"{base_name}_page_{p_display}_grayscale.png")
     ocr_path = os.path.join(output_dir, f"{base_name}_page_{p_display}_ocr_annotated.png")
     yolo_path = os.path.join(output_dir, f"{base_name}_page_{p_display}_yolo_annotated.png")
+    vlm_path = os.path.join(output_dir, f"{base_name}_page_{p_display}_vlm_annotated.png")
     balloon_path = os.path.join(output_dir, f"{base_name}_page_{p_display}_auto_ballooned.png")
 
-    cv2.imwrite(b1_path, branches["text"])
-    cv2.imwrite(gray_path, gray_img)
-    if ocr_annotated_img is not None:
-        cv2.imwrite(ocr_path, ocr_annotated_img)
-    if yolo_annotated_img is not None:
-        cv2.imwrite(yolo_path, yolo_annotated_img)
-    if ballooned_img is not None:
-        cv2.imwrite(balloon_path, ballooned_img)
+    # Non-blocking async write fallback if files are not yet queued/created
+    if not os.path.exists(b1_path) and branches and "text" in branches:
+        async_save_image(b1_path, branches["text"])
+    if not os.path.exists(gray_path) and gray_img is not None:
+        async_save_image(gray_path, gray_img)
+    if not os.path.exists(ocr_path) and ocr_annotated_img is not None:
+        async_save_image(ocr_path, ocr_annotated_img)
+    if not os.path.exists(yolo_path) and yolo_annotated_img is not None:
+        async_save_image(yolo_path, yolo_annotated_img)
+    if vlm_annotated_img is not None and not os.path.exists(vlm_path):
+        async_save_image(vlm_path, vlm_annotated_img)
+    if not os.path.exists(balloon_path) and ballooned_img is not None:
+        async_save_image(balloon_path, ballooned_img)
 
     pdf_path = None
     if export_full_layers_pdf:
@@ -350,6 +434,7 @@ def process_multipage_pdf(
     page_selection: str = "all",
     output_dir: str = "downloads",
     use_yolo: bool = True,
+    use_vlm: bool = False,
     target_dpi: float = 300.0,
     tile_size: int = 2500,
     max_dimension: int = 12000,
@@ -392,7 +477,10 @@ def process_multipage_pdf(
     ext = os.path.splitext(resolved_path)[1].lower()
     base_name = os.path.splitext(os.path.basename(resolved_path))[0]
 
-    if ext in [".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"]:
+    if ext in [".tif", ".tiff"]:
+        total_pages = get_tiff_page_count(resolved_path)
+        pages_to_process = parse_page_selection(page_selection, total_pages)
+    elif ext in [".jpg", ".jpeg", ".png", ".bmp"]:
         total_pages = 1
         pages_to_process = [0]
     else:
@@ -410,6 +498,7 @@ def process_multipage_pdf(
     print(f" Total Document Pages : {total_pages}")
     print(f" Selected Pages ({len(pages_to_process)}) : {human_pages}")
     print(f" YOLO GD&T Stream    : {'ENABLED' if use_yolo else 'DISABLED'}")
+    print(f" VLM Cognitive Layer : {'ENABLED' if use_vlm else 'DISABLED'}")
     print("=" * 75)
 
     all_characteristics = []
@@ -439,6 +528,17 @@ def process_multipage_pdf(
     # Pre-warm shared model instances so they load once for all sheets
     cached_ocr = get_ocr_engine()
     cached_yolo = get_yolo_detector() if use_yolo else None
+    cached_vlm = get_vlm_engine() if use_vlm else None
+
+    # Stage 1 Pipelined Pre-rendering: Start rendering the first sheet on CPU worker pool
+    render_future = PRE_RENDER_POOL.submit(
+        process_pdf,
+        resolved_path,
+        page_num=pages_to_process[0],
+        target_dpi=target_dpi,
+        tile_size=tile_size,
+        max_dimension=max_dimension
+    )
 
     for step_i, p_idx in enumerate(pages_to_process, start=1):
         if is_cancelled_func and is_cancelled_func():
@@ -456,13 +556,20 @@ def process_multipage_pdf(
             except Exception:
                 pass
 
-        gray, binary, branches = process_pdf(
-            resolved_path,
-            page_num=p_idx,
-            target_dpi=target_dpi,
-            tile_size=tile_size,
-            max_dimension=max_dimension
-        )
+        # Retrieve pre-rendered canvas from CPU worker
+        gray, binary, branches = render_future.result()
+
+        # Immediately pipeline pre-rendering of Page N + 1 in background while GPU is running on Page N
+        if step_i < len(pages_to_process):
+            next_p_idx = pages_to_process[step_i]
+            render_future = PRE_RENDER_POOL.submit(
+                process_pdf,
+                resolved_path,
+                page_num=next_p_idx,
+                target_dpi=target_dpi,
+                tile_size=tile_size,
+                max_dimension=max_dimension
+            )
 
         if is_cancelled_func and is_cancelled_func():
             print(f"[Pipeline] Cancellation detected after branch segmentation on sheet {p_display}. Halting immediately.")
@@ -475,12 +582,12 @@ def process_multipage_pdf(
         is_first = (step_i == 1)
         if is_first:
             out_root = "outputs" if os.path.isdir("outputs") else "."
-            cv2.imwrite(os.path.join(out_root, "output_branch_1_text.png"), branches["text"])
-            cv2.imwrite(os.path.join(out_root, "output_branch_2_lines.png"), branches["lines"])
-            cv2.imwrite(os.path.join(out_root, "output_branch_3_arrows.png"), branches["arrows"])
-            cv2.imwrite(os.path.join(out_root, "output_branch_4_contours.png"), branches["contours"])
-            cv2.imwrite(os.path.join(out_root, "output_grayscale.png"), gray)
-            cv2.imwrite(os.path.join(out_root, "output_black_and_white.png"), binary)
+            async_save_image(os.path.join(out_root, "output_branch_1_text.png"), branches["text"])
+            async_save_image(os.path.join(out_root, "output_branch_2_lines.png"), branches["lines"])
+            async_save_image(os.path.join(out_root, "output_branch_3_arrows.png"), branches["arrows"])
+            async_save_image(os.path.join(out_root, "output_branch_4_contours.png"), branches["contours"])
+            async_save_image(os.path.join(out_root, "output_grayscale.png"), gray)
+            async_save_image(os.path.join(out_root, "output_black_and_white.png"), binary)
 
         res = run_ocr_and_ballooning_pipeline(
             gray_img=gray,
@@ -488,11 +595,13 @@ def process_multipage_pdf(
             pdf_file=resolved_path,
             output_dir=output_dir,
             use_yolo=use_yolo,
+            use_vlm=use_vlm,
             page_num=p_idx,
             start_balloon_num=balloon_counter,
             save_root_outputs=False,
             ocr_engine=cached_ocr,
             yolo_detector=cached_yolo,
+            vlm_engine=cached_vlm,
             is_cancelled_func=is_cancelled_func
         )
         last_res = res
@@ -502,6 +611,7 @@ def process_multipage_pdf(
             resolved_path, gray, binary, branches,
             ocr_annotated_img=ocr_img, ballooned_img=ballooned_img,
             yolo_annotated_img=getattr(res, "yolo_annotated_img", None),
+            vlm_annotated_img=getattr(res, "vlm_annotated_img", None),
             output_dir=output_dir,
             page_num=p_idx
         )
@@ -580,6 +690,7 @@ if __name__ == "__main__":
     parser.add_argument("drawing", nargs="?", default=None, help="Path to engineering blueprint (.pdf, .png, .jpg)")
     parser.add_argument("--pages", "-p", default="all", help="Pages to process (e.g. 'all', '1,2,5', '1-3')")
     parser.add_argument("--no-yolo", action="store_true", help="Disable CAD YOLO GD&T model detection stream")
+    parser.add_argument("--vlm", action="store_true", help="Enable Qwen2.5-VL Vision-Language Model cognitive instrument inspection layer")
     parser.add_argument("--output-dir", "-o", default="downloads", help="Output directory for generated inspection assets")
     parser.add_argument("--dpi", type=float, default=300.0, help="Target rendering DPI for vector CAD drawings (default: 300.0)")
     parser.add_argument("--tile-size", type=int, default=2500, help="Tile size in pixels for massive canvas rendering (default: 2500)")
@@ -605,6 +716,7 @@ if __name__ == "__main__":
         page_selection=args.pages,
         output_dir=args.output_dir,
         use_yolo=not args.no_yolo,
+        use_vlm=args.vlm,
         target_dpi=args.dpi,
         tile_size=args.tile_size,
         max_dimension=args.max_dimension
@@ -644,7 +756,11 @@ if __name__ == "__main__":
                 "a": "Auto-Ballooned Inspection Drawing (Sequential Balloons ①, ②...)",
             }
 
-            window_name = "Multi-Branch & Auto-Ballooning Viewer (Keys: 1-4, G=Gray, B=B&W, O=OCR, A=Balloon)"
+            if getattr(last_res, "vlm_annotated_img", None) is not None:
+                view_cache["v"] = cv2.resize(last_res.vlm_annotated_img, (display_w, display_h), interpolation=cv2.INTER_AREA)
+                titles["v"] = "Qwen2.5-VL Cognitive Inspection Layer (Valves, Instruments, Motors, Pipes)"
+
+            window_name = "Multi-Branch & Auto-Ballooning Viewer (Keys: 1-4, G=Gray, B=B&W, O=OCR, A=Balloon, V=VLM)"
             cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
             cv2.resizeWindow(window_name, display_w, display_h)
             cv2.imshow(window_name, view_cache["a"])
@@ -658,12 +774,14 @@ if __name__ == "__main__":
             print(" - Press 'B'       : View Full Master Black & White Drawing")
             print(" - Press 'O'       : View OCR Annotated Layer")
             print(" - Press 'A'       : View Auto-Ballooned Inspection Drawing")
+            if "v" in view_cache:
+                print(" - Press 'V'       : View Qwen2.5-VL Cognitive Inspection Layer")
             print(" - Press 'Q' / ESC : Close preview and finish.\n")
 
             while True:
                 key = cv2.waitKey(0) & 0xFF
                 key_char = chr(key).lower() if 0 <= key <= 255 else ""
-                if key_char in ["1", "2", "3", "4", "g", "b", "o", "a"]:
+                if key_char in view_cache:
                     cv2.imshow(window_name, view_cache[key_char])
                     print(f"Viewing: {titles[key_char]}")
                 elif key == 27 or key_char == "q":

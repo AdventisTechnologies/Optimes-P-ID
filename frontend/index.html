@@ -10,141 +10,567 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <script type="module" crossorigin src="/assets/index-BjpYy6M3.js"></script>
   <link rel="stylesheet" crossorigin href="/assets/index-D1NQNVm0.css">
   <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/assets/role-auth.css">
+  <link rel="stylesheet" href="/assets/originator-dashboard.css">
+  <script type="module" src="/assets/originator-dashboard.js"></script>
+  <script type="module" src="/assets/role-auth.js"></script>
 </head>
 
 <body>
+
+  <!-- ================= VIEW 1: A.D.V.S LOGIN SCREEN (Matching Login_Page.svg) ================= -->
+  <div id="view-login" class="app-view login-view">
+    <div class="advs-login-container">
+      <!-- Left Hero Artwork Panel -->
+      <div class="login-hero-pane">
+        <img src="assets/login-artwork.jpg" alt="Industrial Control Room" class="login-hero-img" />
+      </div>
+
+      <!-- Right Login Form Panel -->
+      <div class="login-form-pane">
+        <div class="login-form-card">
+          <!-- ADVS Branding -->
+          <div class="advs-brand-header">
+            <h1 class="advs-brand-title">A.D.V.S</h1>
+            <p class="advs-brand-sub">Automated Drawing Validation System</p>
+          </div>
+
+          <div class="login-welcome-box">
+            <h2 class="login-welcome-title" id="login-welcome-title">Welcome Back</h2>
+            <p class="login-welcome-sub" id="login-welcome-sub">Please enter your credentials</p>
+          </div>
+
+          <!-- Login / Sign-up Segmented Pill -->
+          <div class="login-tabs-wrapper">
+            <button type="button" class="login-tab-btn active" id="login-tab-login">Login</button>
+            <button type="button" class="login-tab-btn" id="login-tab-signup">Sign Up</button>
+          </div>
+
+          <!-- Credentials Form -->
+          <form id="advs-login-form" class="advs-login-form" autocomplete="off">
+            <div class="login-field-group">
+              <label for="login-username-input" class="login-field-label">Username / Email</label>
+              <input type="text" id="login-username-input" class="login-text-input"
+                placeholder="Enter Username or Email" autocomplete="off" required />
+            </div>
+
+            <div class="login-field-group">
+              <label for="login-password-input" class="login-field-label">Password</label>
+              <div class="login-password-wrapper">
+                <input type="password" id="login-password-input" class="login-text-input" placeholder="Enter Password"
+                  required />
+                <button type="button" id="toggle-password-visibility-btn" class="password-toggle-btn"
+                  aria-label="Show Password" title="Show Password">
+                  <svg id="eye-icon-show" class="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <svg id="eye-icon-hide" class="eye-icon hidden" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path
+                      d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                    </path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="login-alert" class="login-alert hidden"></div>
+
+            <button type="submit" id="login-submit-btn" class="login-submit-btn">
+              <span>Continue &rarr;</span>
+            </button>
+          </form>
+
+          <!-- Self-Service Employee Sign-Up Form -->
+          <form id="advs-signup-form" class="advs-login-form advs-signup-form hidden" autocomplete="off" novalidate>
+            <div class="signup-grid-row">
+              <div class="login-field-group">
+                <label for="signup-employee-id" class="login-field-label">Employee ID</label>
+                <input type="text" id="signup-employee-id" class="login-text-input" placeholder="e.g. 1004" autocomplete="off" required />
+              </div>
+              <div class="login-field-group">
+                <label for="signup-employee-name" class="login-field-label">Employee Name</label>
+                <input type="text" id="signup-employee-name" class="login-text-input" placeholder="Full Name" autocomplete="off" required />
+              </div>
+            </div>
+
+            <div class="signup-grid-row">
+              <div class="login-field-group">
+                <label for="signup-designation" class="login-field-label">Designation</label>
+                <div class="login-select-box">
+                  <select id="signup-designation" class="login-select-input" required>
+                    <option value="">Select Role</option>
+                    <option value="Originator">Originator</option>
+                    <option value="Reviewer">Reviewer</option>
+                    <option value="Manager">Manager</option>
+                  </select>
+                  <span class="login-select-chevron" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </span>
+                </div>
+              </div>
+              <div class="login-field-group">
+                <label for="signup-department" class="login-field-label">Department</label>
+                <input type="text" id="signup-department" class="login-text-input" placeholder="e.g. Engineering Department" autocomplete="off" required />
+              </div>
+            </div>
+
+            <div class="login-field-group">
+              <label for="signup-email" class="login-field-label">Email ID</label>
+              <input type="email" id="signup-email" class="login-text-input" placeholder="employee@company.com" autocomplete="off" required />
+            </div>
+
+            <div class="signup-grid-row">
+              <div class="login-field-group">
+                <label for="signup-phone" class="login-field-label">Phone No</label>
+                <input type="tel" id="signup-phone" class="login-text-input" placeholder="e.g. 9876543210" autocomplete="off" required />
+              </div>
+              <div class="login-field-group">
+                <label for="signup-password" class="login-field-label">Password</label>
+                <div class="login-password-wrapper">
+                  <input type="password" id="signup-password" class="login-text-input" placeholder="Create Password" autocomplete="new-password" aria-describedby="signup-password-checklist" required />
+                  <button type="button" id="toggle-signup-password-btn" class="password-toggle-btn"
+                    aria-label="Show Password" title="Show Password">
+                    <svg id="signup-eye-icon-show" class="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    <svg id="signup-eye-icon-hide" class="eye-icon hidden" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path
+                        d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                      </path>
+                      <line x1="1" y1="1" x2="23" y2="23"></line>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="signup-password-checklist" class="pwd-checklist-box" aria-live="polite">
+              <div class="pwd-checklist-header">
+                <span class="pwd-checklist-title">Password must contain:</span>
+                <span id="pwd-checklist-badge" class="pwd-checklist-badge">0/5 met</span>
+              </div>
+              <ul class="pwd-checklist-grid">
+                <li class="pwd-rule-item" data-pwd-rule="length">
+                  <span class="pwd-rule-icon" aria-hidden="true"></span>
+                  <span>At least 8 characters</span>
+                </li>
+                <li class="pwd-rule-item" data-pwd-rule="upper">
+                  <span class="pwd-rule-icon" aria-hidden="true"></span>
+                  <span>Uppercase letter (A&ndash;Z)</span>
+                </li>
+                <li class="pwd-rule-item" data-pwd-rule="lower">
+                  <span class="pwd-rule-icon" aria-hidden="true"></span>
+                  <span>Lowercase letter (a&ndash;z)</span>
+                </li>
+                <li class="pwd-rule-item" data-pwd-rule="number">
+                  <span class="pwd-rule-icon" aria-hidden="true"></span>
+                  <span>Number (0&ndash;9)</span>
+                </li>
+                <li class="pwd-rule-item" data-pwd-rule="special">
+                  <span class="pwd-rule-icon" aria-hidden="true"></span>
+                  <span>Special char (!@#$&hellip;)</span>
+                </li>
+              </ul>
+            </div>
+
+            <div id="signup-alert" class="login-alert hidden"></div>
+
+            <button type="submit" id="signup-submit-btn" class="login-submit-btn">
+              <span>Create Account &rarr;</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ORIGINATOR DASHBOARD VIEW (Matching Reference Screenshots 1, 2, 3, 4) ================= -->
+  <div id="view-originator-dashboard" class="app-view originator-dashboard-view hidden">
+    <!-- Left Navigation Bar -->
+    <aside class="dash-sidebar" aria-label="Dashboard Navigation">
+      <!-- Home Button -->
+      <button type="button" class="dash-nav-btn active" id="dash-nav-home" title="Home (Imported P&ID PDFs)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>Home</span>
+      </button>
+
+      <!-- P&ID Button (Navigation button redirecting to main P&ID application) -->
+      <button type="button" class="dash-nav-btn" id="dash-nav-pid" title="P&ID (Open Analyser Application)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="12" r="3"></circle>
+          <line x1="9" y1="12" x2="15" y2="12"></line>
+          <path d="M6 9v-3h12v3"></path>
+          <path d="M6 15v3h12v-3"></path>
+        </svg>
+        <span>P&amp;ID</span>
+      </button>
+
+      <!-- Doc Status / Approval Button -->
+      <button type="button" class="dash-nav-btn" id="dash-nav-status" title="Doc Status (Submitted & Not Submitted)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <path d="M9 15l2 2 4-4"></path>
+        </svg>
+        <span id="dash-nav-status-label">Doc<br>Status</span>
+      </button>
+
+      <div class="dash-sidebar-spacer"></div>
+
+      <!-- Audit Log Button -->
+      <button type="button" class="dash-nav-btn" id="dash-nav-audit" title="Audit Log (Timeline History)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+        <span>Audit<br>Log</span>
+      </button>
+    </aside>
+
+    <!-- Content Pane -->
+    <main class="dash-content-pane">
+      <!-- Top Header Bar -->
+      <header class="dash-header-bar">
+        <h1 class="dash-page-title" id="dash-page-title">Welcome Back, Dhanush</h1>
+        <div class="dash-user-card">
+          <div class="dash-user-info">
+            <span class="dash-user-name" id="dash-user-name-display">Dhanush</span>
+            <span class="dash-user-role" id="dash-user-role-display">&rarr; Originator</span>
+          </div>
+          <button type="button" class="dash-logout-btn" id="dash-logout-btn" title="Log Out" aria-label="Log Out">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Viewport for 3 Sub-pages -->
+      <div class="dash-pages-viewport">
+        <!-- 1. HOME SCREEN (Screenshot 2 / Originator & Reviewer Home) -->
+        <section id="dash-page-home" class="dash-page">
+          <h2 class="dash-section-title" id="dash-recent-section-title">Recent Files</h2>
+          <div class="dash-cards-grid" id="dash-recent-files-grid">
+            <!-- Populated dynamically via JS -->
+          </div>
+
+          <div class="dash-divider"></div>
+
+          <!-- Search Menu Bar -->
+          <div class="dash-search-container">
+            <svg class="dash-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="dash-search-input" class="dash-search-input" placeholder="Search Menu"
+              autocomplete="off" />
+            <span class="dash-search-badge" id="dash-search-count">0 matches found</span>
+          </div>
+
+          <!-- All Files Grid -->
+          <div class="dash-cards-grid" id="dash-all-files-grid">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </section>
+
+        <!-- 2. DOCUMENT STATUS SCREEN (Originator 2-section & Reviewer 3-section) -->
+        <section id="dash-page-status" class="dash-page hidden">
+          <!-- Originator Status View -->
+          <div id="dash-status-originator-group" class="dash-status-group">
+            <h2 class="dash-section-title" style="color: #cbd5e1;">Not Submitted</h2>
+            <div class="dash-cards-grid" id="dash-not-submitted-grid">
+              <!-- Populated dynamically via JS -->
+            </div>
+
+            <div class="dash-divider"></div>
+
+            <h2 class="dash-section-title" style="color: #cbd5e1;">Submitted</h2>
+            <div class="dash-cards-grid" id="dash-submitted-grid">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- Reviewer Status View (Ref Screenshot 3) -->
+          <div id="dash-status-reviewer-group" class="dash-status-group hidden">
+            <h2 class="dash-section-title" style="color: #e2a8a8;">Unopened Documents</h2>
+            <div class="dash-cards-grid" id="dash-unopened-grid">
+              <!-- Populated dynamically via JS -->
+            </div>
+
+            <div class="dash-divider"></div>
+
+            <h2 class="dash-section-title" style="color: #cbd5e1;">Reviewed but Not Submitted</h2>
+            <div class="dash-cards-grid" id="dash-reviewed-not-submitted-grid">
+              <!-- Populated dynamically via JS -->
+            </div>
+
+            <div class="dash-divider"></div>
+
+            <h2 class="dash-section-title" style="color: #a3d9b1;">Reviewed and Submitted</h2>
+            <div class="dash-cards-grid" id="dash-reviewed-submitted-grid">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- Manager Approval View (Ref Screenshot 3) -->
+          <div id="dash-status-manager-group" class="dash-status-group hidden">
+            <h2 class="dash-section-title" style="color: #e2a8a8;">Pending Approval</h2>
+            <div class="dash-cards-grid" id="dash-pending-approval-grid">
+              <!-- Populated dynamically via JS -->
+            </div>
+
+            <div class="dash-divider"></div>
+
+            <h2 class="dash-section-title" style="color: #a3d9b1;">Approved</h2>
+            <div class="dash-cards-grid" id="dash-approved-grid">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. AUDIT LOG SCREEN (Screenshot 1) -->
+        <section id="dash-page-audit" class="dash-page hidden">
+          <!-- Filter Bar -->
+          <div class="audit-filter-bar">
+            <select id="audit-filter-role" class="audit-filter-select" aria-label="Filter By Role">
+              <option value="all">Filter By Role</option>
+              <option value="Originator">Originator</option>
+              <option value="Reviewer">Reviewer</option>
+              <option value="Manager">Manager</option>
+            </select>
+            <select id="audit-filter-user" class="audit-filter-select" aria-label="Filter By User ID">
+              <option value="all">Filter By User ID</option>
+              <option value="dhanush">Dhanush (Originator)</option>
+              <option value="vishal">Vishal (Reviewer)</option>
+              <option value="suganya">Suganya (Manager)</option>
+              <option value="john">John Doe</option>
+            </select>
+            <select id="audit-filter-priority" class="audit-filter-select" aria-label="Filter By Priority Level">
+              <option value="all">Filter By Priority</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+              <option value="none">Not Set</option>
+            </select>
+            <div class="audit-pdf-search-wrap" id="audit-pdf-search-wrap">
+              <svg class="audit-pdf-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="text"
+                id="audit-filter-pdf"
+                class="audit-pdf-search-input"
+                placeholder="Search PDF Name..."
+                autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="audit-pdf-suggestions"
+                aria-label="Filter by PDF name"
+              />
+              <button type="button" id="audit-filter-pdf-clear" class="audit-pdf-clear-btn hidden" aria-label="Clear PDF filter">&times;</button>
+              <div id="audit-pdf-suggestions" class="audit-pdf-suggestions hidden" role="listbox" aria-label="PDF name suggestions"></div>
+            </div>
+          </div>
+
+          <!-- Audit Timeline List -->
+          <div class="audit-log-rows-container" id="audit-log-list-container">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ================= P&ID INFO / WITHDRAW MODAL (Screenshot 4) ================= -->
+    <div id="dash-doc-modal" class="dash-modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="dash-modal-dialog">
+        <!-- Top Black Bar -->
+        <div class="dash-modal-header">
+          <div class="dash-modal-header-text">
+            <h3 class="dash-modal-title" id="modal-doc-title">-</h3>
+            <p class="dash-modal-sub" id="modal-doc-sub">-</p>
+          </div>
+          <button type="button" class="dash-modal-close-btn" id="modal-close-btn"
+            aria-label="Close modal">&times;</button>
+        </div>
+
+        <!-- Body -->
+        <div class="dash-modal-body">
+          <!-- Left Column -->
+          <div class="dash-modal-left-col">
+            <div class="dash-modal-meta-row">
+              <span class="dash-modal-meta-label">Originator Name :</span>
+              <span class="dash-modal-meta-val" id="modal-meta-originator">-</span>
+            </div>
+            <div class="dash-modal-meta-row">
+              <span class="dash-modal-meta-label">Reviewer Name :</span>
+              <span class="dash-modal-meta-val" id="modal-meta-reviewer">-</span>
+            </div>
+            <div class="dash-modal-meta-row">
+              <span class="dash-modal-meta-label">Manager Name :</span>
+              <span class="dash-modal-meta-val" id="modal-meta-manager">-</span>
+            </div>
+
+            <div class="dash-modal-hr"></div>
+
+            <div class="dash-modal-meta-row">
+              <span class="dash-modal-meta-label">Document ID :</span>
+              <span class="dash-modal-meta-val" id="modal-meta-docid">-</span>
+            </div>
+            <div class="dash-modal-meta-row">
+              <span class="dash-modal-meta-label">Revision Number :</span>
+              <span class="dash-modal-meta-val" id="modal-meta-revision">-</span>
+            </div>
+            <div class="dash-modal-meta-row">
+              <span class="dash-modal-meta-label">Priority Level :</span>
+              <span class="dash-modal-meta-val" id="modal-meta-priority">-</span>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="dash-modal-right-col">
+            <div class="dash-modal-assign-box">
+              <span class="dash-modal-assign-label" id="modal-reviewer-label">Submitted To [ Reviewer Name ]</span>
+              <button type="button" class="dash-withdraw-btn" id="modal-withdraw-btn">
+                Withdraw From Reviewer
+              </button>
+              <span class="dash-modal-status-text" id="modal-status-text">Status - Not Viewed Yet</span>
+            </div>
+
+            <button type="button" class="dash-proceed-btn" id="modal-proceed-pid-btn">
+              <span>Proceed To P&amp;ID Analyser &rarr;</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRE-ACTION PROCEED CONFIRMATION MODAL -->
+  <div id="workflow-proceed-modal" class="proceed-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="proceed-modal-heading">
+    <div class="proceed-modal-dialog">
+      <div class="proceed-modal-header">
+        <div>
+          <div class="proceed-modal-title-row">
+            <h2 id="proceed-modal-title">-</h2>
+            <span id="proceed-modal-pages"></span>
+          </div>
+          <p class="proceed-modal-subtitle" id="proceed-modal-docid">Document ID - -</p>
+        </div>
+        <button id="proceed-modal-close-btn" type="button" class="proceed-modal-close" aria-label="Close popup">&times;</button>
+      </div>
+      <div class="proceed-modal-body">
+        <h3 id="proceed-modal-heading" class="proceed-modal-heading">Before you proceed,</h3>
+        <div class="proceed-field-group">
+          <label for="proceed-modal-comments" class="proceed-field-label">Please enter comments, if any :</label>
+          <textarea id="proceed-modal-comments" class="proceed-textarea" rows="4" placeholder="Enter your comments..."></textarea>
+        </div>
+        <div class="proceed-field-group">
+          <span class="proceed-field-label">Please select priority level of document :</span>
+          <div class="proceed-priority-list" role="radiogroup" aria-label="Document priority level">
+            <label class="proceed-priority-option" data-priority="Low">
+              <input type="radio" name="proceedPriority" value="Low" class="proceed-priority-radio" />
+              <span class="proceed-priority-box proceed-box-low" aria-hidden="true"></span>
+              <span class="proceed-priority-text">Low</span>
+            </label>
+            <label class="proceed-priority-option" data-priority="Medium">
+              <input type="radio" name="proceedPriority" value="Medium" class="proceed-priority-radio" />
+              <span class="proceed-priority-box proceed-box-medium" aria-hidden="true"></span>
+              <span class="proceed-priority-text">Medium</span>
+            </label>
+            <label class="proceed-priority-option" data-priority="High">
+              <input type="radio" name="proceedPriority" value="High" class="proceed-priority-radio" />
+              <span class="proceed-priority-box proceed-box-high" aria-hidden="true"></span>
+              <span class="proceed-priority-text">High</span>
+            </label>
+          </div>
+        </div>
+        <div id="proceed-modal-alert" class="proceed-modal-alert hidden" role="alert">Please select a priority level before proceeding.</div>
+        <div class="proceed-modal-footer">
+          <button id="proceed-modal-submit-btn" type="button" class="proceed-submit-btn">Proceed</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOP COMMON NAVIGATION -->
-  <header id="top-nav" class="top-nav">
+  <header id="top-nav" class="top-nav hidden">
     <div class="nav-left">
       <div id="logo-container" class="logo-container" title="OptiMES Platform">
         <img id="optimes-logo" src="assets/common_top_nav/OptiMES Logo.svg" alt="OptiMES Logo" class="brand-logo" />
       </div>
 
+      <!-- Dashboard Switcher Button -->
+      <button id="nav-dashboard-btn" class="nav-btn"
+        style="background:#0f172a; border:1px solid rgba(255,255,255,0.18); color:#f8fafc; font-weight:600; display:inline-flex; align-items:center; gap:6px; margin-right:6px;"
+        title="Go to Dashboard">
+        <span>◫ Dashboard</span>
+      </button>
+
       <!-- Import Button -->
-      <button id="nav-import-btn" class="nav-btn import-btn" aria-label="Import document" title="Import P&ID Document">
-        <img src="assets/common_top_nav/Import Icon.svg" alt="" class="nav-btn-icon" />
+      <button id="nav-import-btn" class="nav-btn import-btn" aria-label="Import document"
+        title="Import P&amp;ID Document">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 10v3a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3" />
+          <path d="M8 2v8m-3-3 3 3 3-3" />
+        </svg>
         <span>Import</span>
       </button>
 
-      <!-- Export Dropdown -->
-      <div class="dropdown-wrapper" id="export-dropdown-wrapper">
-        <button id="nav-export-btn" class="nav-btn export-btn" aria-haspopup="true" aria-expanded="false"
-          title="Export P&amp;ID Drawing Data (All Sheets)">
-          <img src="assets/common_top_nav/Export Icon.svg" alt="" class="nav-btn-icon" />
-          <span>Export</span>
-          <img src="assets/common_top_nav/Export Dropdown.svg" alt="" class="nav-btn-chevron" />
-        </button>
-        <!-- Export Dropdown Menu -->
-        <div id="export-menu" class="dropdown-popover export-menu hidden">
-          <div class="export-menu-header">
-            <span class="export-menu-title">Export Drawing Data</span>
-            <span class="export-doc-pill" id="export-active-doc-badge">Mam's_PID.pdf · 2 Sheets</span>
-          </div>
-
-          <div class="export-group-heading">ACTIVE DRAWING ( ALL SHEETS )</div>
-
-          <!-- 1. Instrumentation JSON (Hierarchical Documents base structure) -->
-          <button id="export-inst-json-opt" class="export-opt-btn" data-type="inst-json"
-            title="Export Instrumentation in Hierarchical Document Structure across all sheets (Sheet 1, Sheet 2...)">
-            <img src="assets/common_top_nav/Export Dropdown JSON Icon.svg" alt="JSON" class="export-opt-icon" />
-            <div class="export-opt-meta">
-              <span class="export-opt-name">Instrumentation JSON</span>
-              <span class="export-opt-desc">Hierarchical Documents · All Sheets</span>
-            </div>
-          </button>
-
-          <!-- 2. Instrumentation CSV -->
-          <button id="export-inst-csv-opt" class="export-opt-btn" data-type="inst-csv"
-            title="Export Instrumentation Characteristics Detection Table in CSV across all sheets">
-            <img src="assets/common_top_nav/Export Dropdown CSV Icon.svg" alt="CSV" class="export-opt-icon" />
-            <div class="export-opt-meta">
-              <span class="export-opt-name">Instrumentation CSV</span>
-              <span class="export-opt-desc">OCR &amp; YOLO Detection Table · All Sheets</span>
-            </div>
-          </button>
-
-          <div class="export-divider"></div>
-
-          <!-- 3. BOM JSON (Categorized Bill of Materials base structure) -->
-          <button id="export-bom-json-opt" class="export-opt-btn" data-type="bom-json"
-            title="Export Categorized Bill of Materials JSON across all sheets (Sheet 1, Sheet 2...)">
-            <img src="assets/common_top_nav/Export Dropdown JSON Icon.svg" alt="JSON" class="export-opt-icon" />
-            <div class="export-opt-meta">
-              <span class="export-opt-name">Bill of Materials JSON</span>
-              <span class="export-opt-desc">6 Categories Breakdown · All Sheets</span>
-            </div>
-          </button>
-
-          <!-- 4. BOM CSV -->
-          <button id="export-bom-csv-opt" class="export-opt-btn" data-type="bom-csv"
-            title="Export Categorized Bill of Materials in CSV across all sheets">
-            <img src="assets/common_top_nav/Export Dropdown CSV Icon.svg" alt="CSV" class="export-opt-icon" />
-            <div class="export-opt-meta">
-              <span class="export-opt-name">Bill of Materials CSV</span>
-              <span class="export-opt-desc">BOM Inventory Standard · All Sheets</span>
-            </div>
-          </button>
-
-          <div class="export-divider"></div>
-
-          <!-- 5. PDF Multi-Page -->
-          <button id="export-pdf-opt" class="export-opt-btn" data-type="pdf" title="Export Multi-Page Drawing PDF">
-            <img src="assets/common_top_nav/Export Dropdown PDF Icon.svg" alt="PDF" class="export-opt-icon" />
-            <div class="export-opt-meta">
-              <span class="export-opt-name">Drawing PDF</span>
-              <span class="export-opt-desc">Multi-Page High-DPI Vector Drawing</span>
-            </div>
-          </button>
-
-          <div class="export-divider"></div>
-
-          <div class="export-group-heading">ENTIRE PROJECT ( ALL DOCUMENTS )</div>
-
-          <button id="export-json-opt" class="export-opt-btn" data-type="all-json"
-            title="Export entire processed dataset in unified Master JSON">
-            <img src="assets/common_top_nav/Export Dropdown JSON Icon.svg" alt="JSON" class="export-opt-icon" />
-            <div class="export-opt-meta">
-              <span class="export-opt-name">Master Project JSON</span>
-              <span class="export-opt-desc">Entire Processed Project Dataset</span>
-            </div>
-          </button>
-
-          <button id="export-csv-opt" class="export-opt-btn" data-type="all-csv"
-            title="Export all processed components across all documents in Master CSV">
-            <img src="assets/common_top_nav/Export Dropdown CSV Icon.svg" alt="CSV" class="export-opt-icon" />
-            <div class="export-opt-meta">
-              <span class="export-opt-name">Master Project CSV</span>
-              <span class="export-opt-desc">All Processed Documents &amp; Sheets</span>
-            </div>
-          </button>
-
-          <button id="export-zip-opt" class="export-opt-btn" data-type="all-zip"
-            title="Export complete master archive package with all JSON and CSV files">
-            <img src="assets/common_top_nav/Export Dropdown JSON Icon.svg" alt="ZIP" class="export-opt-icon" />
-            <div class="export-opt-meta">
-              <span class="export-opt-name">Complete ZIP Archive</span>
-              <span class="export-opt-desc">All JSON &amp; CSV Files in Single Zip</span>
-            </div>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Active Document Selector -->
-    <div class="nav-center">
+      <!-- Active Document Selector -->
       <div class="dropdown-wrapper" id="doc-dropdown-wrapper">
         <button id="doc-selector-btn" class="doc-selector-btn" aria-haspopup="true" aria-expanded="false"
           title="Current Document">
-          <span id="current-doc-name" class="doc-name">Loading P&ID Document...</span>
+          <span id="current-doc-name" class="doc-name">Loading P&amp;ID Document...</span>
           <span class="doc-chevron-box">
-            <img src="assets/common_top_nav/Export Dropdown.svg" alt="" class="doc-chevron" />
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="#ffffff" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2.5 4.5l3.5 3.5 3.5-3.5" />
+            </svg>
           </span>
         </button>
         <div id="doc-menu" class="dropdown-popover doc-menu hidden">
-          <div class="doc-menu-header">Available P&ID Files</div>
+          <div class="doc-menu-header">Available P&amp;ID Files</div>
+          <div class="doc-menu-search-wrapper" style="padding: 4px 6px 8px 6px;">
+            <div style="position: relative; display: flex; align-items: center; width: 100%;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round"
+                style="position: absolute; left: 10px; pointer-events: none;">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="doc-menu-search-input" placeholder="Search PDF files..." autocomplete="off"
+                style="width: 100%; box-sizing: border-box; padding: 6px 10px 6px 30px; font-size: 12px; font-weight: 500; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; background: #f8fafc; color: #1e293b; transition: all 0.15s ease;" />
+            </div>
+          </div>
           <div id="doc-menu-list">
             <!-- Dynamically populated from /api/documents -->
           </div>
@@ -152,24 +578,65 @@
       </div>
     </div>
 
-    <div class="nav-right">
-      <!-- Global Search Bar -->
-      <div class="nav-search-box" id="nav-search-box" title="Search elements across active P&ID sheet">
-        <img src="assets/mapping/Search Icon.svg" alt="" class="nav-search-icon" />
-        <input type="text" id="global-search-input" placeholder="Search tag, valve, line..." autocomplete="off" />
+    <!-- Center Search Menu Capsule -->
+    <div class="nav-center">
+      <div class="nav-search-box" id="nav-search-box" title="Search elements across active P&amp;ID sheet">
+        <svg class="nav-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8"
+          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="global-search-input" placeholder="Search Menu" autocomplete="off" />
         <button id="clear-search-btn" class="clear-search-btn hidden" title="Clear Search">&times;</button>
-        <span id="search-match-count" class="search-match-count hidden">0 matches</span>
+        <span id="search-match-count" class="search-match-count">0 matches found</span>
+      </div>
+    </div>
+
+    <!-- Right Controls: Role Workflow Action Button & User Profile Pill with Logout -->
+    <div class="nav-right">
+      <!-- Role Action Split Control: Originator -> Submit to Reviewer (no toggle); Reviewer & Manager -> Swap Toggle + Submit/Approve or Send Back -->
+      <div id="nav-workflow-group" class="nav-workflow-group">
+        <button type="button" id="nav-workflow-toggle-btn" class="nav-workflow-toggle-btn hidden"
+          title="Switch between Submit/Approve and Send Back" aria-label="Toggle Submit or Send Back"
+          aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h15" stroke="#22c55e"></path>
+            <polyline points="14 4 19 8 14 12" stroke="#22c55e"></polyline>
+            <path d="M20 16H5" stroke="#f97316"></path>
+            <polyline points="10 12 5 16 10 20" stroke="#f97316"></polyline>
+          </svg>
+        </button>
+        <button type="button" id="nav-workflow-btn" class="nav-workflow-btn" title="Save & Submit or approve drawing">
+          <span id="nav-workflow-btn-text">Save &amp; Submit</span>
+        </button>
       </div>
 
-      <div class="system-status-indicator" id="system-status-indicator" title="System Status: Connected">
-        <span class="status-dot"></span>
-        <span class="status-text" id="system-status-text">AI Digitizer Active</span>
+      <!-- User Profile Card & Logout -->
+      <div class="nav-profile-card" id="nav-profile-card">
+        <div class="nav-profile-info">
+          <span class="nav-profile-name" id="nav-profile-name">Vishal. R</span>
+          <span class="nav-profile-role" id="nav-profile-role">Originator</span>
+        </div>
+        <button id="nav-logout-btn" class="nav-profile-logout-btn" title="Sign out / Switch Role" aria-label="Logout">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
       </div>
+
+      <!-- Preserved legacy elements kept hidden so existing code never throws reference errors -->
+      <div id="system-status-indicator" style="display: none;"><span id="system-status-text"></span></div>
+      <div id="nav-user-badge-container" style="display: none;"><span id="nav-user-role-badge"></span></div>
+      <button id="nav-approve-btn" style="display: none;"></button>
     </div>
   </header>
 
   <!-- MAIN APP WORKSPACE CONTAINER -->
-  <main id="app-workspace" class="app-workspace">
+  <main id="app-workspace" class="app-workspace hidden">
     <!-- LEFT PANE: MAIN P&ID VIEWING WINDOW -->
     <section id="pid-viewport-pane" class="pid-viewport-pane" aria-label="P&ID Diagram Viewer">
       <div id="viewer-container" class="viewer-container">
@@ -216,21 +683,6 @@
                 <button class="layer-opt-btn" data-layer="text" id="layer-text">
                   <span class="layer-checkbox-icon"></span>
                   <span class="layer-label">Text</span>
-                </button>
-
-                <button class="layer-opt-btn" data-layer="lines" id="layer-lines">
-                  <span class="layer-checkbox-icon"></span>
-                  <span class="layer-label">Lines</span>
-                </button>
-
-                <button class="layer-opt-btn" data-layer="arrows" id="layer-arrows">
-                  <span class="layer-checkbox-icon"></span>
-                  <span class="layer-label">Arrows</span>
-                </button>
-
-                <button class="layer-opt-btn" data-layer="contra" id="layer-contra">
-                  <span class="layer-checkbox-icon"></span>
-                  <span class="layer-label">Contra</span>
                 </button>
 
                 <button class="layer-opt-btn" data-layer="yolo" id="layer-yolo">
@@ -365,6 +817,96 @@
                 <img src="assets/module_window/Instrumentation Chevron Dropdown Icon.svg" alt="∨"
                   class="module-opt-chevron" />
               </button>
+              <button class="module-select-opt" data-module="validation" id="module-opt-validation"
+                title="Open Bill of Materials & Validator Reconciliation">
+                <span>Validation Report</span>
+                <img src="assets/module_window/Instrumentation Chevron Dropdown Icon.svg" alt="∨"
+                  class="module-opt-chevron" />
+              </button>
+              <button class="module-select-opt" data-module="revision" id="module-opt-revision"
+                title="Open Revision Checker (Validate Revisions)">
+                <span>Revision Checker</span>
+                <img src="assets/module_window/Instrumentation Chevron Dropdown Icon.svg" alt="∨"
+                  class="module-opt-chevron" />
+              </button>
+              <div class="module-dropdown-export-wrap" id="module-export-wrapper" style="position: relative;">
+                <button class="module-select-opt" data-module="export" id="module-opt-export" aria-haspopup="true"
+                  aria-expanded="false" title="Export P&amp;ID Drawing Data (All Sheets &amp; Master Project)">
+                  <span style="display: inline-flex; align-items: center; gap: 8px;">
+                    <img src="assets/common_top_nav/Export Icon.svg" alt=""
+                      style="width: 14px; height: 14px; filter: grayscale(1) opacity(0.8);" />
+                    <span>Export</span>
+                  </span>
+                  <img src="assets/module_window/Instrumentation Chevron Dropdown Icon.svg" alt="∨"
+                    class="module-opt-chevron" style="transform: rotate(90deg);" />
+                </button>
+                <!-- Relocated Export Dropdown Menu with all original features -->
+                <div id="export-menu" class="dropdown-popover export-menu module-export-flyout hidden">
+                  <div class="export-menu-header">
+                    <span class="export-menu-title">Export Drawing Data</span>
+                    <span class="export-doc-pill" id="export-active-doc-badge">Mam's_PID.pdf · 2 Sheets</span>
+                  </div>
+
+                  <div class="export-group-heading">ACTIVE DRAWING ( ALL SHEETS )</div>
+
+                  <!-- 1. Instrumentation CSV -->
+                  <button id="export-inst-csv-opt" class="export-opt-btn" data-type="inst-csv"
+                    title="Export Instrumentation Characteristics Detection Table in CSV across all sheets">
+                    <img src="assets/common_top_nav/Export Dropdown CSV Icon.svg" alt="CSV" class="export-opt-icon" />
+                    <div class="export-opt-meta">
+                      <span class="export-opt-name">Instrumentation CSV</span>
+                      <span class="export-opt-desc">OCR &amp; YOLO Detection Table · All Sheets</span>
+                    </div>
+                  </button>
+
+                  <div class="export-divider"></div>
+
+                  <!-- 2. BOM CSV -->
+                  <button id="export-bom-csv-opt" class="export-opt-btn" data-type="bom-csv"
+                    title="Export Categorized Bill of Materials in CSV across all sheets">
+                    <img src="assets/common_top_nav/Export Dropdown CSV Icon.svg" alt="CSV" class="export-opt-icon" />
+                    <div class="export-opt-meta">
+                      <span class="export-opt-name">Bill of Materials CSV</span>
+                      <span class="export-opt-desc">BOM Inventory Standard · All Sheets</span>
+                    </div>
+                  </button>
+
+                  <div class="export-divider"></div>
+
+                  <!-- 3. PDF Multi-Page -->
+                  <button id="export-pdf-opt" class="export-opt-btn" data-type="pdf"
+                    title="Export Multi-Page Drawing PDF">
+                    <img src="assets/common_top_nav/Export Dropdown PDF Icon.svg" alt="PDF" class="export-opt-icon" />
+                    <div class="export-opt-meta">
+                      <span class="export-opt-name">Drawing PDF</span>
+                      <span class="export-opt-desc">Multi-Page High-DPI Vector Drawing</span>
+                    </div>
+                  </button>
+
+                  <div class="export-divider"></div>
+
+                  <div class="export-group-heading">ENTIRE PROJECT ( ALL DOCUMENTS )</div>
+
+                  <button id="export-csv-opt" class="export-opt-btn" data-type="all-csv"
+                    title="Export all processed components across all documents in Master CSV">
+                    <img src="assets/common_top_nav/Export Dropdown CSV Icon.svg" alt="CSV" class="export-opt-icon" />
+                    <div class="export-opt-meta">
+                      <span class="export-opt-name">Master Project CSV</span>
+                      <span class="export-opt-desc">All Processed Documents &amp; Sheets</span>
+                    </div>
+                  </button>
+
+                  <button id="export-zip-opt" class="export-opt-btn" data-type="all-zip"
+                    title="Export complete master archive package with all CSV files">
+                    <img src="assets/common_top_nav/Export Dropdown CSV Icon.svg" alt="ZIP" class="export-opt-icon" />
+                    <div class="export-opt-meta">
+                      <span class="export-opt-name">Complete ZIP Archive</span>
+                      <span class="export-opt-desc">All CSV Files in Single Zip</span>
+                    </div>
+                  </button>
+                </div>
+
+              </div>
             </div>
           </div>
         </div>
@@ -628,54 +1170,159 @@
         <div id="module-view-bom" class="module-content-view">
           <div class="sidebar-card bom-categories-card">
             <div class="bom-card-header-row">
-              <span class="bom-header-title">Bill Of Material Categories</span>
-              <span class="bom-header-sub">Click a category card to open components table</span>
+              <span class="bom-header-title">Bill Of Material</span>
+              <span class="bom-header-sub">Extracted by YOLO, OCR & Tagged Together</span>
             </div>
 
-            <!-- 6 Category Cards Arranged Column by Column (2 cols x 3 rows) matching Image 2 -->
-            <div class="inst-category-grid bom-category-grid">
-              <!-- 1. Valve -->
-              <button class="bom-cat-btn" data-category="valve" id="bom-cat-valve" title="Click to view Valve components table">
-                <span class="cat-title">Valve ( &#8904; )</span>
-                <img src="assets/module_window/Valve Instrument Diagram.svg" alt="Valve" class="cat-diagram-icon" />
-                <span class="cat-count-badge" id="bom-count-valve">0</span>
-              </button>
-
-              <!-- 2. Motor -->
-              <button class="bom-cat-btn" data-category="motor" id="bom-cat-motor" title="Click to view Motor components table">
-                <span class="cat-title">Motor ( &#9411; )</span>
-                <img src="assets/module_window/Motor Instrument Diagram.svg" alt="Motor" class="cat-diagram-icon" />
-                <span class="cat-count-badge" id="bom-count-motor">0</span>
-              </button>
-
-              <!-- 3. Instrument -->
-              <button class="bom-cat-btn" data-category="instrument" id="bom-cat-instrument" title="Click to view Instrument components table">
-                <span class="cat-title">Instrument ( &#11041; )</span>
-                <img src="assets/module_window/Instrument Diagram.svg" alt="Instrument" class="cat-diagram-icon" />
-                <span class="cat-count-badge" id="bom-count-instrument">0</span>
-              </button>
-
-              <!-- 4. Piping -->
-              <button class="bom-cat-btn" data-category="piping" id="bom-cat-piping" title="Click to view Piping components table">
-                <span class="cat-title">Piping ( &rarr; )</span>
-                <img src="assets/module_window/Piping Instrument Diagram.svg" alt="Piping" class="cat-diagram-icon" />
-                <span class="cat-count-badge" id="bom-count-piping">0</span>
-              </button>
-
-              <!-- 5. Control Valve -->
-              <button class="bom-cat-btn" data-category="control-valve" id="bom-cat-control-valve" title="Click to view Control Valve components table">
-                <span class="cat-title">Control Valve ( &#8904; )</span>
-                <img src="assets/module_window/Valve Instrument Diagram.svg" alt="Control Valve" class="cat-diagram-icon" />
-                <span class="cat-count-badge" id="bom-count-control-valve">0</span>
-              </button>
-
-              <!-- 6. Notes -->
-              <button class="bom-cat-btn" data-category="notes" id="bom-cat-notes" title="Click to view Notes components table">
-                <span class="cat-title">Notes ( ABC )</span>
-                <span class="cat-diagram-placeholder">ABC</span>
-                <span class="cat-count-badge" id="bom-count-notes">0</span>
-              </button>
+            <!-- Stream Switcher Tabs -->
+            <div id="bom-stream-nav" class="bom-stream-nav">
+              <button class="bom-stream-tab active" data-stream="all">All Streams</button>
+              <button class="bom-stream-tab" data-stream="yolo">🎯 YOLO Symbols</button>
+              <button class="bom-stream-tab" data-stream="ocr">🏷️ OCR Tags</button>
+              <button class="bom-stream-tab" data-stream="fused">🔗 Fused Pairs</button>
+              <button class="bom-stream-tab" data-stream="missing">⚠️ Missing</button>
             </div>
+
+            <!-- 1. Extracted by YOLO Separately (Physical Symbols) -->
+            <div id="bom-section-yolo" class="bom-stream-section">
+              <div class="bom-stream-title">
+                <span class="bom-stream-title-text">Extracted by YOLO (Symbols)</span>
+                <span class="stream-badge-pill yolo-badge">YOLO</span>
+              </div>
+              <div class="inst-category-grid bom-category-grid">
+                <button class="bom-cat-btn" data-category="yolo-valve" id="bom-cat-yolo-valve"
+                  title="Click to view YOLO Valves">
+                  <span class="cat-title">Valve ( &#8904; )</span>
+                  <img src="assets/module_window/Valve Instrument Diagram.svg" alt="Valve" class="cat-diagram-icon" />
+                  <span class="cat-count-badge yolo-count-badge" id="bom-count-yolo-valve">0</span>
+                </button>
+                <button class="bom-cat-btn" data-category="yolo-motor" id="bom-cat-yolo-motor"
+                  title="Click to view YOLO Motors / Equipment">
+                  <span class="cat-title">Motor ( &#9411; )</span>
+                  <img src="assets/module_window/Motor Instrument Diagram.svg" alt="Motor" class="cat-diagram-icon" />
+                  <span class="cat-count-badge yolo-count-badge" id="bom-count-yolo-motor">0</span>
+                </button>
+                <button class="bom-cat-btn" data-category="yolo-instrument" id="bom-cat-yolo-instrument"
+                  title="Click to view YOLO Instruments">
+                  <span class="cat-title">Instrument ( &#11041; )</span>
+                  <img src="assets/module_window/Instrument Diagram.svg" alt="Instrument" class="cat-diagram-icon" />
+                  <span class="cat-count-badge yolo-count-badge" id="bom-count-yolo-instrument">0</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. Extracted by OCR Separately (Alphanumeric Tags) -->
+            <div id="bom-section-ocr" class="bom-stream-section" style="margin-top: 14px;">
+              <div class="bom-stream-title">
+                <span class="bom-stream-title-text">Extracted by OCR (Tags)</span>
+                <span class="stream-badge-pill ocr-badge">OCR</span>
+              </div>
+              <div class="inst-category-grid bom-category-grid">
+                <button class="bom-cat-btn" data-category="ocr-valve" id="bom-cat-ocr-valve"
+                  title="Click to view OCR Valve Tags">
+                  <span class="cat-title">Valve Tags ( BV )</span>
+                  <img src="assets/module_window/Valve Instrument Diagram.svg" alt="Valve Tag"
+                    class="cat-diagram-icon" />
+                  <span class="cat-count-badge ocr-count-badge" id="bom-count-ocr-valve">0</span>
+                </button>
+                <button class="bom-cat-btn" data-category="ocr-instrument" id="bom-cat-ocr-instrument"
+                  title="Click to view OCR Instrument Tags">
+                  <span class="cat-title">Inst. Tags ( PI/TI )</span>
+                  <img src="assets/module_window/Instrument Diagram.svg" alt="Instrument Tag"
+                    class="cat-diagram-icon" />
+                  <span class="cat-count-badge ocr-count-badge" id="bom-count-ocr-instrument">0</span>
+                </button>
+                <button class="bom-cat-btn" data-category="ocr-line" id="bom-cat-ocr-line"
+                  title="Click to view Process Lines / Piping">
+                  <span class="cat-title">Piping ( &rarr; )</span>
+                  <img src="assets/module_window/Piping Instrument Diagram.svg" alt="Piping" class="cat-diagram-icon" />
+                  <span class="cat-count-badge ocr-count-badge" id="bom-count-ocr-line">0</span>
+                </button>
+                <button class="bom-cat-btn" data-category="ocr-notes" id="bom-cat-ocr-notes"
+                  title="Click to view Notes & Text Annotations">
+                  <span class="cat-title">Notes ( ABC )</span>
+                  <span class="cat-diagram-placeholder">ABC</span>
+                  <span class="cat-count-badge ocr-count-badge" id="bom-count-ocr-notes">0</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. Tagged Together (Fused Pairs) & Missing Elements Interconnected -->
+            <div id="bom-section-fused" class="bom-stream-section" style="margin-top: 14px;">
+              <div class="bom-stream-title" style="display: flex; align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span class="bom-stream-title-text">Tagged Together &amp; Missing Elements</span>
+                  <span class="stream-badge-pill fused-badge">FUSED</span>
+                  <span class="stream-badge-pill missing-badge">MISSING</span>
+                </div>
+              </div>
+
+              <!-- Summary Quick-Filter Cards (Fused Pairs & Missing Elements) -->
+              <div class="bom-fused-cards-row">
+                <button class="bom-cat-btn bom-fused-btn" data-category="fused-all" id="bom-cat-fused-all"
+                  title="Click to view Associated Components (Symbol ⟷ Tag) in Modal">
+                  <div class="fused-btn-left">
+                    <span class="fused-btn-icon">🔗</span>
+                    <div class="fused-btn-info">
+                      <span class="cat-title">Fused Pairs</span>
+                      <span class="fused-sub">Symbol ⟷ Tag</span>
+                    </div>
+                  </div>
+                  <span class="cat-count-badge fused-count-badge" id="bom-count-fused-all">0</span>
+                </button>
+
+                <button class="bom-cat-btn bom-missing-btn" data-category="missing-all" id="bom-cat-missing-all"
+                  title="Click to view all Missing / Unmapped Elements in Modal Table">
+                  <div class="fused-btn-left">
+                    <span class="fused-btn-icon" style="color: #ef4444; font-size: 16px;">⚠️</span>
+                    <div class="fused-btn-info">
+                      <span class="cat-title">Missing Elements</span>
+                      <span class="fused-sub" id="bom-missing-sub-desc">Untagged Valves</span>
+                    </div>
+                  </div>
+                  <span class="cat-count-badge missing-count-badge" id="bom-count-missing-all">0</span>
+                </button>
+              </div>
+
+              <!-- Dedicated Unified Scrollable List: Fused Pairs FIRST, Missing Elements NEXT in a SINGLE DIV -->
+              <div id="bom-missing-elements-container" class="bom-fused-missing-container">
+                <div class="bom-fused-missing-list-header">
+                  <div class="bom-fused-missing-header-title-wrap">
+                    <span class="bom-fused-missing-list-title">Fused &amp; Missing List (<span
+                        id="bom-missing-list-count">0</span>)</span>
+                    <div class="bom-fused-missing-pills-wrap">
+                      <span class="mini-pill-fused" id="bom-fused-mini-count">0 Fused</span>
+                      <span class="mini-pill-missing" id="bom-missing-mini-count">0 Missing</span>
+                    </div>
+                  </div>
+                  <div class="bom-fused-missing-header-actions">
+                    <button id="bom-fused-missing-export-csv-btn" class="bom-export-csv-btn"
+                      title="Export Fused Pairs &amp; Missing Elements as CSV">
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
+                        <path
+                          d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z" />
+                        <path
+                          d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z" />
+                      </svg>
+                      <span>Export CSV</span>
+                    </button>
+                    <button id="bom-missing-view-modal-btn" class="bom-missing-mini-btn"
+                      title="Open full table in modal">Expand ↗</button>
+                  </div>
+                </div>
+
+                <!-- Single scrollable div listing Fused Pairs first, then Missing Elements -->
+                <div id="bom-missing-items-list" class="bom-fused-missing-items-list">
+                  <!-- Dynamic rows: Fused Pairs first, then Missing Elements -->
+                </div>
+              </div>
+              <div id="bom-unmapped-text" class="bom-unmapped-text-line"
+                style="margin-top: 8px; font-size: 12px; color: #64748b; font-weight: 500; line-height: 1.4; padding: 2px 4px; display: none;">
+              </div>
+            </div>
+
+            <!-- Keep bom-section-missing placeholder for any script selector references -->
+            <div id="bom-section-missing" style="display: none;"></div>
           </div>
         </div>
 
@@ -700,22 +1347,6 @@
                 <span class="edit-tool-icon">&#9634;</span>
                 <span>Box Detect</span>
               </button>
-              <button id="edit-tool-relink" class="edit-tool-btn" title="Re-run Hungarian bipartite matching">
-                <span class="edit-tool-icon">&infin;</span>
-                <span>Auto-Link</span>
-              </button>
-              <button id="edit-tool-re-ocr" class="edit-tool-btn" title="Refresh drawing characteristics">
-                <span class="edit-tool-icon">&#8635;</span>
-                <span>Refresh</span>
-              </button>
-            </div>
-
-            <div class="edit-slider-group">
-              <div class="slider-label-row">
-                <span>AI Confidence Threshold:</span>
-                <span id="conf-threshold-val">90%</span>
-              </div>
-              <input type="range" id="conf-threshold-slider" min="60" max="99" value="90" class="styled-range" />
             </div>
           </div>
 
@@ -809,7 +1440,12 @@
             <button id="import-select-all-btn" class="import-select-all-btn" type="button"
               title="Select or Deselect all pages">Select All Pages</button>
           </div>
-          <button id="import-modal-close-btn" class="modal-close-x" aria-label="Close modal">&times;</button>
+          <button id="import-modal-close-btn" class="modal-close-x" aria-label="Close modal" title="Close">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3l10 10M13 3L3 13" />
+            </svg>
+          </button>
         </div>
 
         <!-- Modal Body: Page Thumbnails Grid (Full Width & Smoothly Scrollable) -->
@@ -824,39 +1460,118 @@
         <!-- Modal Footer: Dropzone + Document ID & Revision Fields + Finish Button -->
         <div class="import-modal-footer">
           <div class="import-bottom-card">
-            <!-- Left: Drag and drop dropzone -->
-            <div class="import-upload-dropzone" id="import-upload-dropzone">
-              <input type="file" id="custom-file-input" accept=".pdf,image/*" class="hidden-file-input" />
-              <div class="upload-dropzone-inner">
-                <svg class="upload-file-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                </svg>
-                <span class="upload-drop-text">Drag and drop a P&amp;ID / <label for="custom-file-input"
-                    class="upload-link-text">browse files</label></span>
+            <!-- Left Column: Originator, Reviewer, Manager & Document Metadata -->
+            <div class="import-col-meta">
+              <div class="import-field-group">
+                <div class="import-meta-field-row">
+                  <label class="import-field-label" for="import-originator-input">Originator Name :</label>
+                  <input type="text" id="import-originator-input" class="import-meta-input pill-input"
+                    placeholder="John Doe" value="John Doe" />
+                </div>
+                <div class="import-meta-field-row">
+                  <label class="import-field-label" for="import-reviewer-input">Reviewer Name :</label>
+                  <input type="text" id="import-reviewer-input" class="import-meta-input pill-input"
+                    placeholder="Jane Dylan" value="Jane Dylan" />
+                </div>
+                <div class="import-meta-field-row">
+                  <label class="import-field-label" for="import-manager-input">Manager Name :</label>
+                  <input type="text" id="import-manager-input" class="import-meta-input pill-input"
+                    placeholder="Jessica Dorothy" value="Jessica Dorothy" />
+                </div>
+              </div>
+
+              <hr class="import-meta-divider" />
+
+              <div class="import-field-group">
+                <div class="import-meta-field-row" style="position: relative;">
+                  <label class="import-field-label" for="import-doc-id-input">Document ID :</label>
+                  <div class="import-input-suggest-container" style="position: relative; flex: 1;">
+                    <input type="text" id="import-doc-id-input" class="import-meta-input pill-input"
+                      placeholder="e.g. PID-1001" autocomplete="off" />
+                    <!-- Status pill indicating if Document ID exists in MongoDB -->
+                    <span id="import-doc-id-status" class="import-doc-status-tag" style="display: none;"></span>
+                    <!-- Autocomplete suggestion box for MongoDB Document IDs -->
+                    <div id="import-doc-id-suggestions" class="import-doc-suggestions-popup hidden"></div>
+                  </div>
+                </div>
+                <div class="import-meta-field-row" style="position: relative;">
+                  <label class="import-field-label" for="import-revision-input">Revision Number :</label>
+                  <div class="import-input-suggest-container" style="position: relative; flex: 1;">
+                    <input type="text" id="import-revision-input" class="import-meta-input pill-input"
+                      placeholder="e.g. 00" autocomplete="off" />
+                    <!-- Status pill indicating if this Revision exists in MongoDB for this doc -->
+                    <span id="import-rev-status" class="import-doc-status-tag" style="display: none;"></span>
+                    <!-- Autocomplete suggestion box for MongoDB Revision Numbers -->
+                    <div id="import-rev-suggestions" class="import-doc-suggestions-popup hidden"></div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <!-- Middle: Document ID & Revision Number Input Fields -->
-            <div class="import-meta-fields-container">
-              <div class="import-meta-field-row">
-                <span class="import-field-arrow">&rarr;</span>
-                <label class="import-field-label" for="import-doc-id-input">Document ID :</label>
-                <input type="text" id="import-doc-id-input" class="import-meta-input" placeholder="e.g. 123_Sunmark_PDF_1" />
+            <!-- Middle Column: Technical Datasheet & Checklist PDF Dropzones -->
+            <div class="import-col-supporting">
+              <div class="import-dropzone-block">
+                <label class="import-block-label" for="import-datasheet-input">Technical Datasheet :</label>
+                <div class="import-mini-dropzone" id="import-datasheet-dropzone">
+                  <input type="file" id="import-datasheet-input" accept=".csv,.xlsx,.pdf,.json"
+                    class="hidden-file-input" />
+                  <div class="mini-dropzone-content">
+                    <svg class="mini-file-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                      <path
+                        d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
+                    </svg>
+                    <span class="mini-drop-text" id="import-datasheet-label">
+                      Drag and drop / <label for="import-datasheet-input" class="upload-link-text">browse files</label>
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div class="import-meta-field-row">
-                <span class="import-field-arrow">&rarr;</span>
-                <label class="import-field-label" for="import-revision-input">Revision Number :</label>
-                <input type="text" id="import-revision-input" class="import-meta-input" placeholder="e.g. REV_01" />
+
+              <div class="import-dropzone-block">
+                <label class="import-block-label" for="import-checklist-input">Checklist PDF :</label>
+                <div class="import-mini-dropzone" id="import-checklist-dropzone">
+                  <input type="file" id="import-checklist-input" accept=".pdf,.csv,.xlsx,.json"
+                    class="hidden-file-input" />
+                  <div class="mini-dropzone-content">
+                    <svg class="mini-file-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                      <path
+                        d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
+                    </svg>
+                    <span class="mini-drop-text" id="import-checklist-label">
+                      Drag and drop / <label for="import-checklist-input" class="upload-link-text">browse files</label>
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <!-- Right: Page Counter & Finish Action Button -->
-            <div class="import-bottom-actions">
-              <div class="pages-selected-counter" id="pages-selected-badge">
-                <span id="selected-pages-count">1</span> pages selected
+            <div class="import-col-divider"></div>
+
+            <!-- Right Column: Import P&ID Dropzone & Finish Button -->
+            <div class="import-col-pid">
+              <div class="import-pid-block">
+                <span class="import-block-label">Import P&amp;ID &rarr;</span>
+                <div class="import-pid-dropzone" id="import-upload-dropzone">
+                  <input type="file" id="custom-file-input" accept=".pdf,image/*" class="hidden-file-input" />
+                  <div class="pid-dropzone-content">
+                    <svg class="pid-file-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                      <path
+                        d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
+                    </svg>
+                    <div class="pid-drop-text-group">
+                      <span>Drag and drop a P&amp;ID / <label for="custom-file-input" class="upload-link-text">browse
+                          files</label></span>
+                      <span class="pid-or-text">or</span>
+                      <a href="javascript:void(0)" id="import-choose-existing-btn" class="choose-existing-link">Choose
+                        from existing files</a>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <button id="import-finish-btn" class="finish-import-btn">Finish</button>
+
+              <div class="import-action-block">
+                <button id="import-finish-btn" class="finish-import-btn" type="button">Finish</button>
+              </div>
             </div>
           </div>
         </div>
@@ -879,8 +1594,9 @@
               <div class="step-circle step-circle-unchecked"></div>
               <div class="step-circle step-circle-checked">
                 <svg viewBox="0 0 37 37" fill="none">
-                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF"/>
-                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF" />
+                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6"
+                    stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
             </div>
@@ -893,8 +1609,9 @@
               <div class="step-circle step-circle-unchecked"></div>
               <div class="step-circle step-circle-checked">
                 <svg viewBox="0 0 37 37" fill="none">
-                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF"/>
-                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF" />
+                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6"
+                    stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
             </div>
@@ -907,8 +1624,9 @@
               <div class="step-circle step-circle-unchecked"></div>
               <div class="step-circle step-circle-checked">
                 <svg viewBox="0 0 37 37" fill="none">
-                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF"/>
-                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF" />
+                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6"
+                    stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
             </div>
@@ -921,8 +1639,9 @@
               <div class="step-circle step-circle-unchecked"></div>
               <div class="step-circle step-circle-checked">
                 <svg viewBox="0 0 37 37" fill="none">
-                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF"/>
-                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF" />
+                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6"
+                    stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
             </div>
@@ -935,8 +1654,9 @@
               <div class="step-circle step-circle-unchecked"></div>
               <div class="step-circle step-circle-checked">
                 <svg viewBox="0 0 37 37" fill="none">
-                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF"/>
-                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="18.5" cy="18.5" r="18.5" fill="#2F88FF" />
+                  <path class="tick-path" d="M11.25 18.8L16.25 23.8L26.25 13.1" stroke="white" stroke-width="2.6"
+                    stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
             </div>
@@ -951,23 +1671,516 @@
     </div>
   </div>
 
+  <!-- ================= POP-UP MODAL: BOM VALIDATION CHECKER (RECREATED FROM REFERENCE) ================= -->
+  <div id="validation-modal-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="val-modal-title">
+    <div class="val-modal-container">
+
+      <!-- Modal Header -->
+      <div class="val-modal-header">
+        <div class="val-modal-title-group">
+          <h2 id="val-modal-title" class="val-modal-title">BOM Validation <span
+              class="val-modal-title-arrow">&rarr;</span></h2>
+        </div>
+        <div class="val-modal-header-actions">
+          <input type="file" id="val-ref-file-input" accept=".csv,.json,.xlsx" style="display: none;" />
+          <button type="button" id="val-btn-import-ref" class="val-btn-import-ref"
+            title="Upload validator reference CSV to compare with current BOM">
+            <span>Import Validation Reference</span>
+            <svg class="val-import-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </button>
+          <button type="button" id="val-btn-to-revision" class="val-btn-switch-module"
+            title="Switch to Revision Checker">
+            <span>Revision Checker &#8646;</span>
+          </button>
+          <button type="button" id="val-modal-close-btn" class="val-modal-close-btn"
+            title="Close BOM Validation">&times;</button>
+        </div>
+      </div>
+
+      <!-- Top Row: Page Selector Card (2x2 Grid) + 5 Metric KPI Cards -->
+      <div class="val-top-section">
+
+        <!-- Left: 2x2 Page Selector Card -->
+        <div class="val-page-selector-card" id="val-page-selector-card">
+          <div class="val-page-grid-2x2" id="val-page-grid-2x2">
+            <!-- Dynamically populated or page tiles: Page 1, Page 2, Page 3, Page 4 -->
+            <button type="button" class="val-page-tile" data-page="1" title="Sheet 1">
+              <span class="val-tile-indicator"></span>
+              <svg class="val-tile-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              </svg>
+            </button>
+            <button type="button" class="val-page-tile active" data-page="2" title="Sheet 2">
+              <span class="val-tile-indicator"></span>
+              <svg class="val-tile-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </button>
+            <button type="button" class="val-page-tile" data-page="3" title="Sheet 3">
+              <span class="val-tile-indicator"></span>
+              <svg class="val-tile-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              </svg>
+            </button>
+            <button type="button" class="val-page-tile" data-page="4" title="Sheet 4">
+              <span class="val-tile-indicator"></span>
+              <svg class="val-tile-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+          <button type="button" class="val-page-pill-btn" id="val-page-toggle-all"
+            title="Toggle between All Sheets and Active Sheet">Deselect All</button>
+        </div>
+
+        <!-- 5 KPI Cards Row -->
+        <div class="val-kpi-cards-row">
+
+          <!-- Card 1: Items In Reference -->
+          <div class="val-kpi-box val-kpi-neutral">
+            <span class="val-kpi-lbl">Items In Reference</span>
+            <div class="val-kpi-number" id="val-stat-ref-count">0</div>
+            <span class="val-kpi-hint">Items specified in validation reference</span>
+          </div>
+
+          <!-- Card 2: Items In BOM -->
+          <div class="val-kpi-box val-kpi-neutral">
+            <span class="val-kpi-lbl">Items In BOM</span>
+            <div class="val-kpi-number" id="val-stat-bom-count">0</div>
+            <span class="val-kpi-hint">Items specified in BOM</span>
+          </div>
+
+          <!-- Card 3: Validated & Matched -->
+          <div class="val-kpi-box val-kpi-matched">
+            <span class="val-kpi-lbl">Validated &amp; Matched</span>
+            <div class="val-kpi-number" id="val-stat-matched-count">0</div>
+            <span class="val-kpi-hint" id="val-stat-matched-pct">100% verified</span>
+          </div>
+
+          <!-- Card 4: Missing In BOM -->
+          <div class="val-kpi-box val-kpi-missing-bom">
+            <span class="val-kpi-lbl">Missing In BOM</span>
+            <div class="val-kpi-number" id="val-stat-missing-bom-count">0</div>
+            <span class="val-kpi-hint">Required for validation, absent in BOM</span>
+          </div>
+
+          <!-- Card 5: Missing In Reference -->
+          <div class="val-kpi-box val-kpi-missing-ref">
+            <span class="val-kpi-lbl">Missing In Reference</span>
+            <div class="val-kpi-number" id="val-stat-missing-ref-count">0</div>
+            <span class="val-kpi-hint">Listed in BOM, Absent in validation</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Bottom: Reconciliation Table Container -->
+      <div class="val-table-card">
+        <table class="val-checker-table">
+          <thead>
+            <tr>
+              <th class="th-num">#</th>
+              <th class="th-status">Validation Status</th>
+              <th class="th-cat">Category</th>
+              <th class="th-tag">Tag ID</th>
+            </tr>
+          </thead>
+          <tbody id="val-checker-table-body">
+            <!-- Dynamically populated rows -->
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= POP-UP MODAL: REVISION CHECKER (VALIDATE REVISIONS) ================= -->
+  <div id="revision-modal-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="rev-modal-title">
+    <div class="rev-modal-container">
+
+      <!-- Modal Top Bar: Title, Switch button, Export button, Close Button -->
+      <div class="rev-modal-header">
+        <div class="rev-modal-header-left">
+          <div class="rev-title-row">
+            <h2 id="rev-modal-title" class="rev-modal-title">Revision Checker <span
+                class="rev-modal-title-arrow">&rarr;</span></h2>
+            <span class="rev-title-badge">Multi-Revision Delta Engine</span>
+          </div>
+          <p class="rev-subtitle">Cross-verify P&amp;ID revisions to segregate Matched, Mismatched, and Recommended
+            components.</p>
+        </div>
+        <div class="rev-modal-header-actions">
+          <button type="button" id="rev-btn-to-validation" class="val-btn-switch-module"
+            title="Switch to BOM Validation">
+            <span>BOM Validation &#8646;</span>
+          </button>
+          <button type="button" id="rev-btn-export-excel" class="rev-btn-export rev-btn-export-excel"
+            title="Export Multi-Tab Excel Comparison Audit (.xlsx)">
+            <svg class="rev-export-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="8" y1="13" x2="16" y2="13"></line>
+              <line x1="8" y1="17" x2="16" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            <span>Export Excel Audit 📊</span>
+          </button>
+          <button type="button" id="rev-btn-export-zip" class="rev-btn-export rev-btn-export-zip"
+            title="Export Category-Ordered JSON Package (.zip)">
+            <svg class="rev-export-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+              </path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span>Export JSON (ZIP) 📦</span>
+          </button>
+          <button type="button" id="rev-btn-export-csv" class="rev-btn-export hidden" style="display: none !important;"
+            title="Export Revision Report to CSV">
+            <span>Export Report</span>
+          </button>
+          <button type="button" id="rev-modal-close-btn" class="rev-modal-close-btn"
+            title="Close Revision Checker">&times;</button>
+        </div>
+      </div>
+
+      <!-- Revision Selection & Action Bar -->
+      <div class="rev-selection-bar">
+        <!-- Base Revision Group (Rev A) -->
+        <div class="rev-select-group" id="rev-group-a">
+          <div class="rev-group-header">
+            <span class="rev-group-tag tag-a">BASE REV A</span>
+            <span class="rev-upload-indicator" id="rev-ind-a">No File Selected</span>
+          </div>
+          <div class="rev-group-controls">
+            <!-- Upload File A Button & Status Badge -->
+            <input type="file" id="rev-file-input-a" accept=".pdf,.csv,.json" style="display: none;" />
+            <button type="button" id="rev-btn-upload-a" class="rev-btn-pdf-upload"
+              title="Upload Base Revision File (PDF / CSV / JSON)">
+              <svg class="rev-pdf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <line x1="9" y1="15" x2="15" y2="15"></line>
+              </svg>
+              <span>Upload Rev A</span>
+            </button>
+            <div id="rev-badge-a" class="rev-file-badge hidden">
+              <span class="rev-badge-icon">&#10003;</span>
+              <span class="rev-badge-name" id="rev-badge-name-a"></span>
+              <span class="rev-badge-size" id="rev-badge-size-a"></span>
+              <button type="button" class="rev-badge-clear" id="rev-badge-clear-a"
+                title="Remove File A">&times;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comparison VS Indicator -->
+        <div class="rev-vs-indicator" title="Cross-Verifying Revisions">
+          <span class="rev-vs-icon">&#8644;</span>
+          <span class="rev-vs-text">VS</span>
+        </div>
+
+        <!-- Target Revision Group (Rev B) -->
+        <div class="rev-select-group" id="rev-group-b">
+          <div class="rev-group-header">
+            <span class="rev-group-tag tag-b">TARGET REV B</span>
+            <span class="rev-upload-indicator" id="rev-ind-b">No File Selected</span>
+          </div>
+          <div class="rev-group-controls">
+            <!-- Upload File B Button & Status Badge -->
+            <input type="file" id="rev-file-input-b" accept=".pdf,.csv,.json" style="display: none;" />
+            <button type="button" id="rev-btn-upload-b" class="rev-btn-pdf-upload"
+              title="Upload Target Revision File (PDF / CSV / JSON)">
+              <svg class="rev-pdf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <line x1="9" y1="15" x2="15" y2="15"></line>
+              </svg>
+              <span>Upload Rev B</span>
+            </button>
+            <div id="rev-badge-b" class="rev-file-badge hidden">
+              <span class="rev-badge-icon">&#10003;</span>
+              <span class="rev-badge-name" id="rev-badge-name-b"></span>
+              <span class="rev-badge-size" id="rev-badge-size-b"></span>
+              <button type="button" class="rev-badge-clear" id="rev-badge-clear-b"
+                title="Remove File B">&times;</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Run Action Button -->
+        <button type="button" id="rev-btn-run-compare" class="rev-btn-run" title="Execute Revision Cross-Verification">
+          <span id="rev-run-text">Compare Revisions</span>
+          <span class="rev-btn-icon">&#9889;</span>
+        </button>
+      </div>
+
+      <!-- Live Upload Status Guidance Banner -->
+      <div id="rev-upload-status-banner" class="rev-upload-status-banner status-waiting">
+        <span class="rev-banner-icon">&#128196;</span>
+        <span class="rev-banner-text" id="rev-banner-text">Upload two revision files (PDF / CSV / JSON) or select from
+          database, then click <strong>Compare Revisions ⚡</strong> to validate.</span>
+      </div>
+
+      <!-- Top Row: Page Selector Card (2x2 Grid) + 4 Segregated Metric KPI Cards -->
+      <div class="rev-top-section">
+
+        <!-- Left: 2x2 Page Selector Tile Box -->
+        <div class="rev-page-selector-card">
+          <div class="rev-page-grid-2x2" id="rev-page-grid-2x2">
+            <!-- Dynamically populated page tiles -->
+          </div>
+          <button type="button" id="rev-page-toggle-all" class="rev-page-toggle-btn" title="Toggle Page Filter">Deselect
+            All</button>
+        </div>
+
+        <!-- Right: 4 Segregated Metric KPI Cards -->
+        <div class="rev-kpi-grid">
+
+          <!-- Card 1: Total Inspected -->
+          <div class="rev-kpi-card rev-kpi-card-total">
+            <span class="rev-kpi-title">Items In Base Rev A</span>
+            <span class="rev-kpi-value" id="rev-stat-total-count">0</span>
+            <span class="rev-kpi-hint">Components inspected in Rev A</span>
+          </div>
+
+          <!-- Card 2: Matched Components (Soft Mint Green) -->
+          <div class="rev-kpi-card rev-kpi-card-matched">
+            <div class="rev-kpi-title-row">
+              <span class="rev-kpi-title">Matched</span>
+              <span class="rev-kpi-badge badge-matched" id="rev-stat-matched-pct">0% Verified</span>
+            </div>
+            <span class="rev-kpi-value" id="rev-stat-matched-count">0</span>
+            <span class="rev-kpi-hint">Identical tags across revisions</span>
+          </div>
+
+          <!-- Card 3: Mismatched Components (Soft Coral / Red) -->
+          <div class="rev-kpi-card rev-kpi-card-mismatched">
+            <div class="rev-kpi-title-row">
+              <span class="rev-kpi-title">Mismatched</span>
+              <span class="rev-kpi-badge badge-mismatched" id="rev-stat-mismatched-breakdown">0 Added / 0 Removed</span>
+            </div>
+            <span class="rev-kpi-value" id="rev-stat-mismatched-count">0</span>
+            <span class="rev-kpi-hint">Additions, deletions &amp; spec conflicts</span>
+          </div>
+
+          <!-- Card 4: Recommended Ones (Soft Violet / Purple) -->
+          <div class="rev-kpi-card rev-kpi-card-recommended">
+            <div class="rev-kpi-title-row">
+              <span class="rev-kpi-title">Recommended Ones</span>
+              <span class="rev-kpi-badge badge-recommended" id="rev-stat-rec-badge">Smart Actions</span>
+            </div>
+            <span class="rev-kpi-value" id="rev-stat-recommended-count">0</span>
+            <span class="rev-kpi-hint">Tag renames, decommission alerts, audits</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 5-Category Sequence Order Bar: VALVE -> INSTRUMENT -> MOTOR -> TANK -> PUMP -->
+      <div class="rev-category-sequence-strip" id="rev-category-sequence-strip">
+        <div class="rev-cat-seq-item" data-cat="VALVE" title="Category 1: VALVE">
+          <div class="rev-cat-seq-header">
+            <span class="rev-cat-seq-badge badge-valve">VALVE</span>
+            <span class="rev-cat-seq-arrow">&rarr;</span>
+          </div>
+          <div class="rev-cat-seq-counts">
+            <span class="rev-cat-count-old" id="rev-cat-valve-old">733</span>
+            <span class="rev-cat-count-to">&rarr;</span>
+            <span class="rev-cat-count-new" id="rev-cat-valve-new">767</span>
+            <span class="rev-cat-delta pos" id="rev-cat-valve-delta">+34</span>
+          </div>
+        </div>
+
+        <div class="rev-cat-seq-item" data-cat="INSTRUMENT" title="Category 2: INSTRUMENT">
+          <div class="rev-cat-seq-header">
+            <span class="rev-cat-seq-badge badge-inst">INSTRUMENT</span>
+            <span class="rev-cat-seq-arrow">&rarr;</span>
+          </div>
+          <div class="rev-cat-seq-counts">
+            <span class="rev-cat-count-old" id="rev-cat-inst-old">372</span>
+            <span class="rev-cat-count-to">&rarr;</span>
+            <span class="rev-cat-count-new" id="rev-cat-inst-new">411</span>
+            <span class="rev-cat-delta pos" id="rev-cat-inst-delta">+39</span>
+          </div>
+        </div>
+
+        <div class="rev-cat-seq-item" data-cat="MOTOR" title="Category 3: MOTOR">
+          <div class="rev-cat-seq-header">
+            <span class="rev-cat-seq-badge badge-motor">MOTOR</span>
+            <span class="rev-cat-seq-arrow">&rarr;</span>
+          </div>
+          <div class="rev-cat-seq-counts">
+            <span class="rev-cat-count-old" id="rev-cat-motor-old">80</span>
+            <span class="rev-cat-count-to">&rarr;</span>
+            <span class="rev-cat-count-new" id="rev-cat-motor-new">85</span>
+            <span class="rev-cat-delta pos" id="rev-cat-motor-delta">+5</span>
+          </div>
+        </div>
+
+        <div class="rev-cat-seq-item" data-cat="TANK" title="Category 4: TANK">
+          <div class="rev-cat-seq-header">
+            <span class="rev-cat-seq-badge badge-tank">TANK</span>
+            <span class="rev-cat-seq-arrow">&rarr;</span>
+          </div>
+          <div class="rev-cat-seq-counts">
+            <span class="rev-cat-count-old" id="rev-cat-tank-old">89</span>
+            <span class="rev-cat-count-to">&rarr;</span>
+            <span class="rev-cat-count-new" id="rev-cat-tank-new">85</span>
+            <span class="rev-cat-delta neg" id="rev-cat-tank-delta">-4</span>
+          </div>
+        </div>
+
+        <div class="rev-cat-seq-item" data-cat="PUMP" title="Category 5: PUMP">
+          <div class="rev-cat-seq-header">
+            <span class="rev-cat-seq-badge badge-pump">PUMP</span>
+          </div>
+          <div class="rev-cat-seq-counts">
+            <span class="rev-cat-count-old" id="rev-cat-pump-old">50</span>
+            <span class="rev-cat-count-to">&rarr;</span>
+            <span class="rev-cat-count-new" id="rev-cat-pump-new">63</span>
+            <span class="rev-cat-delta pos" id="rev-cat-pump-delta">+13</span>
+          </div>
+        </div>
+
+        <div class="rev-cat-seq-item total-item" title="Total Pure Symbols Across Sheets 1-14">
+          <div class="rev-cat-seq-header">
+            <span class="rev-cat-seq-badge badge-total">TOTAL SYMBOLS</span>
+          </div>
+          <div class="rev-cat-seq-counts">
+            <span class="rev-cat-count-old" id="rev-cat-total-old">1,324</span>
+            <span class="rev-cat-count-to">&rarr;</span>
+            <span class="rev-cat-count-new" id="rev-cat-total-new">1,411</span>
+            <span class="rev-cat-delta pos" id="rev-cat-total-delta">+87</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Tabs & Quick Search Bar -->
+      <div class="rev-controls-row">
+        <div class="rev-tabs" role="tablist">
+          <button type="button" class="rev-tab-btn active" data-filter="all" id="rev-tab-all">
+            All Items (<span id="rev-count-all">0</span>)
+          </button>
+          <button type="button" class="rev-tab-btn tab-sheets" data-filter="sheets" id="rev-tab-sheets">
+            Sheet Summary (1-14)
+          </button>
+          <button type="button" class="rev-tab-btn tab-pipes" data-filter="pipes" id="rev-tab-pipes">
+            Pipe Lines (<span id="rev-count-pipes">100</span>)
+          </button>
+          <button type="button" class="rev-tab-btn tab-equip" data-filter="equip" id="rev-tab-equip">
+            Equipment Changes (<span id="rev-count-equip">9</span>)
+          </button>
+          <button type="button" class="rev-tab-btn tab-matched" data-filter="matched" id="rev-tab-matched">
+            Matched (<span id="rev-count-matched">0</span>)
+          </button>
+          <button type="button" class="rev-tab-btn tab-mismatched" data-filter="mismatched" id="rev-tab-mismatched">
+            Mismatched (<span id="rev-count-mismatched">0</span>)
+          </button>
+          <button type="button" class="rev-tab-btn tab-recommended" data-filter="recommended" id="rev-tab-recommended">
+            Recommended Ones (<span id="rev-count-recommended">0</span>)
+          </button>
+        </div>
+        <div class="rev-search-wrap">
+          <input type="text" id="rev-search-input" placeholder="Search Tag ID, category, spec..."
+            class="rev-search-input" />
+        </div>
+      </div>
+
+      <!-- Bottom: Segregated Revision Report Table Container -->
+      <div class="rev-table-card">
+        <table class="rev-checker-table" id="rev-checker-table">
+          <thead id="rev-checker-table-head">
+            <tr>
+              <th class="th-num">#</th>
+              <th class="th-status">Revision Status</th>
+              <th class="th-cat">Category</th>
+              <th class="th-taga">Base Rev Tag</th>
+              <th class="th-tagb">Target Rev Tag</th>
+              <th class="th-delta">Delta &amp; Comparison</th>
+              <th class="th-action">Recommendation &amp; Action</th>
+            </tr>
+          </thead>
+          <tbody id="rev-checker-table-body">
+            <!-- Dynamically populated rows -->
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
   <!-- ================= POP-UP DIV FOR BILL OF MATERIAL CATEGORY ================= -->
-  <div id="bom-category-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bom-modal-title">
+  <div id="bom-category-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="bom-modal-title">
     <div class="bom-modal-container">
       <!-- Modal Header -->
       <div class="bom-modal-header">
-        <div class="bom-modal-title-wrap">
-          <h2 id="bom-modal-title" class="bom-modal-title">Valve ( &#8904; )</h2>
-          <span id="bom-modal-count-badge" class="bom-modal-count-pill">0 Components</span>
+        <!-- Top Row: Title, Component Count & Action Buttons + Close Button -->
+        <div class="bom-modal-header-top">
+          <div class="bom-modal-title-wrap">
+            <h2 id="bom-modal-title" class="bom-modal-title">Valve ( &#8904; )</h2>
+            <span id="bom-modal-count-badge" class="bom-modal-count-pill">0 Components</span>
+          </div>
+          <div class="bom-modal-header-actions">
+            <button id="bom-modal-export-btn" class="bom-modal-export-btn" title="Export this category table to CSV">
+              <span>Export CSV</span>
+            </button>
+            <div class="modal-header-divider"></div>
+            <button id="bom-modal-close-btn" class="modal-close-x" aria-label="Close modal" title="Close (Esc)">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3l10 10M13 3L3 13" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <div class="bom-modal-header-actions">
+
+        <!-- Bottom Row: Stream Filter Tabs & Live Search Bar -->
+        <div class="bom-modal-header-bottom">
+          <div id="bom-modal-stream-tabs" class="bom-modal-stream-tabs">
+            <button class="bom-modal-tab-btn" id="modal-tab-fused-missing" data-stream="fused-missing">
+              🔗 Fused &amp; ⚠️ Missing <span id="modal-badge-fused-missing" class="modal-tab-badge">0</span>
+            </button>
+            <button class="bom-modal-tab-btn" id="modal-tab-fused" data-stream="fused">
+              🔗 Fused Pairs <span id="modal-badge-fused" class="modal-tab-badge fused-badge">0</span>
+            </button>
+            <button class="bom-modal-tab-btn" id="modal-tab-missing" data-stream="missing">
+              ⚠️ Missing (<span id="modal-badge-missing" class="modal-tab-badge missing-badge"
+                style="background:#ef4444; color:#fff;">0</span>)
+            </button>
+            <button class="bom-modal-tab-btn active" id="modal-tab-all" data-stream="all">
+              All Items <span id="modal-badge-all" class="modal-tab-badge">0</span>
+            </button>
+            <button class="bom-modal-tab-btn" id="modal-tab-yolo" data-stream="yolo">
+              🎯 YOLO Symbols <span id="modal-badge-yolo" class="modal-tab-badge yolo-badge">0</span>
+            </button>
+            <button class="bom-modal-tab-btn" id="modal-tab-ocr" data-stream="ocr">
+              🏷️ OCR Tags <span id="modal-badge-ocr" class="modal-tab-badge ocr-badge">0</span>
+            </button>
+          </div>
           <div class="bom-modal-search-wrap">
             <input type="text" id="bom-modal-search-input" placeholder="Search Tag / Diameter / #..." />
           </div>
-          <button id="bom-modal-export-btn" class="bom-modal-export-btn" title="Export this category table to CSV">
-            <span>Export CSV</span>
-          </button>
-          <button id="bom-modal-close-btn" class="modal-close-x" aria-label="Close modal">&times;</button>
         </div>
       </div>
 
@@ -975,6 +2188,7 @@
       <div class="bom-modal-body">
         <div class="inst-table-header-row bom-popup-header-row">
           <div class="col-num">#</div>
+          <div class="col-stream">Stream</div>
           <div class="col-cat">Category</div>
           <div class="col-diam">Diameter/Tag</div>
           <div class="col-coords">Coordinates</div>

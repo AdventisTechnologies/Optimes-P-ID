@@ -24,7 +24,7 @@
 })();
 
 // Base API URL
-var e = window.location.port === "8008" ? "" : "http://127.0.0.1:8008";
+var e = window.location.protocol.startsWith("http") ? "" : "http://127.0.0.1:7500";
 
 // Global State
 var t = {
@@ -56,15 +56,12 @@ var t = {
     valve: !0,
     motor: !0,
     instrument: !0,
-    piping: !0,
-    "control-valve": !0,
     notes: !0
   },
   subTypeFilter: {
     valve: "all",
     motor: "all",
     instrument: "all",
-    piping: "all",
     notes: "all"
   },
   selectedElementId: null,
@@ -153,7 +150,7 @@ var r = {};
 function i() {
   r = {
     navImportBtn: document.getElementById("nav-import-btn"),
-    navExportBtn: document.getElementById("nav-export-btn"),
+    navExportBtn: document.getElementById("module-opt-export") || document.getElementById("nav-export-btn"),
     exportDropdownWrapper: document.getElementById("export-dropdown-wrapper"),
     exportMenu: document.getElementById("export-menu"),
     docSelectorBtn: document.getElementById("doc-selector-btn"),
@@ -165,12 +162,9 @@ function i() {
     clearSearchBtn: document.getElementById("clear-search-btn"),
     searchMatchCount: document.getElementById("search-match-count"),
     exportPdfOpt: document.getElementById("export-pdf-opt"),
-    exportJsonOpt: document.getElementById("export-json-opt"),
     exportCsvOpt: document.getElementById("export-csv-opt"),
     exportZipOpt: document.getElementById("export-zip-opt"),
-    exportInstJsonOpt: document.getElementById("export-inst-json-opt"),
     exportInstCsvOpt: document.getElementById("export-inst-csv-opt"),
-    exportBomJsonOpt: document.getElementById("export-bom-json-opt"),
     exportBomCsvOpt: document.getElementById("export-bom-csv-opt"),
     exportActiveDocBadge: document.getElementById("export-active-doc-badge"),
     changeViewBtn: document.getElementById("change-view-btn"),
@@ -221,8 +215,6 @@ function i() {
     countValve: document.getElementById("count-valve"),
     countMotor: document.getElementById("count-motor"),
     countInstrument: document.getElementById("count-instrument"),
-    countPiping: document.getElementById("count-piping"),
-    countControlValve: document.getElementById("count-control-valve"),
     countNotes: document.getElementById("count-notes"),
     mappingTopCard: document.getElementById("mapping-top-card"),
     mappingFilterToggleBtn: document.getElementById("mapping-filter-toggle-btn"),
@@ -242,9 +234,41 @@ function i() {
     bomCountValve: document.getElementById("bom-count-valve"),
     bomCountMotor: document.getElementById("bom-count-motor"),
     bomCountInstrument: document.getElementById("bom-count-instrument"),
-    bomCountPiping: document.getElementById("bom-count-piping"),
-    bomCountControlValve: document.getElementById("bom-count-control-valve"),
     bomCountNotes: document.getElementById("bom-count-notes"),
+    bomCountYoloValve: document.getElementById("bom-count-yolo-valve"),
+    bomCountYoloMotor: document.getElementById("bom-count-yolo-motor"),
+    bomCountYoloInstrument: document.getElementById("bom-count-yolo-instrument"),
+    bomCountOcrValve: document.getElementById("bom-count-ocr-valve"),
+    bomCountOcrInstrument: document.getElementById("bom-count-ocr-instrument"),
+    bomCountOcrLine: document.getElementById("bom-count-ocr-line"),
+    bomCountOcrNotes: document.getElementById("bom-count-ocr-notes"),
+    bomCountFusedAll: document.getElementById("bom-count-fused-all"),
+    bomSectionYolo: document.getElementById("bom-section-yolo"),
+    bomSectionOcr: document.getElementById("bom-section-ocr"),
+    bomSectionFused: document.getElementById("bom-section-fused"),
+    bomSectionMissing: document.getElementById("bom-section-missing"),
+    bomCatMissingAll: document.getElementById("bom-cat-missing-all"),
+    bomCountMissingAll: document.getElementById("bom-count-missing-all"),
+    bomMissingElementsContainer: document.getElementById("bom-missing-elements-container"),
+    bomMissingItemsList: document.getElementById("bom-missing-items-list"),
+    bomMissingListCount: document.getElementById("bom-missing-list-count"),
+    bomFusedMiniCount: document.getElementById("bom-fused-mini-count"),
+    bomMissingMiniCount: document.getElementById("bom-missing-mini-count"),
+    bomFusedMissingExportCsvBtn: document.getElementById("bom-fused-missing-export-csv-btn"),
+    bomMissingViewModalBtn: document.getElementById("bom-missing-view-modal-btn"),
+    bomUnmappedText: document.getElementById("bom-unmapped-text"),
+    modalTabAll: document.getElementById("modal-tab-all"),
+    modalTabYolo: document.getElementById("modal-tab-yolo"),
+    modalTabOcr: document.getElementById("modal-tab-ocr"),
+    modalTabFused: document.getElementById("modal-tab-fused"),
+    modalTabMissing: document.getElementById("modal-tab-missing"),
+    modalTabFusedMissing: document.getElementById("modal-tab-fused-missing"),
+    modalBadgeAll: document.getElementById("modal-badge-all"),
+    modalBadgeYolo: document.getElementById("modal-badge-yolo"),
+    modalBadgeOcr: document.getElementById("modal-badge-ocr"),
+    modalBadgeFused: document.getElementById("modal-badge-fused"),
+    modalBadgeMissing: document.getElementById("modal-badge-missing"),
+    modalBadgeFusedMissing: document.getElementById("modal-badge-fused-missing"),
     bomCategoryModal: document.getElementById("bom-category-modal"),
     bomModalTitle: document.getElementById("bom-modal-title"),
     bomModalCountBadge: document.getElementById("bom-modal-count-badge"),
@@ -285,7 +309,21 @@ function i() {
     modalDocName: document.getElementById("modal-doc-name"),
     importSelectAllBtn: document.getElementById("import-select-all-btn"),
     importDocIdInput: document.getElementById("import-doc-id-input"),
+    importDocIdStatus: document.getElementById("import-doc-id-status"),
+    importDocIdSuggestions: document.getElementById("import-doc-id-suggestions"),
     importRevisionInput: document.getElementById("import-revision-input"),
+    importRevStatus: document.getElementById("import-rev-status"),
+    importRevSuggestions: document.getElementById("import-rev-suggestions"),
+    importOriginatorInput: document.getElementById("import-originator-input"),
+    importReviewerInput: document.getElementById("import-reviewer-input"),
+    importManagerInput: document.getElementById("import-manager-input"),
+    importDatasheetInput: document.getElementById("import-datasheet-input"),
+    importDatasheetDropzone: document.getElementById("import-datasheet-dropzone"),
+    importDatasheetLabel: document.getElementById("import-datasheet-label"),
+    importChecklistInput: document.getElementById("import-checklist-input"),
+    importChecklistDropzone: document.getElementById("import-checklist-dropzone"),
+    importChecklistLabel: document.getElementById("import-checklist-label"),
+    importChooseExistingBtn: document.getElementById("import-choose-existing-btn"),
     importScanningSidePanel: document.getElementById("import-scanning-side-panel"),
     scanningPageText: document.getElementById("scanning-page-text"),
     scanningElapsedTime: document.getElementById("scanning-elapsed-time"),
@@ -294,7 +332,42 @@ function i() {
 }
 
 async function a() {
-  i(), m(), _(), E(), le(), se("instrumentation", true), ce(), ue(), de(), fe(), await s(), await c(), setInterval(s, 15000);
+  let params = new URLSearchParams(window.location.search);
+  let initDoc = params.get("doc");
+  let initPage = parseInt(params.get("page") || 1, 10);
+  let initMod = params.get("module") || "instrumentation";
+  let openCat = params.get("open");
+
+  i(), m(), _(), E(), le(), se(initMod, true), ce(), ue(), de(), fe(), initDocIdMongoSuggestions(), initRevisionMongoSuggestions(), await s(), await c(initDoc), setInterval(s, 15000);
+  try {
+    if (initPage > 1 && t.currentDocId) {
+      await u(t.currentDocId, initPage);
+    }
+    if (initMod) se(initMod, true);
+    if (openCat) {
+      setTimeout(() => {
+        openBomCategoryModal(openCat, "", params.get("stream") || "auto");
+      }, 100);
+    }
+  } catch(e) {}
+  window.t = t;
+  window.P = P;
+  window.openImportModal = pe;
+  window.classifyBomSubCategory = classifyBomSubCategory;
+  window.classifyBomCategory = classifyBomCategory;
+  window.openBomCategoryModal = openBomCategoryModal;
+  window.exportBomModalCategoryCsv = exportBomModalCategoryCsv;
+  window.exportFusedAndMissingCsv = exportFusedAndMissingCsv;
+  window.generateFusedAndMissingCsv = generateFusedAndMissingCsv;
+  window.renderFusedAndMissingList = renderFusedAndMissingList;
+  window.fetchDocumentsList = c;
+  window.loadDocument = u;
+  window.fitCanvasToView = b;
+  window.triggerMainAppInit = triggerMainAppInit;
+  window.updateRevisionStatus = updateRevisionStatus;
+  window.renderRevisionSuggestions = renderRevisionSuggestions;
+  window.fetchMongoRevisionSuggestions = fetchMongoRevisionSuggestions;
+  window.Z = Z;
 }
 
 function o(text, isError = !1) {
@@ -324,7 +397,10 @@ async function s() {
 
 async function c(f = null) {
   try {
-    let res = await fetch(`${e}/api/documents`);
+    let role = document.body.getAttribute("data-role") || (sessionStorage.getItem("optimes_user_role") || "").toLowerCase();
+    let url = `${e}/api/documents`;
+    if (role) url += `?role=${encodeURIComponent(role)}`;
+    let res = await fetch(url);
     if (!res.ok) throw Error("Failed to load documents list");
     t.documents = (await res.json()).documents || [];
     l();
@@ -337,7 +413,16 @@ async function c(f = null) {
     if (doc) {
       await u(doc.id, 1);
     } else {
-      o("No P&ID drawings found in workspace.", !0);
+      if (t.documents.length === 0) {
+        t.currentDocId = null;
+        t.currentDocName = "No Accessible Drawings";
+        t.reportData = null;
+        o(`No P&ID drawings currently accessible for role: ${role || "User"}.`, !0);
+        if (r.currentDocName) r.currentDocName.textContent = "No Accessible Drawings";
+        if (typeof window.updateWorkflowButtonForStage === "function") {
+          window.updateWorkflowButtonForStage("draft");
+        }
+      }
     }
   } catch (err) {
     console.error("fetchDocumentsList error:", err);
@@ -345,18 +430,45 @@ async function c(f = null) {
   }
 }
 
-function l() {
+function l(searchFilter = "") {
   if (!r.docMenuList) return;
   r.docMenuList.innerHTML = "";
-  t.documents.forEach(doc => {
+  let query = (searchFilter || "").trim().toLowerCase();
+  let filtered = t.documents.filter(doc => {
+    if (!query) return true;
+    let name = (doc.filename || doc.id || "").toLowerCase();
+    let id = (doc.id || "").toLowerCase();
+    return name.includes(query) || id.includes(query);
+  });
+
+  if (filtered.length === 0) {
+    let emptyDiv = document.createElement("div");
+    emptyDiv.style.cssText = "padding: 16px 8px; font-size: 12px; color: #94a3b8; text-align: center;";
+    emptyDiv.textContent = "No matching P&ID files found";
+    r.docMenuList.appendChild(emptyDiv);
+    return;
+  }
+
+  filtered.forEach(doc => {
     let btn = document.createElement("button");
     btn.className = `doc-opt ${doc.id === t.currentDocId ? "active" : ""}`;
     btn.setAttribute("data-id", doc.id);
     let pagesText = doc.total_pages ? `${doc.total_pages} Pages` : "1 Page";
-    let stateText = doc.processed ? "Processed" : "Raw";
+    let stageBadge = "";
+    if (doc.workflow_stage === "approved" || doc.approved) {
+      stageBadge = "Approved ✅";
+    } else if (doc.workflow_stage === "submitted_to_manager") {
+      stageBadge = "Submitted to Manager";
+    } else if (doc.workflow_stage === "submitted_to_reviewer") {
+      stageBadge = "Submitted to Reviewer";
+    } else if (doc.workflow_stage === "draft") {
+      stageBadge = "Draft";
+    } else {
+      stageBadge = doc.report_available === false ? "Images Available" : (doc.processed ? "Processed" : "Raw");
+    }
     btn.innerHTML = `
       <span class="doc-opt-name">${doc.filename || doc.id}</span>
-      <span class="doc-opt-badge">${pagesText} (${stateText})</span>
+      <span class="doc-opt-badge">${pagesText} (${stageBadge})</span>
     `;
     btn.addEventListener("click", async () => {
       r.docMenu.classList.add("hidden");
@@ -376,8 +488,14 @@ async function u(docId, page = 1) {
     o(`Loading ${docId} (Page ${page})...`);
     t.currentDocId = docId;
     t.currentPage = page;
-    let res = await fetch(`${e}/api/document/${docId}?page=${page}`);
-    if (!res.ok) throw Error(`Report not available for ${docId}`);
+    let role = document.body.getAttribute("data-role") || (sessionStorage.getItem("optimes_user_role") || "").toLowerCase();
+    let url = `${e}/api/document/${encodeURIComponent(docId)}?page=${page}`;
+    if (role) url += `&role=${encodeURIComponent(role)}`;
+    let res = await fetch(url);
+    if (!res.ok) {
+      let errData = await res.json().catch(() => ({}));
+      throw Error(errData.detail || `Report not available for ${docId}`);
+    }
     let data = await res.json();
     t.reportData = data;
     t.currentDocName = data.drawing_file || `${docId}.pdf`;
@@ -400,6 +518,16 @@ async function u(docId, page = 1) {
     t.imageHeight = dims.height || 2550;
 
     syncCanvasDimensions(t.imageWidth, t.imageHeight);
+
+    try {
+      const curUser = getStoredAuthUser();
+      if (curUser && curUser.role === "Manager") {
+        updateManagerApprovalUI(docId);
+      }
+      if (typeof window.updateWorkflowButtonForStage === "function") {
+        window.updateWorkflowButtonForStage(data.workflow_stage || "draft");
+      }
+    } catch (_) {}
 
     f();
     p();
@@ -485,7 +613,7 @@ function f() {
     let nw = r.pidBaseDiagram.naturalWidth;
     let nh = r.pidBaseDiagram.naturalHeight;
     if (nw > 0 && nh > 0 && (t.imageWidth !== nw || t.imageHeight !== nh)) {
-      se(nw, nh);
+      syncCanvasDimensions(nw, nh);
       b();
     }
   };
@@ -494,7 +622,7 @@ function f() {
     let nw = r.pidBaseDiagram.naturalWidth;
     let nh = r.pidBaseDiagram.naturalHeight;
     if (t.imageWidth !== nw || t.imageHeight !== nh) {
-      se(nw, nh);
+      syncCanvasDimensions(nw, nh);
       b();
     }
   }
@@ -516,35 +644,52 @@ function p() {
 }
 
 function m() {
-  r.navExportBtn && r.navExportBtn.addEventListener("click", ev => {
-    ev.stopPropagation();
-    r.exportMenu.classList.toggle("hidden");
-    r.docMenu.classList.add("hidden");
-    r.changeViewMenu.classList.add("hidden");
-    r.moduleDropdownMenu.classList.add("hidden");
-  });
-  r.exportInstJsonOpt && r.exportInstJsonOpt.addEventListener("click", () => g("inst-json"));
+  // Export menu trigger is handled cleanly in se("export") and on mouseenter below
+  const exportWrapper = document.getElementById("module-export-wrapper");
+  if (exportWrapper) {
+    exportWrapper.addEventListener("mouseenter", () => {
+      r.exportMenu && r.exportMenu.classList.remove("hidden");
+    });
+  }
   r.exportInstCsvOpt && r.exportInstCsvOpt.addEventListener("click", () => g("inst-csv"));
-  r.exportBomJsonOpt && r.exportBomJsonOpt.addEventListener("click", () => g("bom-json"));
   r.exportBomCsvOpt && r.exportBomCsvOpt.addEventListener("click", () => g("bom-csv"));
   r.exportPdfOpt && r.exportPdfOpt.addEventListener("click", () => g("pdf"));
-  r.exportJsonOpt && r.exportJsonOpt.addEventListener("click", () => g("all-json"));
   r.exportCsvOpt && r.exportCsvOpt.addEventListener("click", () => g("all-csv"));
   r.exportZipOpt && r.exportZipOpt.addEventListener("click", () => g("all-zip"));
-  r.docSelectorBtn && r.docSelectorBtn.addEventListener("click", ev => {
+    r.docSelectorBtn && r.docSelectorBtn.addEventListener("click", ev => {
     ev.stopPropagation();
+    let willShow = r.docMenu.classList.contains("hidden");
     r.docMenu.classList.toggle("hidden");
     r.exportMenu.classList.add("hidden");
     r.changeViewMenu.classList.add("hidden");
     r.moduleDropdownMenu.classList.add("hidden");
+    if (willShow) {
+      let sInp = document.getElementById("doc-menu-search-input");
+      if (sInp) {
+        sInp.value = "";
+        l("");
+        setTimeout(() => sInp.focus(), 60);
+      }
+    }
   });
+
+  let docSearchInp = document.getElementById("doc-menu-search-input");
+  if (docSearchInp) {
+    docSearchInp.addEventListener("click", ev => ev.stopPropagation());
+    docSearchInp.addEventListener("keydown", ev => ev.stopPropagation());
+    docSearchInp.addEventListener("input", ev => {
+      l(ev.target.value);
+    });
+  }
   r.navImportBtn && r.navImportBtn.addEventListener("click", () => pe());
   r.globalSearchInput && r.globalSearchInput.addEventListener("input", () => h(r.globalSearchInput.value.trim()));
   r.clearSearchBtn && r.clearSearchBtn.addEventListener("click", () => {
     r.globalSearchInput.value = "";
     h("");
   });
-  window.addEventListener("click", () => {
+  window.addEventListener("click", ev => {
+    if (ev.target.closest("#export-menu") || ev.target.closest("#module-export-wrapper")) return;
+    if (ev.target.closest("#doc-menu") || ev.target.closest("#doc-selector-btn")) return;
     r.exportMenu && r.exportMenu.classList.add("hidden");
     r.docMenu && r.docMenu.classList.add("hidden");
     r.changeViewMenu && r.changeViewMenu.classList.add("hidden");
@@ -558,10 +703,10 @@ function h(query) {
   if (query) {
     r.clearSearchBtn && r.clearSearchBtn.classList.remove("hidden");
     let count = F().length;
-    r.searchMatchCount && (r.searchMatchCount.textContent = `${count} matches`, r.searchMatchCount.classList.remove("hidden"));
+    r.searchMatchCount && (r.searchMatchCount.textContent = count === 1 ? "1 match found" : `${count} matches found`, r.searchMatchCount.classList.remove("hidden"));
   } else {
     r.clearSearchBtn && r.clearSearchBtn.classList.add("hidden");
-    r.searchMatchCount && r.searchMatchCount.classList.add("hidden");
+    r.searchMatchCount && (r.searchMatchCount.textContent = "0 matches found", r.searchMatchCount.classList.remove("hidden"));
   }
   R();
   Y();
@@ -569,6 +714,7 @@ function h(query) {
 
 function g(format) {
   r.exportMenu && r.exportMenu.classList.add("hidden");
+  r.moduleDropdownMenu && r.moduleDropdownMenu.classList.add("hidden");
   let docId = t.currentDocId || (t.documents[0] && t.documents[0].id) || "Mam's_PID";
   let docName = t.currentDocName || `${docId}.pdf`;
   let encDocId = encodeURIComponent(docId);
@@ -595,7 +741,7 @@ function g(format) {
     o("Exporting all processed components across all documents in Master CSV...");
     window.open(`${e}/api/export/all/csv`, "_blank");
   } else if (format === "all-zip" || format === "zip") {
-    o("Exporting complete master package (all JSON & CSV files in ZIP)...");
+    o("Exporting complete master package (all CSV files in ZIP)...");
     window.open(`${e}/api/export/all/zip`, "_blank");
   } else if (format === "json") {
     if (t.activeModule === "bom") {
@@ -871,9 +1017,6 @@ function E() {
     bw: "black_and_white",
     grayscale: "grayscale",
     text: "branch_1_text",
-    lines: "branch_2_lines",
-    arrows: "branch_3_arrows",
-    contra: "branch_4_contours",
     yolo: "yolo_annotated"
   };
 
@@ -987,55 +1130,78 @@ function N() {
 function P() {
   if (!t.reportData) return [];
   let chars = t.reportData.characteristics || [];
-  let page = t.currentPage;
-  return chars.filter(e => (e.page_number || e.sheet || 1) === page);
+  let page = parseInt(t.currentPage || 1, 10);
+  return chars.filter(e => parseInt(e.page_number || e.sheet || 1, 10) === page);
 }
 
 function F() {
   let list = P();
   let query = t.searchQuery;
   return list.filter(item => {
-    let ctype = (item.characteristic_type || "OTHER").toLowerCase();
+    let displayCat = resolveDisplayCategory(item);
+    let ctype = displayCat.toLowerCase();
     let text = (item.cleaned_text || item.assigned_tag || item.raw_ocr_text || "").toLowerCase();
     let bNum = String(item.balloon_number);
     if (query) {
       if (!text.includes(query) && !ctype.includes(query) && !bNum.includes(query)) return !1;
     }
-    if (ctype.includes("control_valve") && !t.categoryFilters["control-valve"]) return !1;
-    if (ctype.includes("valve") && !t.categoryFilters.valve) return !1;
-    if ((ctype.includes("motor") || ctype.includes("pump") || ctype.includes("equipment")) && !t.categoryFilters.motor) return !1;
-    if (ctype.includes("instrument") && !t.categoryFilters.instrument) return !1;
-    if ((ctype.includes("piping") || ctype.includes("line")) && !t.categoryFilters.piping) return !1;
-    if ((ctype.includes("note") || ctype === "other") && !t.categoryFilters.notes) return !1;
+    let bomCat = classifyBomCategory(item);
+    if (!t.categoryFilters[bomCat]) return !1;
 
-    if (t.subTypeFilter.valve !== "all" && ctype.includes("valve")) {
+    // Sub-type filtering per category based on P&ID Standards:
+    if (bomCat === "valve" && t.subTypeFilter.valve !== "all") {
       let fv = t.subTypeFilter.valve;
-      if (fv === "butterfly" && !ctype.includes("butterfly") && !text.includes("bfv")) return !1;
-      if (fv === "ball" && !ctype.includes("ball") && !text.includes("bv") && !text.includes("bav")) return !1;
-      if (fv === "gate" && !ctype.includes("gate") && !text.includes("gav") && !text.includes("gv")) return !1;
-      if (fv === "check" && !ctype.includes("check") && !text.includes("nrv") && !text.includes("ckv")) return !1;
+      if (fv === "control" && !ctype.includes("control") && !/\b(cv|pcv|lcv|fcv|tcv|pv|lv|fv|tv|pdv|hcv)\b/.test(text)) return !1;
+      if (fv === "ball" && !ctype.includes("ball") && !/\b(bv|bav)\b/.test(text)) return !1;
+      if (fv === "gate" && !ctype.includes("gate") && !/\b(gv|gav)\b/.test(text)) return !1;
+      if (fv === "globe" && !ctype.includes("globe") && !/\b(glv)\b/.test(text)) return !1;
+      if (fv === "butterfly" && !ctype.includes("butterfly") && !/\b(bfv)\b/.test(text)) return !1;
+      if (fv === "check" && !ctype.includes("check") && !/\b(nrv|ckv|scv)\b/.test(text)) return !1;
+      if (fv === "safety" && !ctype.includes("safety") && !/\b(psv|prv|sdv|esv|bdv|mov|sov)\b/.test(text)) return !1;
     }
+
+    if (bomCat === "motor" && t.subTypeFilter.motor !== "all") {
+      let fm = t.subTypeFilter.motor;
+      if (fm === "pump" && !ctype.includes("pump") && !/\b(p|pmp)\b/.test(text)) return !1;
+      if (fm === "tank" && !ctype.includes("tank") && !ctype.includes("vessel") && !/\b(tk|t|v|d)\b/.test(text)) return !1;
+      if (fm === "compressor" && !ctype.includes("compressor") && !ctype.includes("blower") && !/\b(c|cmp|k|blw|fn)\b/.test(text)) return !1;
+      if (fm === "exchanger" && !ctype.includes("exchanger") && !/\b(hex|e|rbl)\b/.test(text)) return !1;
+      if (fm === "drive" && !ctype.includes("motor") && !/\b(m|mot|drv|mt)\b/.test(text)) return !1;
+    }
+
+    if (bomCat === "instrument" && t.subTypeFilter.instrument !== "all") {
+      let fi = t.subTypeFilter.instrument;
+      if (fi === "pressure" && !/\b(pt|pi|pit|pg|pc|pic|psh|psl|pshh|psll|pdt|pdit)\b/.test(text) && !ctype.includes("pressure")) return !1;
+      if (fi === "flow" && !/\b(ft|fi|fit|fe|fc|fic|fq|fqi|fsh|fsl)\b/.test(text) && !ctype.includes("flow")) return !1;
+      if (fi === "level" && !/\b(lt|li|lit|lg|lc|lic|lsh|lsl|lshh|lsll)\b/.test(text) && !ctype.includes("level")) return !1;
+      if (fi === "temperature" && !/\b(tt|ti|tit|te|tw|tg|tc|tic|tsh|tsl|tshh)\b/.test(text) && !ctype.includes("temp")) return !1;
+      if (fi === "analytical" && !/\b(at|ait|ai|zt|zsc|zso|st|vt)\b/.test(text) && !ctype.includes("analy")) return !1;
+    }
+
+    if (bomCat === "notes" && t.subTypeFilter.notes !== "all") {
+      let fn = t.subTypeFilter.notes;
+      if (fn === "revisions" && !/\b(rev|r\d+)\b/.test(text)) return !1;
+      if (fn === "spec-breaks" && !text.includes("spec") && !text.includes("break") && !text.includes("limit")) return !1;
+      if (fn === "labels" && (text.includes("rev") || text.includes("spec"))) return !1;
+    }
+
     return !0;
   });
 }
 
 function ee() {
   let list = P();
-  let valves = 0, motors = 0, insts = 0, pipes = 0, cvs = 0, notes = 0;
+  let valves = 0, motors = 0, insts = 0, notes = 0;
   list.forEach(item => {
-    let ctype = (item.characteristic_type || "OTHER").toUpperCase();
-    if (ctype.includes("CONTROL_VALVE")) cvs++;
-    else if (ctype.includes("VALVE")) valves++;
-    else if (ctype.includes("MOTOR") || ctype.includes("PUMP") || ctype.includes("EQUIPMENT") || ctype.includes("TANK")) motors++;
-    else if (ctype.includes("INSTRUMENT")) insts++;
-    else if (ctype.includes("LINE") || ctype.includes("PIPING")) pipes++;
+    let cat = classifyBomCategory(item);
+    if (cat === "valve") valves++;
+    else if (cat === "motor") motors++;
+    else if (cat === "instrument") insts++;
     else notes++;
   });
   r.countValve && (r.countValve.textContent = valves);
   r.countMotor && (r.countMotor.textContent = motors);
   r.countInstrument && (r.countInstrument.textContent = insts);
-  r.countPiping && (r.countPiping.textContent = pipes);
-  r.countControlValve && (r.countControlValve.textContent = cvs);
   r.countNotes && (r.countNotes.textContent = notes);
 }
 
@@ -1899,8 +2065,11 @@ function q(itemNum, centerCanvas = !1) {
     isMatch && row.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
 
+  let resolvedCat = resolveDisplayCategory(item);
+  item.characteristic_type = resolvedCat;
+
   r.inspectTagId && (r.inspectTagId.value = item.cleaned_text || item.assigned_tag || item.raw_ocr_text || `Item #${itemNum}`);
-  r.inspectCategory && (r.inspectCategory.value = J(item.characteristic_type || "Valve"));
+  r.inspectCategory && (r.inspectCategory.value = J(resolvedCat));
   r.inspectDiameter && (r.inspectDiameter.value = item.diameter || item.thread_spec || "—");
   r.inspectConfidence && (r.inspectConfidence.value = `${Math.round((parseFloat(item.confidence) || 1) * 100)}%`);
 
@@ -1938,8 +2107,23 @@ function se(mod = "instrumentation", silent = false) {
     instrumentation: "Instrumentation",
     mapping: "Mapping",
     bom: "Bill Of Material",
-    editing: "Editing"
+    editing: "Editing",
+    validation: "Validation Report"
   };
+  if (mod === "validation") {
+    r.moduleDropdownMenu && r.moduleDropdownMenu.classList.add("hidden");
+    if (typeof window.openValidationReportPage === "function") {
+      window.openValidationReportPage();
+    }
+    return;
+  }
+  if (mod === "export") {
+    if (r.exportMenu) {
+      r.exportMenu.classList.toggle("hidden");
+      r.moduleDropdownMenu && r.moduleDropdownMenu.classList.remove("hidden");
+    }
+    return;
+  }
   if (!mod || !titles[mod]) {
     mod = "instrumentation";
   }
@@ -1958,6 +2142,9 @@ function se(mod = "instrumentation", silent = false) {
   } else {
     G();
   }
+  if (mod === "bom") {
+    Z();
+  }
   if (!silent) {
     o(`Switched view to ${titles[mod]}`);
   }
@@ -1972,7 +2159,10 @@ function ce() {
     r.changeViewMenu.classList.add("hidden");
   });
   document.querySelectorAll(".module-select-opt").forEach(btn => {
-    btn.addEventListener("click", () => se(btn.getAttribute("data-module")));
+    btn.addEventListener("click", ev => {
+      ev.stopPropagation();
+      se(btn.getAttribute("data-module"));
+    });
   });
   r.instFilterToggleBtn && r.instFilterToggleBtn.addEventListener("click", () => {
     t.isFilterMinimized = !t.isFilterMinimized;
@@ -2035,7 +2225,9 @@ function Y() {
   }
   list.forEach((item, idx) => {
     let bNum = item.balloon_number || item.id || idx + 1;
-    let ctype = (item.characteristic_type || "OTHER").toUpperCase();
+    let displayCat = resolveDisplayCategory(item);
+    item.characteristic_type = displayCat;
+
     let spec = item.diameter || item.thread_spec || item.fit_class || "—";
     let bbox = item.bounding_box || item.bbox || [0, 0, 0, 0];
     let conf = Math.round((parseFloat(item.confidence) || 1) * 100);
@@ -2046,8 +2238,8 @@ function Y() {
     row.setAttribute("data-id", bNum);
     row.innerHTML = `
       <div class="row-col-num">${bNum}</div>
-      <div class="row-col-cat" title="${item.cleaned_text || ctype}">
-        <span>${ctype}</span>
+      <div class="row-col-cat" title="${displayCat}">
+        <span>${displayCat}</span>
       </div>
       <div class="row-col-diam" title="${item.cleaned_text || spec}">${item.cleaned_text || spec}</div>
       <div class="row-col-coords">(${bbox[0]}, ${bbox[1]})</div>
@@ -2242,91 +2434,567 @@ function X(query = "") {
 }
 
 const BOM_CATEGORY_INFO = {
-  "valve": { title: "Valve ( &#8904; )", symbol: "⋈", code: "VALVE" },
-  "motor": { title: "Motor ( &#9411; )", symbol: "Ⓜ", code: "MOTOR" },
-  "instrument": { title: "Instrument ( &#11041; )", symbol: "⬡", code: "INSTRUMENT" },
-  "piping": { title: "Piping ( &rarr; )", symbol: "→", code: "PIPING" },
-  "control-valve": { title: "Control Valve ( &#8904; )", symbol: "⋈", code: "CONTROL_VALVE" },
-  "notes": { title: "Notes ( ABC )", symbol: "ABC", code: "NOTES" }
+  // YOLO Categories
+  "yolo-valve": { title: "🎯 YOLO Valves ( &#8904; )", stream: "yolo", symbol: "⋈", code: "VALVE" },
+  "yolo-motor": { title: "🎯 YOLO Equipment / Motor ( &#9411; )", stream: "yolo", symbol: "Ⓜ", code: "MOTOR" },
+  "yolo-instrument": { title: "🎯 YOLO Instruments ( &#11041; )", stream: "yolo", symbol: "⬡", code: "INSTRUMENT" },
+
+  // OCR Categories
+  "ocr-valve": { title: "🏷️ OCR Valve Tags ( BV / PDV / NRV / DV )", stream: "ocr", symbol: "🏷️", code: "VALVE_TAG" },
+  "ocr-instrument": { title: "🏷️ OCR Instrument Tags ( PI / TI / LIT )", stream: "ocr", symbol: "⬡", code: "INSTRUMENT_TAG" },
+  "ocr-line": { title: "🏷️ Process Lines & Piping ( NB )", stream: "ocr", symbol: "→", code: "LINE" },
+  "ocr-notes": { title: "🏷️ Notes & Text Annotations ( ABC )", stream: "ocr", symbol: "ABC", code: "NOTES" },
+
+  // Fused Associated BOM & Missing Elements
+  "fused-all": { title: "🔗 Fused Pairs &amp; ⚠️ Missing Elements", stream: "fused-missing", symbol: "🔗⚠️", code: "FUSED_AND_MISSING" },
+
+  // Missing / Unmapped Elements
+  "missing-all": { title: "⚠️ Missing Elements ( Untagged Components )", stream: "missing", symbol: "⚠️", code: "UNMAPPED" },
+
+  // General mappings for backward compatibility
+  "valve": { title: "All Valves ( YOLO Symbols & OCR Tags )", stream: "all", symbol: "⋈", code: "VALVE" },
+  "motor": { title: "All Equipment & Motors", stream: "all", symbol: "Ⓜ", code: "MOTOR" },
+  "instrument": { title: "All Instruments", stream: "all", symbol: "⬡", code: "INSTRUMENT" },
+  "notes": { title: "All Notes & Annotations", stream: "all", symbol: "ABC", code: "NOTES" },
+  "all": { title: "All Engineering Components & Tags", stream: "all", symbol: "📦", code: "ALL" }
 };
 
-function classifyBomCategory(item) {
-  let ctype = String(item.characteristic_type || "OTHER").toUpperCase();
-  let raw = String(item.raw_ocr_text || item.cleaned_text || "").toUpperCase();
-  let assigned = String(item.assigned_tag || item.associated_tag || "").toUpperCase();
-  let combined = `${ctype} ${raw} ${assigned}`;
+function isYoloObject(item) {
+  if (!item) return false;
+  if (item.is_object === true || String(item.source || item.detection_source || "").toLowerCase().includes("yolo")) return true;
+  let notes = String(item.notes || "");
+  if (notes.includes("Object") || notes.includes("YOLO") || notes.includes("Detector")) return true;
+  let raw = String(item.raw_ocr_text || "").trim().toUpperCase();
+  return (["VALVE", "PUMP", "MOTOR", "INSTRUMENT", "TANK", "EQUIPMENT", "COMPONENT", "OBJECT", "HEAT_EXCHANGER", "REACTOR"].includes(raw) && !/\d/.test(raw));
+}
 
-  if (combined.includes("CONTROL_VALVE") || combined.includes("CONTROL VALVE") || (ctype === "VALVE" && (/\b(CV|FCV|PCV|TCV)\b/.test(raw) || /\b(CV|FCV|PCV|TCV)\b/.test(assigned)))) {
-    return "control-valve";
+function isProcessLineItem(item) {
+  if (!item || isYoloObject(item)) return false;
+  let txt = String(item.cleaned_text || item.raw_ocr_text || "").trim().toUpperCase();
+  let ctype = String(item.characteristic_type || "OTHER").toUpperCase();
+  if (/^\d{3,}-[A-Z]{1,6}-PID-\d{2,}(?:-[A-Z0-9]+)*$/.test(txt)) return false;
+  if (/^\d+[\.\)]\s*/.test(txt)) return false; // Numbered note like 1. or 2.
+  if (/^\d{1,4}\s*[\"-]?\s*[A-Z0-9]+-[A-Z0-9]+-\d{2,6}(?:-[A-Z0-9]+)*$/.test(txt)) return true;
+  if (/^\d{1,4}-[A-Z]{1,4}-[A-Z0-9]{2,6}-\d{2,6}(?:-[A-Z0-9]+)*$/.test(txt)) return true;
+  if (/\b(?:\d+\s*NB|\d+\s*DN|DN\s*\d+|NB\s*\d+|SCH\s*\d+)\b/.test(txt)) return true;
+  if (txt.includes("NB-") || txt.includes("-NB")) return true;
+  if (ctype === "LINE" || ctype === "PIPING" || ctype === "PIPE") return true;
+  return false;
+}
+
+function isDrawingNoteItem(item) {
+  if (!item || isYoloObject(item)) return false;
+  if (isProcessLineItem(item)) return false;
+  let txt = String(item.cleaned_text || item.raw_ocr_text || "").trim();
+  let upper = txt.toUpperCase();
+  
+  if (/^\d+[\.\)]\s*/.test(txt)) return true;
+  if (/^(?:NOTE|NOTES|REF|REV|DWG|DETAIL|SECTION|GENERAL|INTERLOCK)\b/.test(upper)) return true;
+  if (/-(?:PE|DG|P9|DWG|DRW|PROJ|REV)-/.test(upper) || upper.length > 18) return true;
+  
+  const noteKeywords = [
+    "LOCKED", "AIR", "HEADER", "BY CLIENT", "AT REACTOR", "FROM NEAR", "TO REACTOR",
+    "TOREACTOR", "CLIENT", "EXISTING", "LOW LOW LEVEL", "HIGH LEVEL", "CLOSE", "OPEN",
+    "REVISED", "PER CLIENT", "COMMENTS", "DRAWN", "CHECKED", "APPROVED", "DRAWING NO",
+    "STAHL", "LIMITED", "PRIVATE", "PROU INDIA", "WEBSITE", "E-MAIL", "TEL:", "ENGINEERING",
+    "THIS DOCUMENT", "PROPERTY OF", "UTILIZATION", "PRIOR CONSENT", "VACUUM", "INLET",
+    "GENERAL NOTES", "CONNECT", "REFERENCE", "HOLD", "SERVICE", "PRESSURE 15 NB", "SUPPLY"
+  ];
+  for (let kw of noteKeywords) {
+    if (upper.includes(kw)) return true;
   }
-  if (ctype.includes("VALVE") || combined.includes("VALVE")) {
-    return "valve";
+  let words = txt.split(/\s+/).filter(Boolean);
+  if (words.length >= 3) return true;
+  if (txt.includes("&") || txt.includes(";")) return true;
+  return false;
+}
+
+function isMotorOrEquipmentTag(txt) {
+  let u = String(txt || "").trim().toUpperCase();
+  if (/^M[\s\-]+\d+/.test(u)) return true; // Electric motor driver e.g. M 2316, M 049
+  if (/^B[\s\-]+\d+/.test(u)) return true; // Boiler / blower e.g. B 356, B 309
+  if (/^(?:TK|TANK|PMP|PUMP|HEX|REACT|VESSEL)[\s\-]*\d+/.test(u)) return true;
+  return false;
+}
+
+function isValveTagItem(item) {
+  if (!item || isYoloObject(item)) return false;
+  if (isProcessLineItem(item)) return false;
+  if (isDrawingNoteItem(item)) return false;
+  let txt = String(item.cleaned_text || item.raw_ocr_text || "").trim().toUpperCase();
+  if (isMotorOrEquipmentTag(txt)) return false;
+  if (isInstrumentTagItem(item)) return false;
+  let ctype = String(item.characteristic_type || "OTHER").toUpperCase();
+  const valveCodes = "3WV|4WV|AGV|BAV|BDV|BFV|BV|CKV|CV|DBV|DV|ESV|FCV|FV|GAV|GLV|GOV|GV|GTV|HCV|HV|KGV|LCV|LV|MOV|NRV|NV|PCV|PDCV|PDV|PIN|PLV|PRV|PSE|PSV|PV|PVRV|RD|ROV|SCV|SDV|SOV|TCV|TSV|TV|VC|VRV|XV";
+  if (new RegExp(`^(?:[A-Z0-9]+-)?(?:${valveCodes})[\\s\\-_]*\\d+[A-Z0-9\\-_/]*$`).test(txt)) return true;
+  if (/^(?:BV|CV|VC)\d+[\-_]?\d*$/.test(txt)) return true;
+  if (/^(?:DV|NV|NRV|SOV|BFV|BAV|PSV)\d+[\-_]?[A-Z0-9]*$/.test(txt)) return true;
+  if (ctype === "VALVE_TAG" && !["M", "B", "P", "T"].some(p => txt.startsWith(p + " ") || txt.startsWith(p + "-"))) return true;
+  if ((ctype === "VALVE" || ctype === "VALVE_TAG") && txt.length <= 10 && !txt.includes(" ") && !["M", "B", "P", "T"].some(p => txt.startsWith(p))) return true;
+  return false;
+}
+
+function isInstrumentTagItem(item) {
+  if (!item || isYoloObject(item)) return false;
+  if (isProcessLineItem(item)) return false;
+  if (isDrawingNoteItem(item)) return false;
+  let txt = String(item.cleaned_text || item.raw_ocr_text || "").trim().toUpperCase();
+  if (txt.length > 20) return false;
+  let ctype = String(item.characteristic_type || "OTHER").toUpperCase();
+  const instCodes = "AC|AI|AIC|AIT|AT|FA|FAH|FAL|FC|FDT|FE|FI|FIC|FIT|FQ|FQI|FQIT|FR|FRC|FSH|FSL|FT|I/P|LA|LAH|LAL|LC|LDT|LG|LI|LIC|LIT|LR|LRC|LSH|LSHH|LSL|LSLL|LT|P/I|PAH|PAL|PC|PDI|PDIC|PDIT|PDT|PG|PI|PIC|PIT|PR|PRC|PSH|PSHH|PSL|PSLL|PT|SDY|SIT|ST|TA|TAH|TAL|TC|TDT|TE|TG|TI|TIC|TIT|TR|TRC|TSH|TSHH|TSL|TT|TY|USD|VIT|VSHH|VT|WIT|WT|ZI|ZIC|ZIO|ZIT|ZSC|ZSO|ZT";
+  if (new RegExp(`^(?:[A-Z0-9]+-)?(?:${instCodes})[\\s\\-_]*\\d+[A-Z0-9\\-_/]*$`).test(txt)) return true;
+  if (ctype === "INSTRUMENT_TAG") return true;
+  return false;
+}
+
+function classifyBomStream(item) {
+  if (isYoloObject(item)) return "yolo";
+  return "ocr";
+}
+
+function classifyBomSubCategory(item) {
+  if (isYoloObject(item)) {
+    let ctype = String(item.characteristic_type || "OTHER").toUpperCase();
+    let raw = String(item.raw_ocr_text || item.cleaned_text || "").toUpperCase().trim();
+    if (ctype.includes("VALVE") || raw === "VALVE") return "yolo-valve";
+    if (ctype.includes("MOTOR") || ctype.includes("PUMP") || ctype.includes("EQUIPMENT") || ctype.includes("TANK") || raw === "MOTOR" || raw === "EQUIPMENT" || raw === "PUMP" || raw === "TANK") return "yolo-motor";
+    if (ctype.includes("INSTRUMENT") || raw === "INSTRUMENT") return "yolo-instrument";
+    return "yolo-valve";
   }
-  if (ctype.includes("MOTOR") || ctype.includes("PUMP") || ctype.includes("EQUIPMENT") || ctype.includes("TANK") || ctype.includes("VESSEL") || ctype.includes("REACTOR") || ctype.includes("HEAT_EXCHANGER")) {
-    return "motor";
-  }
-  if (ctype.includes("INSTRUMENT") || combined.includes("INSTRUMENT")) {
-    return "instrument";
-  }
-  if (ctype.includes("LINE") || ctype.includes("PIPING") || combined.includes("PIPING")) {
-    return "piping";
-  }
+  const standardsSuggestion = String(item.standards_validation?.suggested_category || "").toUpperCase();
+  if (standardsSuggestion === "NOTE" || standardsSuggestion === "DRAWING_REFERENCE") return "ocr-notes";
+  if (standardsSuggestion === "VALVE_TAG") return "ocr-valve";
+  // OCR Stream: strict priority prevents notes or lines from appearing in valve or instrument tags
+  if (isProcessLineItem(item)) return "ocr-line";
+  if (isValveTagItem(item)) return "ocr-valve";
+  if (isInstrumentTagItem(item)) return "ocr-instrument";
+  if (isDrawingNoteItem(item)) return "ocr-notes";
+  return "ocr-notes";
+}
+
+function resolveDisplayCategory(item) {
+  if (!item) return "OTHER";
+  let subCat = classifyBomSubCategory(item);
+  let displayCat = (item.characteristic_type || "OTHER").toUpperCase();
+  if (subCat === "ocr-valve") displayCat = "VALVE_TAG";
+  else if (subCat === "ocr-instrument") displayCat = "INSTRUMENT_TAG";
+  else if (subCat === "ocr-line") displayCat = "PROCESS_LINE";
+  else if (subCat === "ocr-notes") displayCat = "NOTE";
+  else if (subCat === "yolo-valve") displayCat = "VALVE";
+  else if (subCat === "yolo-motor") displayCat = "EQUIPMENT";
+  else if (subCat === "yolo-instrument") displayCat = "INSTRUMENT";
+  return displayCat;
+}
+
+function classifyBomCategory(item) {
+  let sub = classifyBomSubCategory(item);
+  if (sub === "yolo-valve" || sub === "ocr-valve") return "valve";
+  if (sub === "yolo-motor") return "motor";
+  if (sub === "yolo-instrument" || sub === "ocr-instrument") return "instrument";
+  if (sub === "ocr-line") return "line";
   return "notes";
 }
 
+function matchesBomCategory(item, catKey) {
+  if (!catKey || catKey === "all") return true;
+  let subCat = classifyBomSubCategory(item);
+  let mainCat = classifyBomCategory(item);
+  if (subCat === catKey) return true;
+  if (mainCat === catKey) return true;
+
+  if (catKey === "all-valve" || catKey === "valve") return mainCat === "valve";
+  if (catKey === "yolo-valve") return subCat === "yolo-valve";
+  if (catKey === "ocr-valve") return subCat === "ocr-valve";
+
+  if (catKey === "all-motor" || catKey === "motor") return mainCat === "motor";
+  if (catKey === "yolo-motor") return subCat === "yolo-motor";
+
+  if (catKey === "all-instrument" || catKey === "instrument") return mainCat === "instrument";
+  if (catKey === "yolo-instrument") return subCat === "yolo-instrument";
+  if (catKey === "ocr-instrument") return subCat === "ocr-instrument";
+
+  if (catKey === "ocr-line" || catKey === "line") return subCat === "ocr-line";
+  if (catKey === "ocr-notes" || catKey === "notes") return subCat === "ocr-notes";
+
+  return false;
+}
+
 function Z() {
-  // Update BOM Category Badges matching Image 2
+  // Update BOM Category Badges matching P&ID Standards
   let pageItems = P();
   let counts = {
+    "yolo-valve": 0,
+    "yolo-motor": 0,
+    "yolo-instrument": 0,
+    "ocr-valve": 0,
+    "ocr-instrument": 0,
+    "ocr-line": 0,
+    "ocr-notes": 0,
     "valve": 0,
     "motor": 0,
     "instrument": 0,
-    "piping": 0,
-    "control-valve": 0,
     "notes": 0
   };
+
   pageItems.forEach(item => {
-    let cat = classifyBomCategory(item);
-    counts[cat] = (counts[cat] || 0) + 1;
+    let subCat = classifyBomSubCategory(item);
+    counts[subCat] = (counts[subCat] || 0) + 1;
+    let mainCat = classifyBomCategory(item);
+    counts[mainCat] = (counts[mainCat] || 0) + 1;
   });
 
-  if (r.bomCountValve) r.bomCountValve.textContent = counts["valve"];
-  if (r.bomCountMotor) r.bomCountMotor.textContent = counts["motor"];
-  if (r.bomCountInstrument) r.bomCountInstrument.textContent = counts["instrument"];
-  if (r.bomCountPiping) r.bomCountPiping.textContent = counts["piping"];
-  if (r.bomCountControlValve) r.bomCountControlValve.textContent = counts["control-valve"];
-  if (r.bomCountNotes) r.bomCountNotes.textContent = counts["notes"];
+  const setElText = (id, val) => {
+    let el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setElText("bom-count-yolo-valve", counts["yolo-valve"]);
+  setElText("bom-count-yolo-motor", counts["yolo-motor"]);
+  setElText("bom-count-yolo-instrument", counts["yolo-instrument"]);
+
+  setElText("bom-count-ocr-valve", counts["ocr-valve"]);
+  setElText("bom-count-ocr-instrument", counts["ocr-instrument"]);
+  setElText("bom-count-ocr-line", counts["ocr-line"]);
+  setElText("bom-count-ocr-notes", counts["ocr-notes"]);
+
+  // CRITICAL USER REQUIREMENT: Fused Pairs / Tagged Together ONLY contains VALVES!
+  // Instruments, Motors, Equipment, Piping lines, and Notes are strictly excluded.
+  let rawAssocs = (t.associationData && t.associationData.associations) ? t.associationData.associations : [];
+  let validAssocs = rawAssocs.filter(a => {
+    let cat = String(a.component_category || a.symbol_type || "").toUpperCase();
+    return cat.includes("VALVE");
+  });
+
+  // The backend already performs one-to-one matching. Do not truncate valid
+  // associations using category totals; that can hide real pairs and mark the
+  // matched symbol as missing in this panel.
+  let fusedCount = validAssocs.length;
+  setElText("bom-count-fused-all", fusedCount);
+
+  let mappedSymbolIds = new Set(validAssocs.slice(0, fusedCount).map(a => String(a.symbol_id)));
+
+  // Identify all missing / unmapped valve elements on the current page
+  let allPageItems = P();
+  let unmappedValves = allPageItems.filter(item => {
+    if (!isYoloObject(item)) return false;
+    let subCat = classifyBomSubCategory(item);
+    if (subCat !== "yolo-valve") return false;
+    let bNum = String(item.balloon_number || item.id || "");
+    return !mappedSymbolIds.has(bNum);
+  });
+
+  let unmappedCount = unmappedValves.length;
+  setElText("bom-count-missing-all", unmappedCount);
+
+  let unmappedEl = document.getElementById("bom-unmapped-text");
+  if (unmappedEl) {
+    unmappedEl.textContent = "";
+    unmappedEl.style.display = "none";
+  }
+
+  // Render the interconnected list of fused pairs first, then missing elements in a single div
+  let activeAssocs = validAssocs.slice(0, fusedCount);
+  renderFusedAndMissingList(activeAssocs, unmappedValves);
+
+  // Legacy fallback elements
+  setElText("bom-count-valve", counts["yolo-valve"] + counts["ocr-valve"]);
+  setElText("bom-count-motor", counts["yolo-motor"]);
+  setElText("bom-count-instrument", counts["yolo-instrument"] + counts["ocr-instrument"]);
+  setElText("bom-count-notes", counts["ocr-line"] + counts["ocr-notes"]);
 
   // If popup modal is currently open, refresh its table
   if (t.activeBomCategory && r.bomCategoryModal && !r.bomCategoryModal.classList.contains("hidden")) {
     let qStr = r.bomModalSearchInput ? r.bomModalSearchInput.value.trim() : "";
-    openBomCategoryModal(t.activeBomCategory, qStr);
+    openBomCategoryModal(t.activeBomCategory, qStr, t.activeBomModalStream || "auto");
   }
 }
 
-function openBomCategoryModal(catKey, searchQuery = "") {
+function renderFusedAndMissingList(fusedList, missingList) {
+  let listEl = document.getElementById("bom-missing-items-list");
+  let countEl = document.getElementById("bom-missing-list-count");
+  let fusedBadgeEl = document.getElementById("bom-count-fused-all");
+  let missingBadgeEl = document.getElementById("bom-count-missing-all");
+  let fusedMiniEl = document.getElementById("bom-fused-mini-count");
+  let missingMiniEl = document.getElementById("bom-missing-mini-count");
+  let subDesc = document.getElementById("bom-missing-sub-desc");
+
+  let fCount = fusedList ? fusedList.length : 0;
+  let mCount = missingList ? missingList.length : 0;
+  let totalCount = fCount + mCount;
+
+  if (countEl) countEl.textContent = totalCount;
+  if (fusedBadgeEl) fusedBadgeEl.textContent = fCount;
+  if (missingBadgeEl) missingBadgeEl.textContent = mCount;
+  if (fusedMiniEl) fusedMiniEl.textContent = `${fCount} Fused`;
+  if (missingMiniEl) missingMiniEl.textContent = `${mCount} Missing`;
+  if (subDesc) subDesc.textContent = `${mCount} untagged valves`;
+
+  if (!listEl) return;
+  listEl.innerHTML = "";
+
+  if (totalCount === 0) {
+    listEl.innerHTML = '<div style="padding: 14px; color: #64748b; font-size: 11px; text-align: center;">No valve components or associations found.</div>';
+    return;
+  }
+
+  let allPageItems = P();
+
+  // 1. Render Fused Pairs FIRST
+  if (fCount > 0) {
+    let fusedHeader = document.createElement("div");
+    fusedHeader.className = "bom-list-divider fused";
+    fusedHeader.innerHTML = `<span>🔗 Fused Pairs (Symbol ⟷ Tag)</span><span>${fCount}</span>`;
+    listEl.appendChild(fusedHeader);
+
+    fusedList.forEach((a, idx) => {
+      let symId = a.symbol_id != null ? a.symbol_id : (idx + 1);
+      let tagId = a.tag_id != null ? a.tag_id : "—";
+      let tagText = String(a.tag_text || a.canonical_name || "VALVE").replace(/"/g, "");
+      let symBbox = a.symbol_bbox || [0, 0, 0, 0];
+      let conf = Math.round((parseFloat(a.confidence != null ? a.confidence : (a.symbol_confidence || 1))) * 100);
+
+      let row = document.createElement("div");
+      row.className = "bom-fused-item-row";
+      row.setAttribute("data-id", symId);
+      row.setAttribute("title", `Fused Pair #${symId} ⟷ #${tagId}: ${tagText} at (${symBbox[0]}, ${symBbox[1]}) - Click to inspect in drawing`);
+
+      row.innerHTML = `
+        <div class="bom-fused-item-left">
+          <span class="bom-fused-item-badge">#${symId} ⟷ #${tagId}</span>
+          <span class="bom-fused-item-tag">${tagText}</span>
+        </div>
+        <div class="bom-fused-item-right">
+          <span>(${symBbox[0]}, ${symBbox[1]})</span>
+          <span class="bom-fused-item-status">🔗 Fused</span>
+        </div>
+      `;
+
+      row.addEventListener("click", () => {
+        document.querySelectorAll(".bom-fused-item-row, .bom-missing-item-row").forEach(el => el.classList.remove("selected"));
+        row.classList.add("selected");
+        q(symId, !0);
+      });
+
+      let symItem = allPageItems.find(it => String(it.balloon_number || it.id) === String(symId));
+      if (symItem) {
+        row.addEventListener("mouseenter", () => B(symItem));
+        row.addEventListener("mouseleave", H);
+      }
+
+      listEl.appendChild(row);
+    });
+  }
+
+  // 2. Render Missing Elements NEXT
+  if (mCount > 0) {
+    let missingHeader = document.createElement("div");
+    missingHeader.className = "bom-list-divider missing";
+    missingHeader.innerHTML = `<span>⚠️ Missing Elements (Untagged)</span><span>${mCount}</span>`;
+    listEl.appendChild(missingHeader);
+
+    missingList.forEach((item, idx) => {
+      let bNum = item.balloon_number || item.id || (idx + 1);
+      let ctype = String(item.cleaned_text || item.component_type || item.characteristic_type || "VALVE").toUpperCase();
+      let bbox = item.bounding_box || item.bbox || [0, 0, 0, 0];
+      let conf = Math.round((parseFloat(item.confidence) || 1) * 100);
+
+      let row = document.createElement("div");
+      row.className = "bom-missing-item-row";
+      row.setAttribute("data-id", bNum);
+      row.setAttribute("title", `Missing Element #${bNum}: ${ctype} at (${bbox[0]}, ${bbox[1]}) - Click to inspect in drawing`);
+
+      row.innerHTML = `
+        <div class="bom-missing-item-left">
+          <span class="bom-missing-item-badge">#${bNum}</span>
+          <span class="bom-missing-item-name">${ctype}</span>
+        </div>
+        <div class="bom-missing-item-right">
+          <span>(${bbox[0]}, ${bbox[1]})</span>
+          <span class="bom-missing-item-tag-status">⚠️ Missing Tag</span>
+        </div>
+      `;
+
+      row.addEventListener("click", () => {
+        document.querySelectorAll(".bom-fused-item-row, .bom-missing-item-row").forEach(el => el.classList.remove("selected"));
+        row.classList.add("selected");
+        q(bNum, !0);
+      });
+
+      row.addEventListener("mouseenter", () => B(item));
+      row.addEventListener("mouseleave", H);
+
+      listEl.appendChild(row);
+    });
+  }
+}
+
+function renderMissingElementsList(items) {
+  let rawAssocs = (t.associationData && t.associationData.associations) ? t.associationData.associations : [];
+  let validAssocs = rawAssocs.filter(a => String(a.component_category || a.symbol_type || "").toUpperCase().includes("VALVE"));
+  renderFusedAndMissingList(validAssocs, items);
+}
+
+function openBomCategoryModal(catKey, searchQuery = "", streamFilter = "auto") {
   t.activeBomCategory = catKey;
   let info = BOM_CATEGORY_INFO[catKey] || { title: catKey.toUpperCase() };
   if (r.bomModalTitle) r.bomModalTitle.innerHTML = info.title;
 
+  // Determine active modal stream tab
+  if (streamFilter === "auto") {
+    if (catKey.startsWith("yolo-")) streamFilter = "yolo";
+    else if (catKey.startsWith("ocr-")) streamFilter = "ocr";
+    else if (catKey === "fused-all") streamFilter = "fused-missing";
+    else if (catKey === "missing-all") streamFilter = "missing";
+    else streamFilter = "all";
+  }
+  t.activeBomModalStream = streamFilter;
+
+  // Update modal stream tab active state
+  document.querySelectorAll("#bom-modal-stream-tabs .bom-modal-tab-btn").forEach(btn => {
+    let s = btn.getAttribute("data-stream");
+    btn.classList.toggle("active", s === streamFilter);
+  });
+
   let allPageItems = P();
-  let filtered = allPageItems.filter(item => classifyBomCategory(item) === catKey);
 
-  if (searchQuery) {
-    let qLow = searchQuery.toLowerCase();
-    filtered = filtered.filter(item => {
-      let bNum = String(item.balloon_number || item.id || "");
-      let tag = String(item.assigned_tag || item.cleaned_text || item.raw_ocr_text || "").toLowerCase();
-      let diam = String(item.diameter || item.thread_spec || "").toLowerCase();
-      return bNum.includes(qLow) || tag.includes(qLow) || diam.includes(qLow);
+  // Determine category family strictly
+  let familyItems = allPageItems.filter(item => {
+    if (catKey === "all" || catKey === "fused-all" || catKey === "missing-all") return true;
+    if (catKey === "yolo-valve" || catKey === "ocr-valve") return classifyBomSubCategory(item) === catKey;
+    if (catKey === "yolo-motor") return classifyBomSubCategory(item) === "yolo-motor";
+    if (catKey === "yolo-instrument" || catKey === "ocr-instrument") return classifyBomSubCategory(item) === catKey;
+    if (catKey === "ocr-line") return classifyBomSubCategory(item) === "ocr-line";
+    if (catKey === "ocr-notes") return classifyBomSubCategory(item) === "ocr-notes";
+    if (catKey === "valve" || catKey === "all-valve") return classifyBomCategory(item) === "valve";
+    if (catKey === "motor" || catKey === "all-motor") return classifyBomCategory(item) === "motor";
+    if (catKey === "instrument" || catKey === "all-instrument") return classifyBomCategory(item) === "instrument";
+    if (catKey === "line") return classifyBomSubCategory(item) === "ocr-line";
+    if (catKey === "notes") return classifyBomSubCategory(item) === "ocr-notes";
+    return matchesBomCategory(item, catKey);
+  });
+
+  let yoloCount = familyItems.filter(item => isYoloObject(item)).length;
+  let ocrCount = familyItems.filter(item => !isYoloObject(item)).length;
+  let rawAssocs = (t.associationData && t.associationData.associations) ? t.associationData.associations : [];
+  // CRITICAL USER DIRECTIVE: Fused Pairs MUST strictly contain VALVES ONLY.
+  // Instruments, Motors, Equipment, Piping lines, and Notes are strictly excluded from mapped elements.
+  let associations = rawAssocs.filter(a => {
+    let cat = String(a.component_category || a.symbol_type || "").toUpperCase();
+    return cat.includes("VALVE");
+  });
+  let relevantAssocs = associations;
+
+  // Association results are already one-to-one and validated by the backend.
+  // Keep every valid valve pair; count-based caps can create false missing items.
+  let fusedCount = associations.length;
+
+  let mappedSymbolIds = new Set(associations.slice(0, fusedCount).map(a => String(a.symbol_id)));
+  let unmappedValves = allPageItems.filter(item => isYoloObject(item) && classifyBomSubCategory(item) === "yolo-valve" && !mappedSymbolIds.has(String(item.balloon_number || item.id || "")));
+  let unmappedCount = unmappedValves.length;
+
+  if (r.modalBadgeAll) r.modalBadgeAll.textContent = familyItems.length;
+  if (r.modalBadgeYolo) r.modalBadgeYolo.textContent = yoloCount;
+  if (r.modalBadgeOcr) r.modalBadgeOcr.textContent = ocrCount;
+  if (r.modalBadgeFused) r.modalBadgeFused.textContent = fusedCount;
+  if (r.modalBadgeMissing) r.modalBadgeMissing.textContent = unmappedCount;
+  let fusedMissingBadge = document.getElementById("modal-badge-fused-missing");
+  if (fusedMissingBadge) fusedMissingBadge.textContent = fusedCount + unmappedCount;
+
+  let itemsToRender = [];
+  if (streamFilter === "fused-missing") {
+    let activeFused = associations.slice(0, fusedCount);
+    let activeMissing = unmappedValves;
+    if (searchQuery) {
+      let qLow = searchQuery.toLowerCase();
+      activeFused = activeFused.filter(a => {
+        let sid = String(a.symbol_id || "");
+        let tid = String(a.tag_id || "");
+        let ttext = String(a.tag_text || "").toLowerCase();
+        let cname = String(a.canonical_name || "").toLowerCase();
+        let desc = String(a.description || "").toLowerCase();
+        return sid.includes(qLow) || tid.includes(qLow) || ttext.includes(qLow) || cname.includes(qLow) || desc.includes(qLow);
+      });
+      activeMissing = activeMissing.filter(item => {
+        let bNum = String(item.balloon_number || item.id || "");
+        let tag = String(item.assigned_tag || item.cleaned_text || item.raw_ocr_text || "").toLowerCase();
+        let ctype = String(item.characteristic_type || "").toLowerCase();
+        return bNum.includes(qLow) || tag.includes(qLow) || ctype.includes(qLow);
+      });
+    }
+    itemsToRender = { fused: activeFused, missing: activeMissing };
+    if (r.bomModalCountBadge) {
+      r.bomModalCountBadge.textContent = `${activeFused.length + activeMissing.length} Components (${activeFused.length} Fused, ${activeMissing.length} Missing)`;
+    }
+  } else if (streamFilter === "fused") {
+    itemsToRender = associations;
+    if (itemsToRender.length > fusedCount) {
+      itemsToRender = itemsToRender.slice(0, fusedCount);
+    }
+    if (searchQuery) {
+      let qLow = searchQuery.toLowerCase();
+      itemsToRender = itemsToRender.filter(a => {
+        let sid = String(a.symbol_id || "");
+        let tid = String(a.tag_id || "");
+        let ttext = String(a.tag_text || "").toLowerCase();
+        let cname = String(a.canonical_name || "").toLowerCase();
+        let desc = String(a.description || "").toLowerCase();
+        return sid.includes(qLow) || tid.includes(qLow) || ttext.includes(qLow) || cname.includes(qLow) || desc.includes(qLow);
+      });
+    }
+    let unmappedModal = Math.max(0, Math.max(yoloCount, ocrCount) - itemsToRender.length);
+    if (r.bomModalCountBadge) {
+      r.bomModalCountBadge.textContent = unmappedModal > 0 ? `${itemsToRender.length} Associated Pairs (${unmappedModal} unmapped)` : `${itemsToRender.length} Associated Pairs`;
+    }
+  } else if (streamFilter === "missing" || catKey === "missing-all") {
+    itemsToRender = unmappedValves;
+    if (searchQuery) {
+      let qLow = searchQuery.toLowerCase();
+      itemsToRender = itemsToRender.filter(item => {
+        let bNum = String(item.balloon_number || item.id || "");
+        let tag = String(item.assigned_tag || item.cleaned_text || item.raw_ocr_text || "").toLowerCase();
+        let ctype = String(item.characteristic_type || "").toLowerCase();
+        return bNum.includes(qLow) || tag.includes(qLow) || ctype.includes(qLow);
+      });
+    }
+    if (r.bomModalCountBadge) {
+      r.bomModalCountBadge.textContent = `${itemsToRender.length} Missing Elements`;
+    }
+  } else {
+    let baseList = familyItems;
+    if (streamFilter === "yolo") {
+      baseList = familyItems.filter(item => isYoloObject(item));
+    } else if (streamFilter === "ocr") {
+      baseList = familyItems.filter(item => !isYoloObject(item));
+    } else if (catKey.startsWith("yolo-")) {
+      baseList = familyItems.filter(item => classifyBomSubCategory(item) === catKey);
+    }
+
+    if (searchQuery) {
+      let qLow = searchQuery.toLowerCase();
+      baseList = baseList.filter(item => {
+        let bNum = String(item.balloon_number || item.id || "");
+        let tag = String(item.assigned_tag || item.cleaned_text || item.raw_ocr_text || "").toLowerCase();
+        let diam = String(item.diameter || item.thread_spec || "").toLowerCase();
+        let ctype = String(item.characteristic_type || "").toLowerCase();
+        return bNum.includes(qLow) || tag.includes(qLow) || diam.includes(qLow) || ctype.includes(qLow);
+      });
+    }
+
+    // Sort items logically: YOLO symbols first, then OCR tags, then by balloon number
+    baseList.sort((a, b) => {
+      let streamA = isYoloObject(a) ? 0 : 1;
+      let streamB = isYoloObject(b) ? 0 : 1;
+      if (streamFilter === "all" && streamA !== streamB) return streamA - streamB;
+      return (a.balloon_number || a.id || 0) - (b.balloon_number || b.id || 0);
     });
+
+    itemsToRender = baseList;
+    if (r.bomModalCountBadge) {
+      r.bomModalCountBadge.textContent = `${itemsToRender.length} Components`;
+    }
   }
 
-  if (r.bomModalCountBadge) {
-    r.bomModalCountBadge.textContent = `${filtered.length} Components`;
-  }
-
-  renderBomModalTable(filtered);
+  renderBomModalTable(itemsToRender, streamFilter);
   if (r.bomCategoryModal) {
     r.bomCategoryModal.classList.remove("hidden");
   }
@@ -2339,18 +3007,183 @@ function closeBomCategoryModal() {
   H();
 }
 
-function renderBomModalTable(items) {
+function renderBomModalTable(items, streamMode) {
   if (!r.bomModalTableBody) return;
   r.bomModalTableBody.innerHTML = "";
 
-  if (items.length === 0) {
-    r.bomModalTableBody.innerHTML = '<div style="padding: 32px; color: #64748b; font-size: 13px; text-align: center;">No components found for this category filter.</div>';
+  if (!items || (Array.isArray(items) && items.length === 0) || (streamMode === "fused-missing" && (!items.fused || items.fused.length === 0) && (!items.missing || items.missing.length === 0))) {
+    r.bomModalTableBody.innerHTML = '<div style="padding: 36px; color: #64748b; font-size: 13px; text-align: center;">No components found for this stream filter.</div>';
     return;
   }
 
+  if (streamMode === "fused-missing") {
+    let fusedList = (items && items.fused) ? items.fused : [];
+    let missingList = (items && items.missing) ? items.missing : [];
+
+    // 1. Render Fused Pairs FIRST in the modal table
+    fusedList.forEach((item, idx) => {
+      let symId = item.symbol_id || (idx + 1);
+      let tagId = item.tag_id || "—";
+      let ctype = (item.component_category || item.symbol_type || "VALVE").toUpperCase();
+      let tagText = item.tag_text || item.canonical_name || "—";
+      let desc = item.description || item.canonical_name || "";
+      let symBbox = item.symbol_bbox || [0, 0, 0, 0];
+      let tagBbox = item.tag_bbox || [0, 0, 0, 0];
+      let conf = Math.round((parseFloat(item.confidence) || 1) * 100);
+      let confClass = conf >= 90 ? "conf-high" : "conf-med";
+
+      let row = document.createElement("div");
+      row.className = `inst-table-row bom-modal-row`;
+      row.setAttribute("data-id", symId);
+
+      row.innerHTML = `
+        <div class="row-col-num" style="font-weight:700;"><span style="color:#0284c7;">#${symId}</span> ⟷ <span style="color:#4338ca;">#${tagId}</span></div>
+        <div class="row-col-stream"><span class="stream-pill fused">🔗 FUSED</span></div>
+        <div class="row-col-cat" title="${ctype}"><span>${ctype}</span></div>
+        <div class="row-col-diam" title="${tagText} (${desc})">
+          <strong>${tagText}</strong> <span style="color:#64748b; font-size:11px; margin-left:4px;">${desc}</span>
+        </div>
+        <div class="row-col-coords" style="font-size:11px;">(${symBbox[0]}, ${symBbox[1]}) ⟷ (${tagBbox[0]}, ${tagBbox[1]})</div>
+        <div class="row-col-conf ${confClass}">${conf}%</div>
+      `;
+
+      row.addEventListener("click", () => {
+        document.querySelectorAll(".bom-modal-row").forEach(el => el.classList.remove("selected"));
+        row.classList.add("selected");
+        q(symId, !0);
+      });
+
+      r.bomModalTableBody.appendChild(row);
+    });
+
+    // 2. Render Missing Elements NEXT in the modal table
+    missingList.forEach((item, idx) => {
+      let bNum = item.balloon_number || item.id || (idx + 1);
+      let ctype = String(item.cleaned_text || item.component_type || item.characteristic_type || "VALVE").toUpperCase();
+      let bbox = item.bounding_box || item.bbox || [0, 0, 0, 0];
+      let conf = Math.round((parseFloat(item.confidence) || 1) * 100);
+      let confClass = conf >= 90 ? "conf-high" : "conf-med";
+
+      let row = document.createElement("div");
+      row.className = `inst-table-row bom-modal-row`;
+      row.setAttribute("data-id", bNum);
+
+      row.innerHTML = `
+        <div class="row-col-num" style="font-weight:700;"><span style="color:#ef4444;">#${bNum}</span></div>
+        <div class="row-col-stream"><span class="stream-pill missing" style="background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); font-size:11px; padding: 2px 8px; border-radius: 12px; font-weight:700;">⚠️ MISSING</span></div>
+        <div class="row-col-cat" title="${ctype}"><span>${ctype}</span></div>
+        <div class="row-col-diam" title="Missing matching tag callout">
+          <span style="color: #ef4444; font-weight: 600;">⚠️ Unmapped (No Tag Found)</span>
+        </div>
+        <div class="row-col-coords" style="font-size:11px;">(${bbox[0]}, ${bbox[1]})</div>
+        <div class="row-col-conf ${confClass}">${conf}%</div>
+      `;
+
+      row.addEventListener("click", () => {
+        document.querySelectorAll(".bom-modal-row").forEach(el => el.classList.remove("selected"));
+        row.classList.add("selected");
+        q(bNum, !0);
+      });
+
+      row.addEventListener("mouseenter", () => B(item));
+      row.addEventListener("mouseleave", H);
+
+      r.bomModalTableBody.appendChild(row);
+    });
+    return;
+  }
+
+  if (streamMode === "fused") {
+    items.forEach((item, idx) => {
+      let symId = item.symbol_id || (idx + 1);
+      let tagId = item.tag_id || "—";
+      let ctype = (item.component_category || item.symbol_type || "VALVE").toUpperCase();
+      let tagText = item.tag_text || item.canonical_name || "—";
+      let desc = item.description || item.canonical_name || "";
+      let symBbox = item.symbol_bbox || [0, 0, 0, 0];
+      let tagBbox = item.tag_bbox || [0, 0, 0, 0];
+      let conf = Math.round((parseFloat(item.confidence) || 1) * 100);
+      let confClass = conf >= 90 ? "conf-high" : "conf-med";
+
+      let row = document.createElement("div");
+      row.className = `inst-table-row bom-modal-row`;
+      row.setAttribute("data-id", symId);
+
+      row.innerHTML = `
+        <div class="row-col-num" style="font-weight:700;"><span style="color:#0284c7;">#${symId}</span> ⟷ <span style="color:#4338ca;">#${tagId}</span></div>
+        <div class="row-col-stream"><span class="stream-pill fused">🔗 FUSED</span></div>
+        <div class="row-col-cat" title="${ctype}"><span>${ctype}</span></div>
+        <div class="row-col-diam" title="${tagText} (${desc})">
+          <strong>${tagText}</strong> <span style="color:#64748b; font-size:11px; margin-left:4px;">${desc}</span>
+        </div>
+        <div class="row-col-coords" style="font-size:11px;">(${symBbox[0]}, ${symBbox[1]}) ⟷ (${tagBbox[0]}, ${tagBbox[1]})</div>
+        <div class="row-col-conf ${confClass}">${conf}%</div>
+      `;
+
+      row.addEventListener("click", () => {
+        document.querySelectorAll(".bom-modal-row").forEach(el => el.classList.remove("selected"));
+        row.classList.add("selected");
+        q(symId, !0);
+      });
+
+      r.bomModalTableBody.appendChild(row);
+    });
+    return;
+  }
+
+  if (streamMode === "missing") {
+    items.forEach((item, idx) => {
+      let bNum = item.balloon_number || item.id || (idx + 1);
+      let ctype = String(item.cleaned_text || item.component_type || item.characteristic_type || "VALVE").toUpperCase();
+      let bbox = item.bounding_box || item.bbox || [0, 0, 0, 0];
+      let conf = Math.round((parseFloat(item.confidence) || 1) * 100);
+      let confClass = conf >= 90 ? "conf-high" : "conf-med";
+
+      let row = document.createElement("div");
+      row.className = `inst-table-row bom-modal-row`;
+      row.setAttribute("data-id", bNum);
+
+      row.innerHTML = `
+        <div class="row-col-num" style="font-weight:700;"><span style="color:#ef4444;">#${bNum}</span></div>
+        <div class="row-col-stream"><span class="stream-pill missing" style="background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); font-size:11px; padding: 2px 8px; border-radius: 12px; font-weight:700;">⚠️ MISSING</span></div>
+        <div class="row-col-cat" title="${ctype}"><span>${ctype}</span></div>
+        <div class="row-col-diam" title="Missing matching tag callout">
+          <span style="color: #ef4444; font-weight: 600;">⚠️ Unmapped (No Tag Found)</span>
+        </div>
+        <div class="row-col-coords" style="font-size:11px;">(${bbox[0]}, ${bbox[1]})</div>
+        <div class="row-col-conf ${confClass}">${conf}%</div>
+      `;
+
+      row.addEventListener("click", () => {
+        document.querySelectorAll(".bom-modal-row").forEach(el => el.classList.remove("selected"));
+        row.classList.add("selected");
+        q(bNum, !0);
+      });
+
+      row.addEventListener("mouseenter", () => B(item));
+      row.addEventListener("mouseleave", H);
+
+      r.bomModalTableBody.appendChild(row);
+    });
+    return;
+  }
+
+  // Standard or Separated YOLO / OCR rows
   items.forEach((item, idx) => {
     let bNum = item.balloon_number || item.id || (idx + 1);
-    let ctype = (item.characteristic_type || "OTHER").toUpperCase();
+    let isYolo = isYoloObject(item);
+    let streamLabel = isYolo ? "🎯 YOLO" : "🏷️ OCR";
+    let streamClass = isYolo ? "yolo" : "ocr";
+    let subCat = classifyBomSubCategory(item);
+    let displayCat = "OTHER";
+    if (subCat === "yolo-valve") displayCat = "VALVE";
+    else if (subCat === "yolo-motor") displayCat = "EQUIPMENT";
+    else if (subCat === "yolo-instrument") displayCat = "INSTRUMENT";
+    else if (subCat === "ocr-valve") displayCat = "VALVE_TAG";
+    else if (subCat === "ocr-instrument") displayCat = "INSTRUMENT_TAG";
+    else if (subCat === "ocr-line") displayCat = "PROCESS_LINE";
+    else if (subCat === "ocr-notes") displayCat = "NOTE";
+
     let spec = item.diameter || item.thread_spec || item.fit_class || "—";
     let diamOrTag = item.assigned_tag || item.cleaned_text || spec || "—";
     let bbox = item.bounding_box || item.bbox || [0, 0, 0, 0];
@@ -2361,26 +3194,27 @@ function renderBomModalTable(items) {
     row.className = `inst-table-row bom-modal-row ${bNum === t.selectedElementId ? "selected" : ""}`;
     row.setAttribute("data-id", bNum);
 
-    // EXACT COLUMNS MATCHING FIRST IMAGE:
-    // # | Category | Diameter/Tag | Coordinates | Confidence
+    let tagDisplay = isYolo
+      ? `<span>${diamOrTag} <span style="color:#64748b; font-size:11px; font-weight:normal;">(Graphic Symbol)</span></span>`
+      : `<strong>${diamOrTag}</strong>`;
+
     row.innerHTML = `
       <div class="row-col-num">${bNum}</div>
-      <div class="row-col-cat" title="${item.cleaned_text || ctype}">
-        <span>${ctype}</span>
+      <div class="row-col-stream"><span class="stream-pill ${streamClass}">${streamLabel}</span></div>
+      <div class="row-col-cat" title="${item.standards_validation?.validation_status || displayCat}">
+        <span>${displayCat}${item.standards_validation?.review_required ? " ⚠" : ""}</span>
       </div>
-      <div class="row-col-diam" title="${diamOrTag}">${diamOrTag}</div>
+      <div class="row-col-diam" title="${diamOrTag}">${tagDisplay}</div>
       <div class="row-col-coords">(${bbox[0]}, ${bbox[1]})</div>
       <div class="row-col-conf ${confClass}">${conf}%</div>
     `;
 
-    // Row interaction: click to spotlight on diagram & select
     row.addEventListener("click", () => {
       document.querySelectorAll(".bom-modal-row").forEach(el => el.classList.remove("selected"));
       row.classList.add("selected");
       q(bNum, !0);
     });
 
-    // Hover to highlight
     row.addEventListener("mouseenter", () => B(item));
     row.addEventListener("mouseleave", H);
 
@@ -2388,42 +3222,574 @@ function renderBomModalTable(items) {
   });
 }
 
-function exportBomModalCategoryCsv() {
-  let catKey = t.activeBomCategory || "all";
+function generateFusedAndMissingCsv(docId = (t.currentDocId || "BOM")) {
+  let csv = "Document ID,Sheet,YOLO BALLOWN NO,OCR BALLOWN NO,YOLO EXTRATED,OCR EXTRATED,YOLO LOCATION,OCR LOCATION,Confidence YOLO,CONFIDENT OCR\n";
+  let allPageItems = P();
   let allChars = (t.reportData && t.reportData.characteristics) || [];
-  let items = allChars.filter(item => classifyBomCategory(item) === catKey);
-  let csv = "Document ID,Sheet,#,Category,Diameter/Tag,Coordinates,Confidence\n";
-  let docId = t.currentDocId || "BOM";
-  items.forEach((item, idx) => {
-    let sNum = item.page_number || item.sheet || item.sheet_number || 1;
-    let bNum = item.balloon_number || item.id || (idx + 1);
-    let ctype = (item.characteristic_type || "OTHER").toUpperCase();
-    let spec = item.diameter || item.thread_spec || "—";
-    let diamOrTag = String(item.assigned_tag || item.cleaned_text || spec || "—").replace(/"/g, '""');
-    let bbox = item.bounding_box || item.bbox || [0, 0, 0, 0];
-    let conf = `${Math.round((parseFloat(item.confidence) || 1) * 100)}%`;
-    csv += `"${docId}",${sNum},${bNum},${ctype},"${diamOrTag}","(${bbox[0]}, ${bbox[1]})",${conf}\n`;
+
+  // 1. Gather Fused Pairs (Valves only)
+  let rawAssocs = (t.associationData && t.associationData.associations) ? t.associationData.associations : [];
+  let validAssocs = rawAssocs.filter(a => {
+    let cat = String(a.component_category || a.symbol_type || "").toUpperCase();
+    return cat.includes("VALVE");
   });
+
+  let fusedCount = validAssocs.length;
+  let activeAssocs = validAssocs.slice(0, fusedCount);
+
+  // Append Fused Pairs FIRST
+  activeAssocs.forEach((a, idx) => {
+    let sheetNum = a.sheet || t.currentPage || 1;
+    let symId = a.symbol_id != null ? a.symbol_id : (idx + 1);
+    let yoloBalloon = String(symId).startsWith("#") ? symId : `#${symId}`;
+    let tagId = a.tag_id != null ? a.tag_id : "";
+    let ocrBalloon = tagId !== "" ? (String(tagId).startsWith("#") ? tagId : `#${tagId}`) : "";
+
+    let yoloExtracted = a.symbol_type || a.component_category || "VALVE";
+    let ocrExtracted = String(a.tag_text || a.canonical_name || "").replace(/"/g, '""');
+
+    let symBbox = a.symbol_bbox || [0, 0, 0, 0];
+    let yoloLoc = `(${symBbox[0]}, ${symBbox[1]})`;
+
+    let tagBbox = a.tag_bbox || (a.tag_center ? [a.tag_center.x, a.tag_center.y] : [0, 0, 0, 0]);
+    let ocrLoc = `(${tagBbox[0]}, ${tagBbox[1]})`;
+
+    // Resolve YOLO confidence
+    let symConf = a.symbol_confidence;
+    if (symConf === undefined) {
+      let symChar = allChars.find(c => String(c.id || c.balloon_number) === String(symId));
+      if (symChar && symChar.confidence != null) symConf = symChar.confidence;
+    }
+    if (symConf === undefined) symConf = a.confidence != null ? a.confidence : 0.76;
+    let confYoloNum = parseFloat(symConf) <= 1 ? parseFloat(symConf) * 100 : parseFloat(symConf);
+    let confYolo = `${Math.round(confYoloNum)}%`;
+
+    // Resolve OCR confidence
+    let tagConf = a.tag_confidence;
+    if (tagConf === undefined) {
+      let tagChar = allChars.find(c => String(c.id || c.balloon_number) === String(tagId));
+      if (tagChar && tagChar.confidence != null) tagConf = tagChar.confidence;
+    }
+    if (tagConf === undefined) tagConf = a.confidence != null ? a.confidence : 0.99;
+    let confOcrNum = parseFloat(tagConf) <= 1 ? parseFloat(tagConf) * 100 : parseFloat(tagConf);
+    let confOcr = `${Math.round(confOcrNum)}%`;
+
+    csv += `"${docId}",${sheetNum},"${yoloBalloon}","${ocrBalloon}","${yoloExtracted}","${ocrExtracted}","${yoloLoc}","${ocrLoc}",${confYolo},${confOcr}\n`;
+  });
+
+  // 2. Gather Missing / Unmapped Elements
+  let mappedSymbolIds = new Set(activeAssocs.map(a => String(a.symbol_id)));
+  let unmappedValves = allPageItems.filter(item => {
+    if (!isYoloObject(item)) return false;
+    let subCat = classifyBomSubCategory(item);
+    if (subCat !== "yolo-valve") return false;
+    let bNum = String(item.balloon_number || item.id || "");
+    return !mappedSymbolIds.has(bNum);
+  });
+
+  // Append Missing Elements NEXT (matching exact same Fused Pair CSV format)
+  unmappedValves.forEach((item, idx) => {
+    let sNum = item.page_number || item.sheet || t.currentPage || 1;
+    let bNum = item.balloon_number || item.id || (idx + 1);
+    let yoloBalloon = String(bNum).startsWith("#") ? bNum : `#${bNum}`;
+    let ctype = String(item.cleaned_text || item.component_type || "VALVE").toUpperCase();
+    let bbox = item.bounding_box || item.bbox || [0, 0, 0, 0];
+    let yoloLoc = `(${bbox[0]}, ${bbox[1]})`;
+    let conf = Math.round((parseFloat(item.confidence) || 1) * 100);
+    let confYolo = `${conf}%`;
+
+    csv += `"${docId}",${sNum},"${yoloBalloon}","","${ctype}","⚠️ Unmapped (No Tag Found)","${yoloLoc}","",${confYolo},""\n`;
+  });
+
+  return csv;
+}
+
+function exportFusedAndMissingCsv() {
+  let docId = t.currentDocId || "BOM";
+  let csv = generateFusedAndMissingCsv(docId);
+  window.__lastExportedBomCsv = csv;
   let blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   let url = URL.createObjectURL(blob);
   let a = document.createElement("a");
   a.href = url;
-  a.download = `${t.currentDocId || "BOM"}_${catKey}_all_sheets.csv`;
+  a.download = `${docId}_Fused_and_Missing_BOM.csv`;
   a.click();
   URL.revokeObjectURL(url);
+  o(`Exported Fused Pairs & Missing Elements CSV successfully.`);
+  return csv;
+}
+
+function exportBomModalCategoryCsv() {
+  let catKey = t.activeBomCategory || "all";
+  let streamMode = t.activeBomModalStream || "all";
+  let docId = t.currentDocId || "BOM";
+  let csv = "";
+
+  if (streamMode === "fused" || streamMode === "missing" || streamMode === "fused-missing" || catKey === "fused-all" || catKey === "missing-all") {
+    return exportFusedAndMissingCsv();
+  } else {
+    csv = "Document ID,Sheet,#,Stream,Category,Diameter/Tag,Coordinates,Confidence\n";
+    let allChars = (t.reportData && t.reportData.characteristics) || [];
+    let items = allChars.filter(item => {
+      if (!matchesBomCategory(item, catKey)) return false;
+      if (streamMode === "yolo") return isYoloObject(item);
+      if (streamMode === "ocr") return !isYoloObject(item);
+      return true;
+    });
+    items.forEach((item, idx) => {
+      let sNum = item.page_number || item.sheet || item.sheet_number || 1;
+      let bNum = item.balloon_number || item.id || (idx + 1);
+      let isYolo = isYoloObject(item);
+      let streamStr = isYolo ? "YOLO" : "OCR";
+      let subCat = classifyBomSubCategory(item);
+      let displayCat = "OTHER";
+      if (subCat === "yolo-valve") displayCat = "VALVE";
+      else if (subCat === "yolo-motor") displayCat = "EQUIPMENT";
+      else if (subCat === "yolo-instrument") displayCat = "INSTRUMENT";
+      else if (subCat === "ocr-valve") displayCat = "VALVE_TAG";
+      else if (subCat === "ocr-instrument") displayCat = "INSTRUMENT_TAG";
+      else if (subCat === "ocr-line") displayCat = "PROCESS_LINE";
+      else if (subCat === "ocr-notes") displayCat = "NOTE";
+
+      let spec = item.diameter || item.thread_spec || "—";
+      let diamOrTag = String(item.assigned_tag || item.cleaned_text || spec || "—").replace(/"/g, '""');
+      let bbox = item.bounding_box || item.bbox || [0, 0, 0, 0];
+      let conf = `${Math.round((parseFloat(item.confidence) || 1) * 100)}%`;
+      csv += `"${docId}",${sNum},${bNum},"${streamStr}","${displayCat}","${diamOrTag}","(${bbox[0]}, ${bbox[1]})",${conf}\n`;
+    });
+  }
+
+  window.__lastExportedBomCsv = csv;
+  let blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  let url = URL.createObjectURL(blob);
+  let a = document.createElement("a");
+  a.href = url;
+  a.download = `${docId}_${catKey}_${streamMode}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  return csv;
+}
+
+
+// ============================================================================
+// MONGODB DOCUMENT ID AUTOCOMPLETE & REAL-TIME PROJECT EXISTENCE CHECK
+// ============================================================================
+let cachedMongoDocs = null;
+async function fetchMongoDocSuggestions(query = "") {
+  try {
+    let url = `${e}/api/documents/mongo-suggestions`;
+    if (query) url += `?q=${encodeURIComponent(query)}`;
+    let res = await fetch(url);
+    if (!res.ok) return [];
+    let data = await res.json();
+    if (!query) cachedMongoDocs = data.documents || [];
+    return data.documents || [];
+  } catch (err) {
+    console.warn("Could not fetch MongoDB document suggestions:", err);
+    return [];
+  }
+}
+
+async function updateDocIdStatus(val) {
+  let statusTag = document.getElementById("import-doc-id-status");
+  if (!statusTag) return;
+  let clean = (val || "").trim();
+  if (!clean) {
+    statusTag.style.display = "none";
+    return;
+  }
+
+  try {
+    let checkRes = await fetch(`${e}/api/documents/mongo-check?doc_id=${encodeURIComponent(clean)}`);
+    if (checkRes.ok) {
+      let result = await checkRes.json();
+      if (result.exists) {
+        statusTag.className = "import-doc-status-tag exists";
+        statusTag.innerHTML = `⚠️ Already exists in MongoDB (${result.revision_no || "Saved"})`;
+        statusTag.style.display = "inline-flex";
+        statusTag.title = `Document already exists in MongoDB database! Revision: ${result.revision_no || "N/A"}`;
+      } else {
+        statusTag.className = "import-doc-status-tag new-doc";
+        statusTag.innerHTML = `✨ New Document ID (Not in MongoDB)`;
+        statusTag.style.display = "inline-flex";
+        statusTag.title = `This Document ID is new and ready for project import.`;
+      }
+    }
+  } catch (err) {
+    statusTag.style.display = "none";
+  }
+}
+
+async function renderDocIdSuggestions(query = "") {
+  let popup = document.getElementById("import-doc-id-suggestions");
+  let input = document.getElementById("import-doc-id-input");
+  if (!popup || !input) return;
+
+  let docs = cachedMongoDocs || await fetchMongoDocSuggestions();
+  let cleanQ = (query || "").trim().toLowerCase();
+
+  let matches = docs.filter(d => {
+    if (!cleanQ) return true;
+    let did = (d.document_id || "").toLowerCase();
+    let fn = (d.drawing_filename || "").toLowerCase();
+    return did.includes(cleanQ) || fn.includes(cleanQ);
+  });
+
+  if (matches.length === 0) {
+    if (cleanQ) {
+      popup.innerHTML = `
+        <div class="import-doc-suggest-header">MongoDB Project Records</div>
+        <div style="padding: 10px 12px; font-size: 11.5px; color: #64748b; text-align: center;">
+          No matching existing document in MongoDB.<br/><strong style="color: #059669;">Ready as a new project entry!</strong>
+        </div>
+      `;
+      popup.classList.remove("hidden");
+    } else {
+      popup.classList.add("hidden");
+    }
+    return;
+  }
+
+  popup.innerHTML = `<div class="import-doc-suggest-header">Existing MongoDB Documents (Project Records)</div>`;
+  matches.forEach(item => {
+    let itemEl = document.createElement("div");
+    itemEl.className = "import-doc-suggest-item";
+    let orgName = item.originator_name || "Dhanush";
+    let revNo = item.revision_no || "REV_01";
+    let dateStr = item.date || "";
+
+    itemEl.innerHTML = `
+      <div class="import-doc-suggest-info">
+        <div class="import-doc-suggest-title">
+          <span>${item.document_id}</span>
+        </div>
+        <div class="import-doc-suggest-sub">
+          Rev: ${revNo} &bull; Originator: ${orgName} ${dateStr ? `&bull; ${dateStr}` : ""}
+        </div>
+      </div>
+      <span class="import-doc-suggest-badge">⚠️ In MongoDB</span>
+    `;
+
+    itemEl.addEventListener("mousedown", ev => {
+      ev.preventDefault();
+      input.value = item.document_id;
+      if (r.importOriginatorInput && item.originator_name) r.importOriginatorInput.value = item.originator_name;
+      if (r.importReviewerInput && item.reviewer_name) r.importReviewerInput.value = item.reviewer_name;
+      if (r.importManagerInput && item.manager_name) r.importManagerInput.value = item.manager_name;
+      popup.classList.add("hidden");
+      updateDocIdStatus(item.document_id);
+
+      // Smart revision auto-suggestion from MongoDB for selected document
+      if (r.importRevisionInput) {
+        fetchMongoRevisionSuggestions(item.document_id).then(revData => {
+          if (revData && revData.next_recommended) {
+            r.importRevisionInput.value = revData.next_recommended;
+            updateRevisionStatus(item.document_id, revData.next_recommended);
+          } else if (item.revision_no) {
+            r.importRevisionInput.value = item.revision_no;
+            updateRevisionStatus(item.document_id, item.revision_no);
+          }
+        });
+      }
+    });
+
+    popup.appendChild(itemEl);
+  });
+
+  popup.classList.remove("hidden");
+}
+
+function initDocIdMongoSuggestions() {
+  let input = document.getElementById("import-doc-id-input");
+  let popup = document.getElementById("import-doc-id-suggestions");
+  if (!input) return;
+
+  fetchMongoDocSuggestions();
+
+  input.addEventListener("focus", () => {
+    let revPopup = document.getElementById("import-rev-suggestions");
+    if (revPopup) revPopup.classList.add("hidden");
+    renderDocIdSuggestions(input.value);
+    updateDocIdStatus(input.value);
+  });
+
+  input.addEventListener("input", e => {
+    let revPopup = document.getElementById("import-rev-suggestions");
+    if (revPopup) revPopup.classList.add("hidden");
+    renderDocIdSuggestions(e.target.value);
+    updateDocIdStatus(e.target.value);
+  });
+
+  input.addEventListener("blur", () => {
+    setTimeout(() => {
+      if (popup) popup.classList.add("hidden");
+    }, 220);
+  });
+
+  document.addEventListener("click", ev => {
+    if (popup && !popup.contains(ev.target) && ev.target !== input) {
+      popup.classList.add("hidden");
+    }
+  });
+}
+
+// ============================================================================
+// MONGODB REVISION SUGGESTIONS & REAL-TIME REVISION EXISTENCE CHECK
+// ============================================================================
+async function fetchMongoRevisionSuggestions(docId = "", query = "") {
+  try {
+    let url = `${e}/api/documents/mongo-revisions`;
+    let params = [];
+    if (docId) params.push(`doc_id=${encodeURIComponent(docId)}`);
+    if (query) params.push(`q=${encodeURIComponent(query)}`);
+    if (params.length > 0) url += `?${params.join("&")}`;
+    let res = await fetch(url);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (err) {
+    console.warn("Could not fetch MongoDB revision suggestions:", err);
+    return null;
+  }
+}
+
+async function updateRevisionStatus(docId, revVal) {
+  let statusTag = document.getElementById("import-rev-status");
+  if (!statusTag) return;
+  let cleanRev = (revVal || "").trim();
+  let cleanDocId = (docId || "").trim();
+  if (!cleanRev) {
+    statusTag.style.display = "none";
+    return;
+  }
+
+  try {
+    let checkRes = await fetch(`${e}/api/documents/mongo-check-revision?doc_id=${encodeURIComponent(cleanDocId)}&revision=${encodeURIComponent(cleanRev)}`);
+    if (checkRes.ok) {
+      let result = await checkRes.json();
+      if (result.exists) {
+        statusTag.className = "import-doc-status-tag exists";
+        statusTag.innerHTML = `⚠️ Rev ${cleanRev} exists in DB`;
+        statusTag.style.display = "inline-flex";
+        statusTag.title = `Revision ${cleanRev} already exists in MongoDB database for ${cleanDocId}. Re-uploading will update this revision.`;
+      } else {
+        statusTag.className = "import-doc-status-tag new-doc";
+        statusTag.innerHTML = `✨ New Revision (${cleanRev})`;
+        statusTag.style.display = "inline-flex";
+        statusTag.title = `This revision is new in MongoDB and ready for project ingest!`;
+      }
+    }
+  } catch (err) {
+    statusTag.style.display = "none";
+  }
+}
+
+async function renderRevisionSuggestions(query = "") {
+  let popup = document.getElementById("import-rev-suggestions");
+  let revInput = document.getElementById("import-revision-input");
+  let docInput = document.getElementById("import-doc-id-input");
+  if (!popup || !revInput) return;
+
+  let currentDocId = docInput ? docInput.value.trim() : "";
+  let data = await fetchMongoRevisionSuggestions(currentDocId, query);
+  let suggestions = (data && data.suggestions) ? data.suggestions : [];
+  let existingRevs = (data && data.existing_revisions) ? data.existing_revisions : [];
+  let nextRec = (data && data.next_recommended) ? data.next_recommended : "REV_01";
+
+  if (suggestions.length === 0) {
+    popup.innerHTML = `
+      <div class="import-doc-suggest-header">MongoDB Revision Database</div>
+      <div style="padding: 10px 12px; font-size: 11.5px; color: #64748b; text-align: center;">
+        No preset matches for "${query}".<br/><strong style="color: #059669;">Custom revision number accepted!</strong>
+      </div>
+    `;
+    popup.classList.remove("hidden");
+    return;
+  }
+
+  popup.innerHTML = `
+    <div class="import-doc-suggest-header">
+      ${currentDocId ? `Revisions for ${currentDocId} (from DB)` : "Project Revision Presets (from DB)"}
+    </div>
+  `;
+
+  suggestions.forEach(item => {
+    let itemEl = document.createElement("div");
+    itemEl.className = "import-doc-suggest-item";
+
+    let badgeHtml = "";
+    let subHtml = "";
+    if (item.type === "recommended") {
+      badgeHtml = `<span class="import-doc-suggest-badge" style="background: #ecfdf5; color: #047857; border-color: #a7f3d0;">✨ Recommended Next</span>`;
+      subHtml = `<div class="import-doc-suggest-sub" style="color: #059669; font-weight: 500;">Next sequential revision for ${currentDocId || "drawing"}</div>`;
+    } else if (item.type === "existing_in_doc") {
+      badgeHtml = `<span class="import-doc-suggest-badge">⚠️ In MongoDB</span>`;
+      subHtml = `<div class="import-doc-suggest-sub">Saved in database ${item.date ? `&bull; ${item.date}` : ""} ${item.originator_name ? `&bull; ${item.originator_name}` : ""}</div>`;
+    } else {
+      badgeHtml = `<span class="import-doc-suggest-badge" style="background: #f1f5f9; color: #475569; border-color: #cbd5e1;">DB Standard</span>`;
+      subHtml = `<div class="import-doc-suggest-sub">Standard project revision code</div>`;
+    }
+
+    itemEl.innerHTML = `
+      <div class="import-doc-suggest-info">
+        <div class="import-doc-suggest-title">
+          <span>${item.revision_no}</span>
+        </div>
+        ${subHtml}
+      </div>
+      ${badgeHtml}
+    `;
+
+    itemEl.addEventListener("mousedown", ev => {
+      ev.preventDefault();
+      revInput.value = item.revision_no;
+      popup.classList.add("hidden");
+      updateRevisionStatus(currentDocId, item.revision_no);
+    });
+
+    popup.appendChild(itemEl);
+  });
+
+  popup.classList.remove("hidden");
+}
+
+function initRevisionMongoSuggestions() {
+  let revInput = document.getElementById("import-revision-input");
+  let docInput = document.getElementById("import-doc-id-input");
+  let popup = document.getElementById("import-rev-suggestions");
+  if (!revInput) return;
+
+  // On focus - show all revision suggestions from DB
+  revInput.addEventListener("focus", () => {
+    let docPopup = document.getElementById("import-doc-id-suggestions");
+    if (docPopup) docPopup.classList.add("hidden");
+    let currentDocId = docInput ? docInput.value.trim() : "";
+    renderRevisionSuggestions("");
+    updateRevisionStatus(currentDocId, revInput.value);
+  });
+
+  // On click
+  revInput.addEventListener("click", () => {
+    let docPopup = document.getElementById("import-doc-id-suggestions");
+    if (docPopup) docPopup.classList.add("hidden");
+    let currentDocId = docInput ? docInput.value.trim() : "";
+    renderRevisionSuggestions("");
+  });
+
+  // On typing
+  revInput.addEventListener("input", e => {
+    let docPopup = document.getElementById("import-doc-id-suggestions");
+    if (docPopup) docPopup.classList.add("hidden");
+    let currentDocId = docInput ? docInput.value.trim() : "";
+    renderRevisionSuggestions(e.target.value);
+    updateRevisionStatus(currentDocId, e.target.value);
+  });
+
+  // On blur
+  revInput.addEventListener("blur", () => {
+    setTimeout(() => {
+      if (popup) popup.classList.add("hidden");
+    }, 220);
+  });
+
+  // Click outside
+  document.addEventListener("click", ev => {
+    if (popup && !popup.contains(ev.target) && ev.target !== revInput) {
+      popup.classList.add("hidden");
+    }
+  });
+
+  // When Document ID changes, also re-check revision status & update recommendations
+  if (docInput) {
+    docInput.addEventListener("change", async () => {
+      let curDoc = docInput.value.trim();
+      let curRev = revInput.value.trim();
+      updateRevisionStatus(curDoc, curRev);
+      try {
+        let revData = await fetchMongoRevisionSuggestions(curDoc);
+        if (revData && revData.has_existing_revisions && revData.next_recommended) {
+          let existsNow = revData.existing_revisions.some(r => r.revision_no === curRev);
+          if (existsNow) {
+            revInput.value = revData.next_recommended;
+            updateRevisionStatus(curDoc, revData.next_recommended);
+          }
+        }
+      } catch (_) {}
+    });
+  }
 }
 
 function ue() {
-  // Bind the 6 BOM category cards to open popup table modal
+  // Bind all BOM category buttons (YOLO, OCR, Fused)
   document.querySelectorAll(".bom-cat-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       let cat = btn.getAttribute("data-category");
       if (r.bomModalSearchInput) r.bomModalSearchInput.value = "";
-      openBomCategoryModal(cat);
-      let catItems = P().filter(c => classifyBomCategory(c) === cat);
+      openBomCategoryModal(cat, "", "auto");
+      let catItems = P().filter(c => matchesBomCategory(c, cat));
       if (catItems.length > 0) {
         V(catItems, btn.querySelector(".cat-title")?.textContent || cat);
       }
+    });
+  });
+
+  // Bind Sidebar Stream Switcher Tabs
+  document.querySelectorAll("#bom-stream-nav .bom-stream-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll("#bom-stream-nav .bom-stream-tab").forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      let stream = tab.getAttribute("data-stream");
+      let secYolo = document.getElementById("bom-section-yolo");
+      let secOcr = document.getElementById("bom-section-ocr");
+      let secFused = document.getElementById("bom-section-fused");
+      let secMissing = document.getElementById("bom-section-missing");
+
+      if (stream === "all") {
+        if (secYolo) secYolo.style.display = "block";
+        if (secOcr) secOcr.style.display = "block";
+        if (secFused) secFused.style.display = "block";
+        if (secMissing) secMissing.style.display = "block";
+      } else if (stream === "yolo") {
+        if (secYolo) secYolo.style.display = "block";
+        if (secOcr) secOcr.style.display = "none";
+        if (secFused) secFused.style.display = "none";
+        if (secMissing) secMissing.style.display = "none";
+      } else if (stream === "ocr") {
+        if (secYolo) secYolo.style.display = "none";
+        if (secOcr) secOcr.style.display = "block";
+        if (secFused) secFused.style.display = "none";
+        if (secMissing) secMissing.style.display = "none";
+      } else if (stream === "fused") {
+        if (secYolo) secYolo.style.display = "none";
+        if (secOcr) secOcr.style.display = "none";
+        if (secFused) secFused.style.display = "block";
+        if (secMissing) secMissing.style.display = "none";
+      } else if (stream === "missing") {
+        if (secYolo) secYolo.style.display = "none";
+        if (secOcr) secOcr.style.display = "none";
+        if (secFused) secFused.style.display = "block";
+        if (secMissing) secMissing.style.display = "none";
+      }
+    });
+  });
+
+  let fusedMissingExportBtn = document.getElementById("bom-fused-missing-export-csv-btn");
+  if (fusedMissingExportBtn) {
+    fusedMissingExportBtn.addEventListener("click", exportFusedAndMissingCsv);
+  }
+
+  let missingExpandBtn = document.getElementById("bom-missing-view-modal-btn");
+  if (missingExpandBtn) {
+    missingExpandBtn.addEventListener("click", () => {
+      openBomCategoryModal("fused-all", "", "fused-missing");
+    });
+  }
+
+  // Bind Modal Stream Switcher Tabs
+  document.querySelectorAll("#bom-modal-stream-tabs .bom-modal-tab-btn").forEach(tab => {
+    tab.addEventListener("click", () => {
+      let st = tab.getAttribute("data-stream");
+      let qStr = r.bomModalSearchInput ? r.bomModalSearchInput.value.trim() : "";
+      openBomCategoryModal(t.activeBomCategory || "all", qStr, st);
     });
   });
 
@@ -2431,7 +3797,7 @@ function ue() {
   if (r.bomModalSearchInput) {
     r.bomModalSearchInput.addEventListener("input", (e) => {
       if (t.activeBomCategory) {
-        openBomCategoryModal(t.activeBomCategory, e.target.value.trim());
+        openBomCategoryModal(t.activeBomCategory, e.target.value.trim(), t.activeBomModalStream || "auto");
       }
     });
   }
@@ -2440,6 +3806,10 @@ function ue() {
   if (r.bomModalExportBtn) {
     r.bomModalExportBtn.addEventListener("click", exportBomModalCategoryCsv);
   }
+
+  // Modal save to MongoDB removed as requested
+  let saveMongoBtn = document.getElementById("bom-modal-save-mongo-btn");
+  if (saveMongoBtn) saveMongoBtn.remove();
 
   // Modal close button
   if (r.bomModalCloseBtn) {
@@ -2693,6 +4063,19 @@ function fe() {
     let useYolo = !r.importYoloToggle || r.importYoloToggle.checked;
     let customDocId = r.importDocIdInput ? r.importDocIdInput.value.trim() : "";
     let revisionNum = r.importRevisionInput ? r.importRevisionInput.value.trim() : "";
+    let originatorName = r.importOriginatorInput ? r.importOriginatorInput.value.trim() : "John Doe";
+    let reviewerName = r.importReviewerInput ? r.importReviewerInput.value.trim() : "Jane Dylan";
+    let managerName = r.importManagerInput ? r.importManagerInput.value.trim() : "Jessica Dorothy";
+
+    t.documentMetadata = {
+      ...(t.documentMetadata || {}),
+      originator_name: originatorName,
+      orginator_name: originatorName,
+      reviewer_name: reviewerName,
+      manager_name: managerName,
+      document_id: customDocId || docId,
+      revision_no: revisionNum || "REV_01"
+    };
 
     t.isProcessing = true;
     currentProcessAbortController = new AbortController();
@@ -2703,6 +4086,8 @@ function fe() {
 
     startScanningTimer();
     resetScanningSteps();
+  if (r.importDocIdInput) updateDocIdStatus(r.importDocIdInput.value);
+  if (r.importRevisionInput && r.importDocIdInput) updateRevisionStatus(r.importDocIdInput.value, r.importRevisionInput.value);
     setStepState(1, "active");
 
     // Clear any previous step timers
@@ -2746,6 +4131,9 @@ function fe() {
       let queryParams = `pages=${encodeURIComponent(pagesStr)}&use_yolo=${useYolo}`;
       if (customDocId) queryParams += `&custom_doc_id=${encodeURIComponent(customDocId)}`;
       if (revisionNum) queryParams += `&revision=${encodeURIComponent(revisionNum)}`;
+      if (originatorName) queryParams += `&originator_name=${encodeURIComponent(originatorName)}`;
+      if (reviewerName) queryParams += `&reviewer_name=${encodeURIComponent(reviewerName)}`;
+      if (managerName) queryParams += `&manager_name=${encodeURIComponent(managerName)}`;
 
       let pRes = await fetch(`${e}/api/process/${docId}?${queryParams}`, {
         method: "POST",
@@ -2834,6 +4222,92 @@ function fe() {
       ev.dataTransfer.files && ev.dataTransfer.files[0] && me(ev.dataTransfer.files[0]);
     })
   );
+
+  // Technical Datasheet file upload & drag-drop
+  if (r.importDatasheetInput && r.importDatasheetDropzone) {
+    r.importDatasheetInput.addEventListener("change", (ev) => {
+      let f = ev.target.files && ev.target.files[0];
+      if (f) {
+        if (r.importDatasheetLabel) r.importDatasheetLabel.innerHTML = `<strong>📄 ${f.name}</strong> (${(f.size/1024).toFixed(1)} KB)`;
+        uploadSupportingDocument(f, "datasheet");
+      }
+    });
+    r.importDatasheetDropzone.addEventListener("dragover", (ev) => {
+      ev.preventDefault();
+      r.importDatasheetDropzone.style.borderColor = "#2563eb";
+      r.importDatasheetDropzone.style.backgroundColor = "#eff6ff";
+    });
+    r.importDatasheetDropzone.addEventListener("dragleave", () => {
+      r.importDatasheetDropzone.style.borderColor = "#94a3b8";
+      r.importDatasheetDropzone.style.backgroundColor = "rgba(255, 255, 255, 0.65)";
+    });
+    r.importDatasheetDropzone.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      r.importDatasheetDropzone.style.borderColor = "#94a3b8";
+      r.importDatasheetDropzone.style.backgroundColor = "rgba(255, 255, 255, 0.65)";
+      let f = ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (f) {
+        if (r.importDatasheetLabel) r.importDatasheetLabel.innerHTML = `<strong>📄 ${f.name}</strong> (${(f.size/1024).toFixed(1)} KB)`;
+        uploadSupportingDocument(f, "datasheet");
+      }
+    });
+  }
+
+  // Checklist PDF file upload & drag-drop
+  if (r.importChecklistInput && r.importChecklistDropzone) {
+    r.importChecklistInput.addEventListener("change", (ev) => {
+      let f = ev.target.files && ev.target.files[0];
+      if (f) {
+        if (r.importChecklistLabel) r.importChecklistLabel.innerHTML = `<strong>📄 ${f.name}</strong> (${(f.size/1024).toFixed(1)} KB)`;
+        uploadSupportingDocument(f, "checklist");
+      }
+    });
+    r.importChecklistDropzone.addEventListener("dragover", (ev) => {
+      ev.preventDefault();
+      r.importChecklistDropzone.style.borderColor = "#2563eb";
+      r.importChecklistDropzone.style.backgroundColor = "#eff6ff";
+    });
+    r.importChecklistDropzone.addEventListener("dragleave", () => {
+      r.importChecklistDropzone.style.borderColor = "#94a3b8";
+      r.importChecklistDropzone.style.backgroundColor = "rgba(255, 255, 255, 0.65)";
+    });
+    r.importChecklistDropzone.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      r.importChecklistDropzone.style.borderColor = "#94a3b8";
+      r.importChecklistDropzone.style.backgroundColor = "rgba(255, 255, 255, 0.65)";
+      let f = ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (f) {
+        if (r.importChecklistLabel) r.importChecklistLabel.innerHTML = `<strong>📄 ${f.name}</strong> (${(f.size/1024).toFixed(1)} KB)`;
+        uploadSupportingDocument(f, "checklist");
+      }
+    });
+  }
+
+  // Choose from existing files link
+  if (r.importChooseExistingBtn) {
+    r.importChooseExistingBtn.addEventListener("click", () => {
+      let availableDocs = (t.documents && t.documents.length) ? t.documents.map(d => d.id) : ["1033-PR-PID-061_Rev.5", "Mam's_PID", "1033-PR-PID-060_Rev.3"];
+      let currentIdx = availableDocs.indexOf(t.importDocId || t.currentDocId);
+      let nextIdx = (currentIdx + 1) % availableDocs.length;
+      let nextDoc = availableDocs[nextIdx];
+      pe(nextDoc);
+    });
+  }
+}
+
+async function uploadSupportingDocument(file, docType) {
+  try {
+    let fd = new FormData();
+    fd.append("file", file);
+    fd.append("doc_type", docType);
+    fd.append("doc_id", t.importDocId || t.currentDocId || "");
+    let res = await fetch(`${e}/api/import/supporting-doc`, { method: "POST", body: fd });
+    if (res.ok) {
+      o(`Supporting document "${file.name}" uploaded successfully.`);
+    }
+  } catch(err) {
+    console.warn("Supporting document upload:", err);
+  }
 }
 
 async function pe(targetDoc = null) {
@@ -2857,11 +4331,17 @@ async function pe(targetDoc = null) {
   let meta = extractDocMeta(t.importDocName || docId);
   if (r.importDocIdInput) r.importDocIdInput.value = meta.docId;
   if (r.importRevisionInput) r.importRevisionInput.value = meta.revision;
+  let activeEmp = sessionStorage.getItem("optimes_employee_name") || "";
+  if (r.importOriginatorInput) r.importOriginatorInput.value = (t.documentMetadata && (t.documentMetadata.originator_name || t.documentMetadata.orginator_name)) || activeEmp || "Dhanush";
+  if (r.importReviewerInput) r.importReviewerInput.value = (t.documentMetadata && t.documentMetadata.reviewer_name) || "Vishal";
+  if (r.importManagerInput) r.importManagerInput.value = (t.documentMetadata && t.documentMetadata.manager_name) || "Suganya";
 
   t.selectedPages = new Set();
   for (let i = 1; i <= Math.max(t.importTotalPages, 1); i++) t.selectedPages.add(i);
   if (r.scanningPageText) r.scanningPageText.textContent = "Page 1";
   resetScanningSteps();
+  if (r.importDocIdInput) updateDocIdStatus(r.importDocIdInput.value);
+  if (r.importRevisionInput && r.importDocIdInput) updateRevisionStatus(r.importDocIdInput.value, r.importRevisionInput.value);
   setStepState(1, "completed");
   setStepState(2, "completed");
   $();
@@ -2893,6 +4373,8 @@ function Q() {
     }
     stopScanningTimer();
     resetScanningSteps();
+  if (r.importDocIdInput) updateDocIdStatus(r.importDocIdInput.value);
+  if (r.importRevisionInput && r.importDocIdInput) updateRevisionStatus(r.importDocIdInput.value, r.importRevisionInput.value);
     o("Processing cancelled by user.");
   }
   stopScanningTimer();
@@ -2974,6 +4456,8 @@ async function me(file) {
     for (let i = 1; i <= t.importTotalPages; i++) t.selectedPages.add(i);
     if (r.scanningPageText) r.scanningPageText.textContent = "Page 1";
     resetScanningSteps();
+  if (r.importDocIdInput) updateDocIdStatus(r.importDocIdInput.value);
+  if (r.importRevisionInput && r.importDocIdInput) updateRevisionStatus(r.importDocIdInput.value, r.importRevisionInput.value);
     setStepState(1, "completed");
     setStepState(2, "completed");
     $();
@@ -2988,8 +4472,580 @@ async function me(file) {
   }
 }
 
+/* ==========================================================================
+   ROLE-BASED AUTHENTICATION & MULTI-VIEW ROUTING CONTROLLER
+   ========================================================================== */
+
+let isMainAppInitialized = false;
+
+async function triggerMainAppInit() {
+  if (!isMainAppInitialized) {
+    isMainAppInitialized = true;
+    try {
+      await a();
+    } catch (err) {
+      console.warn("Main app init notice:", err);
+    }
+  } else {
+    try {
+      await c();
+    } catch (err) {
+      console.warn("Doc reload notice:", err);
+    }
+  }
+}
+
+window.triggerMainAppInit = triggerMainAppInit;
+window.updateManagerApprovalUI = updateManagerApprovalUI;
+window.getStoredAuthUser = getStoredAuthUser;
+window.setStoredAuthUser = setStoredAuthUser;
+
+function getStoredAuthUser() {
+  try {
+    const raw = localStorage.getItem("optimes_auth_user");
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function setStoredAuthUser(user) {
+  if (user) {
+    localStorage.setItem("optimes_auth_user", JSON.stringify(user));
+  } else {
+    localStorage.removeItem("optimes_auth_user");
+  }
+}
+
+function updateManagerApprovalUI(docId) {
+  const btn = document.getElementById("nav-approve-btn");
+  if (!btn || !docId) return;
+  fetch(`${e}/api/document/${docId}/approval`)
+    .then(r => r.json())
+    .then(data => {
+      if (data && data.approved) {
+        btn.innerHTML = `<span>✅ Approved (${data.approved_by || "Manager"})</span>`;
+        btn.style.background = "#059669";
+        btn.disabled = true;
+      } else {
+        btn.innerHTML = `<span>✅ Approve Drawing</span>`;
+        btn.style.background = "";
+        btn.disabled = false;
+      }
+    })
+    .catch(() => {});
+}
+
+function applyRoleView(user) {
+  const viewLogin = document.getElementById("view-login");
+  const viewOrig = document.getElementById("view-originator");
+  const viewMain = document.getElementById("view-main-app");
+  const navUserBadge = document.getElementById("nav-user-role-badge");
+  const navApproveBtn = document.getElementById("nav-approve-btn");
+  const navImportBtn = document.getElementById("nav-import-btn");
+
+  if (!user) {
+    // Show login view
+    document.body.removeAttribute("data-role");
+    if (viewLogin) {
+      viewLogin.classList.remove("hidden");
+      viewLogin.style.display = "flex";
+    }
+    if (viewOrig) {
+      viewOrig.classList.add("hidden");
+      viewOrig.style.display = "none";
+    }
+    if (viewMain) {
+      viewMain.classList.add("hidden");
+      viewMain.style.display = "none";
+    }
+    return;
+  }
+
+  document.body.setAttribute("data-role", user.role);
+
+  if (viewLogin) {
+    viewLogin.classList.add("hidden");
+    viewLogin.style.display = "none";
+  }
+  if (viewOrig) {
+    viewOrig.classList.add("hidden");
+    viewOrig.style.display = "none";
+  }
+  if (viewMain) {
+    viewMain.classList.remove("hidden");
+    viewMain.style.display = "flex";
+  }
+
+  // Import button: Full access for Originator with all features, hidden for Reviewer & Manager
+  if (navImportBtn) {
+    if (user.role === "Originator") {
+      navImportBtn.style.display = "inline-flex";
+      navImportBtn.removeAttribute("disabled");
+      navImportBtn.classList.remove("hidden");
+    } else {
+      navImportBtn.style.display = "none";
+      navImportBtn.setAttribute("disabled", "true");
+      navImportBtn.classList.add("hidden");
+    }
+  }
+
+  if (navUserBadge) {
+    if (user.role === "Manager") {
+      navUserBadge.textContent = `👑 Manager : ${user.name || "Jaden Doe"}`;
+    } else if (user.role === "Originator") {
+      navUserBadge.textContent = `👤 Originator : ${user.name || "John Doe"}`;
+    } else {
+      navUserBadge.textContent = `👤 Reviewer : ${user.name || "Jane Doe"}`;
+    }
+  }
+
+  if (navApproveBtn) {
+    if (user.role === "Manager") {
+      navApproveBtn.classList.remove("hidden");
+      navApproveBtn.style.display = "";
+      if (t && t.currentDocId) {
+        updateManagerApprovalUI(t.currentDocId);
+      }
+    } else {
+      navApproveBtn.classList.add("hidden");
+      navApproveBtn.style.display = "none";
+    }
+  }
+
+  // Launch main inspection application for all roles
+  triggerMainAppInit();
+}
+
+function initRoleAuth() {
+  // Authentication, session persistence, login, logout, and role routing
+  // are handled authoritatively by role-auth.js + originator-dashboard.js.
+  window.triggerMainAppInit = triggerMainAppInit;
+  window.updateManagerApprovalUI = updateManagerApprovalUI;
+}
+
+if (false) {
+function _legacyInitRoleAuthDisabled() {
+  const form = document.getElementById("advs-login-form");
+  const roleSelect = document.getElementById("login-role-select");
+  const usernameInput = document.getElementById("login-username-input");
+  const passwordInput = document.getElementById("login-password-input");
+  const alertBox = document.getElementById("login-alert");
+  const submitBtn = document.getElementById("login-submit-btn");
+  const quickPills = document.querySelectorAll(".role-quick-fill");
+  const origLogoutBtn = document.getElementById("orig-logout-btn");
+  const navLogoutBtn = document.getElementById("nav-logout-btn");
+  const navApproveBtn = document.getElementById("nav-approve-btn");
+  const tabLogin = document.getElementById("login-tab-login");
+  const tabSignup = document.getElementById("login-tab-signup");
+
+  // Tab switching
+  if (tabSignup) {
+    tabSignup.addEventListener("click", () => {
+      if (alertBox) {
+        alertBox.textContent = "Self-registration is managed by System Administrator. Please contact your administrator.";
+        alertBox.classList.remove("hidden");
+      }
+    });
+  }
+  if (tabLogin) {
+    tabLogin.addEventListener("click", () => {
+      if (alertBox) alertBox.classList.add("hidden");
+    });
+  }
+
+  // Quick fill pills
+  quickPills.forEach(pill => {
+    pill.addEventListener("click", () => {
+      const u = pill.getAttribute("data-user");
+      if (roleSelect) roleSelect.value = u;
+      if (usernameInput) usernameInput.value = u;
+      if (passwordInput) passwordInput.value = "123";
+      quickPills.forEach(p => p.classList.remove("active"));
+      pill.classList.add("active");
+      if (alertBox) alertBox.classList.add("hidden");
+    });
+  });
+
+  // Role select sync
+  if (roleSelect) {
+    roleSelect.addEventListener("change", () => {
+      const selected = roleSelect.value;
+      if (usernameInput) usernameInput.value = selected;
+      quickPills.forEach(p => {
+        p.classList.toggle("active", p.getAttribute("data-user") === selected);
+      });
+      if (alertBox) alertBox.classList.add("hidden");
+    });
+  }
+
+  // Form submit
+  if (form) {
+    form.addEventListener("submit", async (evt) => {
+      evt.preventDefault();
+      const role = roleSelect ? roleSelect.value.trim() : null;
+      const username = usernameInput ? usernameInput.value.trim() : "";
+      const password = passwordInput ? passwordInput.value.trim() : "";
+
+      if (!password) {
+        if (alertBox) {
+          alertBox.textContent = "Please enter your password.";
+          alertBox.classList.remove("hidden");
+        }
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span>Signing In...</span>`;
+      }
+
+      try {
+        const payload = { username, password };
+        if (role) payload.role = role;
+        const resp = await fetch(`${e}/api/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || "Authentication failed. Please check your username and password.");
+        }
+
+        const authUser = {
+          role: data.role,
+          username: data.username,
+          name: data.name,
+          title: data.title,
+          token: data.token
+        };
+
+        setStoredAuthUser(authUser);
+        if (alertBox) alertBox.classList.add("hidden");
+        applyRoleView(authUser);
+      } catch (err) {
+        console.error("Login failed:", err);
+        if (alertBox) {
+          alertBox.textContent = err.message || "Invalid username or password (use password: 123)";
+          alertBox.classList.remove("hidden");
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = `<span>Continue &rarr;</span>`;
+        }
+      }
+    });
+  }
+
+  // Logout handlers
+  function performLogout() {
+    setStoredAuthUser(null);
+    applyRoleView(null);
+    if (alertBox) alertBox.classList.add("hidden");
+  }
+  if (origLogoutBtn) origLogoutBtn.addEventListener("click", performLogout);
+  if (navLogoutBtn) navLogoutBtn.addEventListener("click", performLogout);
+
+  // Manager Approve button
+  if (navApproveBtn) {
+    navApproveBtn.addEventListener("click", async () => {
+      const user = getStoredAuthUser();
+      if (!user || user.role !== "Manager") return;
+      if (!t || !t.currentDocId) {
+        alert("No active document loaded to approve.");
+        return;
+      }
+      const confirmed = confirm(`Sign off and approve active P&ID Drawing '${t.currentDocId}' as Project Manager (${user.name})?`);
+      if (!confirmed) return;
+
+      try {
+        const resp = await fetch(`${e}/api/document/${t.currentDocId}/approve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            doc_id: t.currentDocId,
+            manager_name: user.name || "Jaden Doe (Manager)",
+            comments: "Approved for Construction & Fabrication."
+          })
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+          navApproveBtn.innerHTML = `<span>✅ Approved (${user.name})</span>`;
+          navApproveBtn.style.background = "#059669";
+          navApproveBtn.disabled = true;
+          alert(`Drawing '${t.currentDocId}' has been successfully approved!`);
+        }
+      } catch (err) {
+        alert("Approval submission error: " + err.message);
+      }
+    });
+  }
+
+  // Originator Portal Drag-and-Drop & Pipeline Flow
+  initOriginatorPortal();
+
+  // Initial session restoration
+  let savedUser = getStoredAuthUser();
+
+  // URL query parameter override: ?role=originator / reviewer / manager / login
+  const urlParams = new URLSearchParams(window.location.search);
+  const roleParam = urlParams.get("role");
+  const logoutParam = urlParams.get("logout");
+
+  if (logoutParam === "true" || logoutParam === "1" || roleParam === "login") {
+    setStoredAuthUser(null);
+    savedUser = null;
+  } else if (roleParam) {
+    const rLower = roleParam.trim().toLowerCase();
+    if (rLower === "originator") {
+      savedUser = { role: "Originator", username: "Originator", name: "John Doe", title: "Lead P&ID Designer" };
+      setStoredAuthUser(savedUser);
+    } else if (rLower === "reviewer") {
+      savedUser = { role: "Reviewer", username: "Reviewer", name: "Jane Doe", title: "Senior Piping Engineer" };
+      setStoredAuthUser(savedUser);
+    } else if (rLower === "manager") {
+      savedUser = { role: "Manager", username: "Manager", name: "Jaden Doe", title: "Engineering Project Manager" };
+      setStoredAuthUser(savedUser);
+    }
+  }
+
+  applyRoleView(savedUser);
+}
+} // end legacy disabled block
+
+function initOriginatorPortal() {
+  const dropDatasheet = document.getElementById("orig-dropzone-datasheet");
+  const fileDatasheet = document.getElementById("orig-input-datasheet");
+  const badgeDatasheet = document.getElementById("orig-datasheet-badge");
+
+  const dropChecklist = document.getElementById("orig-dropzone-checklist");
+  const fileChecklist = document.getElementById("orig-input-checklist");
+  const badgeChecklist = document.getElementById("orig-checklist-badge");
+
+  const dropPid = document.getElementById("orig-dropzone-pid");
+  const filePid = document.getElementById("orig-input-pid");
+  const badgePid = document.getElementById("orig-pid-badge");
+
+  let selectedDatasheetFile = null;
+  let selectedChecklistFile = null;
+  let selectedPidFile = null;
+
+  function bindDropzone(dropzone, input, onFile) {
+    if (!dropzone || !input) return;
+    dropzone.addEventListener("click", (e) => {
+      if (e.target.tagName !== "INPUT" && !e.target.classList.contains("badge-remove-x")) {
+        input.click();
+      }
+    });
+    input.addEventListener("change", () => {
+      if (input.files && input.files[0]) {
+        onFile(input.files[0]);
+      }
+    });
+    ["dragenter", "dragover"].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add("drag-over");
+      });
+    });
+    ["dragleave", "drop"].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove("drag-over");
+      });
+    });
+    dropzone.addEventListener("drop", (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        onFile(e.dataTransfer.files[0]);
+      }
+    });
+  }
+
+  // Bind Datasheet
+  bindDropzone(dropDatasheet, fileDatasheet, (f) => {
+    selectedDatasheetFile = f;
+    if (badgeDatasheet) {
+      badgeDatasheet.innerHTML = `<span>📄 ${f.name}</span> <span class="badge-remove-x" style="cursor:pointer;margin-left:4px;">&times;</span>`;
+      badgeDatasheet.classList.remove("hidden");
+      badgeDatasheet.querySelector(".badge-remove-x").addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectedDatasheetFile = null;
+        fileDatasheet.value = "";
+        badgeDatasheet.classList.add("hidden");
+      });
+    }
+  });
+
+  // Bind Checklist
+  bindDropzone(dropChecklist, fileChecklist, (f) => {
+    selectedChecklistFile = f;
+    if (badgeChecklist) {
+      badgeChecklist.innerHTML = `<span>📋 ${f.name}</span> <span class="badge-remove-x" style="cursor:pointer;margin-left:4px;">&times;</span>`;
+      badgeChecklist.classList.remove("hidden");
+      badgeChecklist.querySelector(".badge-remove-x").addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectedChecklistFile = null;
+        fileChecklist.value = "";
+        badgeChecklist.classList.add("hidden");
+      });
+    }
+  });
+
+  // Bind P&ID (Triggers entire pipeline)
+  bindDropzone(dropPid, filePid, (f) => {
+    selectedPidFile = f;
+    if (badgePid) {
+      badgePid.innerHTML = `<span>📐 ${f.name} (${(f.size / 1024 / 1024).toFixed(2)} MB)</span>`;
+      badgePid.classList.remove("hidden");
+    }
+    // Automatically start pipeline processing
+    executeOriginatorPipeline(f, selectedDatasheetFile, selectedChecklistFile);
+  });
+
+  // View Doc button in success card
+  const btnViewDoc = document.getElementById("orig-btn-view-doc");
+  if (btnViewDoc) {
+    btnViewDoc.addEventListener("click", () => {
+      // Switch to Reviewer mode so user can inspect newly uploaded document
+      const reviewerUser = {
+        role: "Reviewer",
+        username: "Reviewer",
+        name: document.getElementById("orig-meta-reviewer")?.value || "Jane Doe",
+        title: "Senior Piping Engineer",
+        token: `optimes-token-reviewer-${Date.now()}`
+      };
+      setStoredAuthUser(reviewerUser);
+      applyRoleView(reviewerUser);
+    });
+  }
+
+  // Upload Another button
+  const btnUploadAnother = document.getElementById("orig-btn-upload-another");
+  if (btnUploadAnother) {
+    btnUploadAnother.addEventListener("click", () => {
+      selectedDatasheetFile = null;
+      selectedChecklistFile = null;
+      selectedPidFile = null;
+      if (fileDatasheet) fileDatasheet.value = "";
+      if (fileChecklist) fileChecklist.value = "";
+      if (filePid) filePid.value = "";
+      if (badgeDatasheet) badgeDatasheet.classList.add("hidden");
+      if (badgeChecklist) badgeChecklist.classList.add("hidden");
+      if (badgePid) badgePid.classList.add("hidden");
+      const pipelinePanel = document.getElementById("orig-pipeline-panel");
+      if (pipelinePanel) pipelinePanel.classList.add("hidden");
+      const successCard = document.getElementById("orig-pipeline-success");
+      if (successCard) successCard.classList.add("hidden");
+    });
+  }
+}
+
+async function executeOriginatorPipeline(pidFile, datasheetFile, checklistFile) {
+  const panel = document.getElementById("orig-pipeline-panel");
+  const statusText = document.getElementById("orig-pipeline-status-text");
+  const percentBadge = document.getElementById("orig-pipeline-percent");
+  const progressFill = document.getElementById("orig-progress-bar-fill");
+  const successCard = document.getElementById("orig-pipeline-success");
+
+  if (panel) panel.classList.remove("hidden");
+  if (successCard) successCard.classList.add("hidden");
+  if (progressFill) progressFill.style.width = "5%";
+  if (percentBadge) percentBadge.textContent = "5%";
+  if (statusText) statusText.textContent = `Uploading ${pidFile.name} & initializing pipeline...`;
+
+  const origName = document.getElementById("orig-meta-originator")?.value || "John Doe";
+  const revName = document.getElementById("orig-meta-reviewer")?.value || "Jane Doe";
+  const mgrName = document.getElementById("orig-meta-manager")?.value || "Jaden Doe";
+  const discipline = document.getElementById("orig-meta-discipline")?.value || "Mechanical";
+  const docId = document.getElementById("orig-meta-docid")?.value || pidFile.name.replace(/\.[^/.]+$/, "");
+  const revision = document.getElementById("orig-meta-rev")?.value || "REV-01";
+
+  const formData = new FormData();
+  formData.append("file", pidFile);
+  formData.append("pages", "all");
+  formData.append("use_yolo", "true");
+  formData.append("use_vlm", "false");
+  formData.append("force", "true");
+  formData.append("originator_name", origName);
+  formData.append("reviewer_name", revName);
+  formData.append("manager_name", mgrName);
+  formData.append("discipline", discipline);
+  formData.append("document_id", docId);
+  formData.append("revision_no", revision);
+
+  if (datasheetFile) formData.append("datasheet_file", datasheetFile);
+  if (checklistFile) formData.append("checklist_file", checklistFile);
+
+  // Poll progress timer
+  let progressInterval = setInterval(async () => {
+    try {
+      const prResp = await fetch(`${e}/api/processing-progress`);
+      const prData = await prResp.json();
+      if (prData && prData.is_processing) {
+        const pct = Math.max(prData.percent || 10, 8);
+        if (progressFill) progressFill.style.width = `${pct}%`;
+        if (percentBadge) percentBadge.textContent = `${pct}%`;
+        if (statusText) statusText.textContent = prData.status || "Analyzing P&ID drawing layers...";
+
+        // Update step pills
+        const stepNum = prData.current_step || 1;
+        for (let s = 1; s <= 5; s++) {
+          const pill = document.getElementById(`step-pill-${s}`);
+          if (pill) {
+            pill.classList.toggle("active", s <= stepNum);
+          }
+        }
+      }
+    } catch (_) {}
+  }, 1000);
+
+  try {
+    const uploadResp = await fetch(`${e}/api/upload`, {
+      method: "POST",
+      body: formData
+    });
+
+    clearInterval(progressInterval);
+
+    if (!uploadResp.ok) {
+      const errData = await uploadResp.json().catch(() => ({}));
+      throw new Error(errData.detail || `Upload processing failed (HTTP ${uploadResp.status})`);
+    }
+
+    const reportData = await uploadResp.json();
+
+    // Complete UI
+    if (progressFill) progressFill.style.width = "100%";
+    if (percentBadge) percentBadge.textContent = "100%";
+    if (statusText) statusText.textContent = "Multi-Page Processing & BOM Generation Complete!";
+
+    for (let s = 1; s <= 5; s++) {
+      const pill = document.getElementById(`step-pill-${s}`);
+      if (pill) pill.classList.add("active");
+    }
+
+    if (successCard) {
+      successCard.classList.remove("hidden");
+      const subMsg = successCard.querySelector("p");
+      if (subMsg) {
+        subMsg.innerHTML = `P&ID <strong>${docId}</strong> (${revision}) successfully ingested. Forwarded to <strong>${revName} (Reviewer)</strong> and <strong>${mgrName} (Manager)</strong> for verification.`;
+      }
+    }
+  } catch (err) {
+    clearInterval(progressInterval);
+    console.error("Pipeline failure:", err);
+    if (statusText) statusText.textContent = `Pipeline error: ${err.message}`;
+    if (progressFill) progressFill.style.background = "#ef4444";
+  }
+}
+
 if (document.readyState === "loading") {
-  window.addEventListener("DOMContentLoaded", a);
+  window.addEventListener("DOMContentLoaded", initRoleAuth);
 } else {
-  a();
+  initRoleAuth();
 }

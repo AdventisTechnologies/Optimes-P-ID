@@ -262,7 +262,7 @@ cd "e:\Dhanush\project-completed\OptiMES P&ID ( Finished Product )"
 ```
 Open your browser and navigate to:
 ```
-http://127.0.0.1:8008
+http://127.0.0.1:7500
 ```
 
 ### 5.2 Running the Command-Line Pipeline on a Drawing

@@ -9,8 +9,12 @@ from main import process_pdf, run_ocr_and_ballooning_pipeline
 def test_pdf(pdf_file):
     print(f"\n================ Testing Pipeline on {pdf_file} ================")
     if not os.path.exists(pdf_file):
-        print(f"File {pdf_file} not found, skipping.")
-        return
+        sample_path = os.path.join("samples", pdf_file)
+        if os.path.exists(sample_path):
+            pdf_file = sample_path
+        else:
+            print(f"File {pdf_file} not found, skipping.")
+            return
 
     gray, binary, branches = process_pdf(pdf_file)
     ocr_img, ballooned_img, characteristics, ocr_p, ball_p, json_p, csv_p = run_ocr_and_ballooning_pipeline(

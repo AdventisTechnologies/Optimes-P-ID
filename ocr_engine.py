@@ -1,6 +1,10 @@
 import os
 import sys
 
+# Disable oneDNN (MKLDNN) to prevent PIR ArrayAttribute<DoubleAttribute> runtime conversion issues in Paddle 3.x
+os.environ["PADDLE_PDX_ENABLE_MKLDNN_BYDEFAULT"] = "0"
+os.environ["FLAGS_use_mkldnn"] = "0"
+
 # Register PyTorch CUDA & cuDNN DLL directory early so ONNXRuntime can load CUDAExecutionProvider on GPU
 try:
     import torch
@@ -71,10 +75,15 @@ class OCREngine:
         # Priority 1: RapidOCR with NVIDIA CUDAExecutionProvider on GPU
         if RapidOCR is not None:
             gpu_name = ""
+            vram_gb = 0.0
             try:
                 import torch
                 if use_gpu and torch.cuda.is_available():
-                    gpu_name = f" ({torch.cuda.get_device_name(0)})"
+                    d_idx = 0
+                    d_name = torch.cuda.get_device_name(d_idx)
+                    cap = torch.cuda.get_device_capability(d_idx)
+                    vram_gb = torch.cuda.get_device_properties(d_idx).total_memory / (1024 ** 3)
+                    gpu_name = f" ({d_name} | CUDA {cap[0]}.{cap[1]} | {vram_gb:.1f} GB VRAM)"
             except Exception:
                 pass
 
@@ -113,8 +122,8 @@ class OCREngine:
 
         # Priority 2: PaddleOCR fallback
         if self.rapid_ocr is None and PaddleOCR is not None:
-            # AMD Ryzen 7 7435HS (8 Cores / 16 Threads): 8 threads optimal for CPU math without contention
-            cpu_threads = min(8, max(4, os.cpu_count() or 8))
+            # Intel Core i9-14900K (24 Cores / 32 Threads): scale threads dynamically
+            cpu_threads = min(32, max(8, os.cpu_count() or 16))
             try:
                 import torch
                 torch.set_num_threads(cpu_threads)
@@ -130,9 +139,9 @@ class OCREngine:
                     use_doc_unwarping=False,
                     use_textline_orientation=False,
                     cpu_threads=cpu_threads,
-                    text_recognition_batch_size=16
+                    text_recognition_batch_size=32
                 )
-                print(f" [OCR Init] PaddleOCR initialized on AMD Ryzen 7 CPU ({cpu_threads} threads, batch=16, no unwarping)")
+                print(f" [OCR Init] PaddleOCR initialized with {cpu_threads} CPU threads (Intel Core i9 / Multi-core, batch=32, no unwarping)")
             except Exception as e2:
                 try:
                     self.ocr_en = PaddleOCR(use_angle_cls=False, lang='en', enable_mkldnn=False, cpu_threads=cpu_threads)
@@ -178,7 +187,25 @@ class OCREngine:
         h, w = img.shape[:2]
         # If image fits comfortably inside tile_size, run single-shot directly
         if h <= tile_size and w <= tile_size:
-            return self._predict_ocr_single(img)
+            raw_single = self._predict_ocr_single(img)
+            if isinstance(raw_single, tuple):
+                raw_single = raw_single[0]
+            if not raw_single:
+                return []
+            if len(raw_single) == 1 and isinstance(raw_single[0], list) and raw_single[0] and isinstance(raw_single[0][0], list):
+                raw_single = raw_single[0]
+            norm_single = []
+            for it in raw_single:
+                if isinstance(it, dict):
+                    texts = it.get("rec_texts", [])
+                    scores = it.get("rec_scores", [])
+                    polys = it.get("rec_polys", it.get("dt_polys", []))
+                    for t, s, p in zip(texts, scores, polys):
+                        poly_list = p.tolist() if hasattr(p, "tolist") else list(p)
+                        norm_single.append([poly_list, (t, s)])
+                else:
+                    norm_single.append(it)
+            return norm_single
 
         # 1. Compute overlapping tile grids
         def _get_ranges(length: int, t_size: int, ovlp: int):
@@ -224,7 +251,21 @@ class OCREngine:
                 if len(items) == 1 and isinstance(items[0], list) and items[0] and isinstance(items[0][0], list):
                     items = items[0]
 
+                # Support modern PaddleX / PaddleOCR 3.x dict format:
+                # [{'rec_texts': [...], 'rec_scores': [...], 'rec_polys': [...]}]
+                expanded_tile_items = []
                 for it in items:
+                    if isinstance(it, dict):
+                        texts = it.get("rec_texts", [])
+                        scores = it.get("rec_scores", [])
+                        polys = it.get("rec_polys", it.get("dt_polys", []))
+                        for t, s, p in zip(texts, scores, polys):
+                            poly_list = p.tolist() if hasattr(p, "tolist") else list(p)
+                            expanded_tile_items.append([poly_list, (t, s)])
+                    else:
+                        expanded_tile_items.append(it)
+
+                for it in expanded_tile_items:
                     if not it or len(it) < 2:
                         continue
                     poly = it[0]

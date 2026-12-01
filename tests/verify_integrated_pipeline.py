@@ -19,8 +19,12 @@ print("=" * 80)
 
 for pdf_file in test_pdfs:
     if not os.path.exists(pdf_file):
-        print(f"Skipping {pdf_file} (not found)")
-        continue
+        sample_path = os.path.join("samples", pdf_file)
+        if os.path.exists(sample_path):
+            pdf_file = sample_path
+        else:
+            print(f"Skipping {pdf_file} (not found)")
+            continue
 
     print(f"\n>>> PROCESSING DRAWING: {pdf_file} ...")
     

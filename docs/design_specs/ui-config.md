@@ -4,7 +4,7 @@
 > **Target System:** OptiMES P&ID Engineering Analysis & Digitization Platform  
 > **Core Frontend Technologies:** HTML5 · Vanilla CSS3 (Custom Design System) · ES6+ JavaScript · Scalable Vector Graphics (SVG 2.0) · Vite  
 > **Backend Integration:** FastAPI · PyMuPDF · OpenCV · PaddleOCR · Ultralytics YOLO11 · Uvicorn  
-> **Default Service Port:** `http://localhost:8008` (Served via FastAPI `StaticFiles`) / `http://localhost:3000` (Vite Hot-Reload Dev Server)  
+> **Default Service Port:** `http://localhost:7500` (Served via FastAPI `StaticFiles`) / `http://localhost:3000` (Vite Hot-Reload Dev Server)  
 
 ---
 
@@ -78,7 +78,7 @@ The **OptiMES P&ID Engineering Analysis & Digitization Platform UI** is a specia
 ### Key Technical Characteristics
 - **Zero Framework Bloat:** Implemented strictly in standard ES6 JavaScript and HTML5/SVG without heavy UI frameworks (React, Angular, Vue) to achieve maximum 60 FPS pan and zoom speeds across gigantic 12,000-pixel CAD blueprints.
 - **Dual-Pane Split Layout:** Left side is dedicated to high-precision diagram navigation and layer inspection; right side provides deep domain tools (Instrumentation, Mapping, BOM, Editing).
-- **Direct Backend Coupling:** Directly serves from FastAPI's asynchronous backend via static files on port 8008, eliminating cross-origin resource sharing (CORS) friction and simplifying deployment.
+- **Direct Backend Coupling:** Directly serves from FastAPI's asynchronous backend via static files on port 7500, eliminating cross-origin resource sharing (CORS) friction and simplifying deployment.
 
 ---
 
@@ -472,11 +472,11 @@ if os.path.exists(FRONTEND_DIR):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("server:app", host="0.0.0.0", port=8008, reload=False)
+    uvicorn.run("server:app", host="0.0.0.0", port=7500, reload=False)
 ```
 
-- When running locally, navigating to `http://localhost:8008` immediately serves [index.html](file:///c:/Users/Admin/Desktop/OptiMES%20P&ID%20%28%20Finished%20Product%20%29/p&id-website/index.html).
-- The client automatically resolves `API_BASE = ""` when on port `8008`, executing all AJAX/fetch calls relative to the host.
+- When running locally, navigating to `http://localhost:7500` immediately serves [index.html](file:///c:/Users/Admin/Desktop/OptiMES%20P&ID%20%28%20Finished%20Product%20%29/p&id-website/index.html).
+- The client automatically resolves `API_BASE = ""` when on port `7500`, executing all AJAX/fetch calls relative to the host.
 
 ---
 
@@ -722,4 +722,4 @@ The design system in [p&id-website/index.css](file:///c:/Users/Admin/Desktop/Opt
      cd "c:\Users\Admin\Desktop\OptiMES P&ID ( Finished Product )\p&id-website"
      node node_modules/vite/bin/vite.js build
      ```
-   - The compiled files output directly to `p&id-website/dist/`, which [server.py](file:///c:/Users/Admin/Desktop/OptiMES%20P&ID%20%28%20Finished%20Product%20%29/server.py) immediately serves at `http://localhost:8008`.
+   - The compiled files output directly to `p&id-website/dist/`, which [server.py](file:///c:/Users/Admin/Desktop/OptiMES%20P&ID%20%28%20Finished%20Product%20%29/server.py) immediately serves at `http://localhost:7500`.

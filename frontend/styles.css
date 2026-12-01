@@ -2583,6 +2583,8 @@ button:focus-visible {
 }
 
 .bom-popup-header-row {
+  display: grid;
+  grid-template-columns: 48px 90px 1.1fr 1.8fr 1.2fr 80px;
   border-bottom: 1px solid #e2e8f0;
   background-color: #f1f5f9;
   font-weight: 700;
@@ -2597,6 +2599,8 @@ button:focus-visible {
 }
 
 .bom-modal-row {
+  display: grid;
+  grid-template-columns: 48px 90px 1.1fr 1.8fr 1.2fr 80px;
   cursor: pointer;
   transition: background-color var(--transition-fast);
 }
@@ -2608,4 +2612,253 @@ button:focus-visible {
 .bom-modal-row.selected {
   background-color: #eff6ff;
   border-left: 3px solid var(--color-blue-primary);
+}
+
+/* ==========================================================================
+   BOM SEPARATED STREAMS (YOLO vs OCR vs FUSED) STYLING
+   ========================================================================== */
+.bom-stream-nav {
+  display: flex;
+  background-color: #f1f5f9;
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+  margin-bottom: 14px;
+  border: 1px solid #e2e8f0;
+}
+
+.bom-stream-tab {
+  flex: 1;
+  padding: 6px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.bom-stream-tab:hover {
+  color: #0f172a;
+}
+
+.bom-stream-tab.active {
+  background-color: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  font-weight: 700;
+}
+
+.bom-stream-section {
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.2s ease;
+}
+
+.bom-stream-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.bom-stream-title-text {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #475569;
+}
+
+.stream-badge-pill {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.stream-badge-pill.yolo-badge {
+  background-color: #0284c7;
+  color: #ffffff;
+}
+
+.stream-badge-pill.ocr-badge {
+  background-color: #6366f1;
+  color: #ffffff;
+}
+
+.stream-badge-pill.fused-badge {
+  background-color: #d97706;
+  color: #ffffff;
+}
+
+.yolo-count-badge {
+  background-color: #0284c7 !important;
+}
+
+.ocr-count-badge {
+  background-color: #6366f1 !important;
+}
+
+.fused-count-badge {
+  background-color: #d97706 !important;
+}
+
+/* Fused BOM Card Button */
+.bom-fused-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.bom-fused-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #d97706;
+  background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.bom-fused-btn:hover {
+  background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(217, 119, 6, 0.15);
+}
+
+.fused-btn-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.fused-btn-icon {
+  font-size: 18px;
+}
+
+.fused-btn-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.fused-btn-info .cat-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.fused-sub {
+  font-size: 11px;
+  color: #b45309;
+}
+
+/* Stream Badges in Modal Table */
+.col-stream {
+  width: 80px;
+  min-width: 80px;
+  text-align: center;
+}
+
+.row-col-stream {
+  width: 80px;
+  min-width: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stream-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.stream-pill.yolo {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.stream-pill.ocr {
+  background-color: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+}
+
+.stream-pill.fused {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+/* Modal Stream Bar */
+.bom-modal-stream-tabs {
+  display: flex;
+  gap: 6px;
+  background-color: #e2e8f0;
+  padding: 3px;
+  border-radius: 7px;
+  margin: 0 16px;
+}
+
+.bom-modal-tab-btn {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: #475569;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.bom-modal-tab-btn:hover {
+  color: #0f172a;
+}
+
+.bom-modal-tab-btn.active {
+  background-color: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font-weight: 700;
+}
+
+.modal-tab-badge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background-color: #cbd5e1;
+  color: #334155;
+}
+
+.bom-modal-tab-btn.active .modal-tab-badge {
+  background-color: #0284c7;
+  color: #ffffff;
+}
+
+.bom-modal-tab-btn.active .modal-tab-badge.ocr-badge {
+  background-color: #4f46e5;
+  color: #ffffff;
+}
+
+.bom-modal-tab-btn.active .modal-tab-badge.fused-badge {
+  background-color: #d97706;
+  color: #ffffff;
 }

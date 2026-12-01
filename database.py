@@ -30,7 +30,10 @@ def get_connection():
     else:
         import sqlite3
         os.makedirs(os.path.dirname(DEFAULT_SQLITE_PATH), exist_ok=True)
-        conn = sqlite3.connect(DEFAULT_SQLITE_PATH)
+        conn = sqlite3.connect(DEFAULT_SQLITE_PATH, timeout=30.0)
+        conn.execute("PRAGMA journal_mode = WAL;")
+        conn.execute("PRAGMA synchronous = NORMAL;")
+        conn.execute("PRAGMA cache_size = -64000;")  # 64 MB fast cache
         conn.execute("PRAGMA foreign_keys = ON;")
         conn.row_factory = sqlite3.Row
         return conn
@@ -260,6 +263,7 @@ def sync_report_to_db(
     cur.execute(del_obj_q, (doc_uuid,))
 
     seen_balloon_numbers: set = set()
+    batch_rows = []
     for idx, c in enumerate(characteristics):
         s_num = int(c.get("page_number") or c.get("sheet") or 1)
         sheet_uuid = sheet_id_map.get(s_num, list(sheet_id_map.values())[0])
@@ -290,24 +294,7 @@ def sync_report_to_db(
         assigned_tag = str(c.get("assigned_tag") or c.get("linked_tag") or c.get("associated_tag") or "").strip() or None
         det_source = str(c.get("detection_source") or ("YOLO" if c.get("is_object") else "OCR"))
 
-        ins_obj_q = """
-            INSERT INTO pid_objects (
-                id, document_id, sheet_id, balloon_number, detection_source, characteristic_type,
-                cleaned_text, raw_ocr_text, assigned_tag, confidence_percent,
-                bbox_x, bbox_y, bbox_width, bbox_height,
-                balloon_center_x, balloon_center_y,
-                nominal_value, units, notes, created_at, updated_at
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """ if _USE_POSTGRES else """
-            INSERT INTO pid_objects (
-                id, document_id, sheet_id, balloon_number, detection_source, characteristic_type,
-                cleaned_text, raw_ocr_text, assigned_tag, confidence_percent,
-                bbox_x, bbox_y, bbox_width, bbox_height,
-                balloon_center_x, balloon_center_y,
-                nominal_value, units, notes, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """
-        cur.execute(ins_obj_q, (
+        batch_rows.append((
             obj_uuid, doc_uuid, sheet_uuid, b_num_int, det_source, c_type,
             clean_txt, raw_txt, assigned_tag, conf_pct,
             int(bbox[0]) if len(bbox) > 0 else 0,
@@ -321,6 +308,26 @@ def sync_report_to_db(
             str(c.get("notes") or ""),
             current_time, current_time
         ))
+
+    ins_obj_q = """
+        INSERT INTO pid_objects (
+            id, document_id, sheet_id, balloon_number, detection_source, characteristic_type,
+            cleaned_text, raw_ocr_text, assigned_tag, confidence_percent,
+            bbox_x, bbox_y, bbox_width, bbox_height,
+            balloon_center_x, balloon_center_y,
+            nominal_value, units, notes, created_at, updated_at
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+    """ if _USE_POSTGRES else """
+        INSERT INTO pid_objects (
+            id, document_id, sheet_id, balloon_number, detection_source, characteristic_type,
+            cleaned_text, raw_ocr_text, assigned_tag, confidence_percent,
+            bbox_x, bbox_y, bbox_width, bbox_height,
+            balloon_center_x, balloon_center_y,
+            nominal_value, units, notes, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """
+    if batch_rows:
+        cur.executemany(ins_obj_q, batch_rows)
 
     conn.commit()
     cur.close()
